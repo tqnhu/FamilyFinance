@@ -12,7 +12,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Built** | Phases 1 to 7 below |
 | **Live database** | Up to date through migration 019 (`supabase/migrations/`) |
-| **Tests** | 432 database checks, 260 unit tests, about 650 browser checks; GitHub runs all of them on every push |
+| **Tests** | 432 database checks, 267 unit tests, about 665 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## What is built, by phase
@@ -45,6 +45,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 
 ### Phase 7: Account, onboarding and quality ✅
 - Forgot-password by email; a menu on your name for My profile, Family settings and Configuration (tags and rules, parents only).
+- **Your data:** download your expenses (parents: the family's), and parents also categories with budgets and bills, as CSV files (Settings, My profile).
 - A Get started checklist and tab-bar badges (waiting requests, bills due, unseen answers); forgiving invite codes.
 - Automatic tests on every push (GitHub Actions); 18 success-number queries and first-party usage counts (which screen was opened, never amounts or names).
 

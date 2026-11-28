@@ -964,3 +964,33 @@ describe('usage screens', () => {
   })
   it('counts nothing for other addresses', () => { expect(screenOf('/budgets')).toBeNull(); expect(screenOf('/nope')).toBeNull(); expect(screenOf('/reviewer')).toBeNull() })
 })
+
+import { toCsv, safeCell, expenseRows, kindOf, fileName, categoryRows, billRows } from './exportCsv'
+describe('data export', () => {
+  it('safeCell neutralises text a spreadsheet would run as a formula', () => {
+    expect(safeCell('=SUM(A1)')).toBe("'=SUM(A1)"); expect(safeCell('+1')).toBe("'+1"); expect(safeCell('-2')).toBe("'-2"); expect(safeCell('@x')).toBe("'@x")
+    expect(safeCell('Lidl')).toBe('Lidl'); expect(safeCell('')).toBe('')
+  })
+  it('toCsv quotes commas, quotes and line breaks, starts with a BOM and ends with a line break', () => {
+    const csv = toCsv(['a', 'b'], [['x, y', 'say "hi"'], ['two\nlines', 3.5]])
+    expect(csv).toBe('﻿a,b\r\n"x, y","say ""hi"""\r\n"two\nlines",3.5\r\n')
+  })
+  it('expenseRows writes euros with two decimals, names instead of ids, and tags together', () => {
+    const rows = expenseRows(
+      [{ id: 'e1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: '=evil', spent_on: '2026-11-03', tag_ids: ['t1', 't2'], created_at: '2026-11-03T10:00:00Z', receipt_path: 'f/e1/x.jpg' },
+       { id: 'e2', member_id: 'zz', category_id: null, amount_cents: 5, note: '', spent_on: '2026-11-04', bill_id: 'b', monthly_fee: true }],
+      [{ id: 'g', name: 'Groceries', emoji: '', budget_cents: 0 }], [{ user_id: 'p1', display_name: 'Mum' }], [{ id: 't1', name: 'Trip' }, { id: 't2', name: 'Kitchen' }])
+    expect(rows[0]).toEqual(['2026-11-03', '12.50', 'Groceries', '=evil', 'Trip; Kitchen', 'Mum', 'everyday', 'yes', '2026-11-03', ''])
+    expect(rows[1]).toEqual(['2026-11-04', '0.05', '', '', '', '', 'monthly bill', 'no', '', ''])
+    expect(toCsv(['x'], [[rows[0][3]]])).toContain("'=evil")
+  })
+  it('names the kind of spending', () => {
+    expect(kindOf({})).toBe('everyday'); expect(kindOf({ annual_fee: true })).toBe('annual fee')
+    expect(kindOf({ bill_id: 'b', monthly_fee: false })).toBe('yearly bill'); expect(kindOf({ bill_id: 'b', monthly_fee: true })).toBe('monthly bill')
+  })
+  it('categories, bills and the file name', () => {
+    expect(categoryRows([{ id: 'a', name: 'Fun', emoji: '', budget_cents: 5000, archived: true }])).toEqual([['Fun', '50.00', 'yes']])
+    expect(billRows([{ id: 'b', name: 'Car insurance', category_id: null, amount_cents: 62000, times_per_year: 1, due_month: 3, due_day: 12, archived: false, created_at: '' }])).toEqual([['Car insurance', '620.00', 'Once a year', 'Mar', 12, '620.00', 'no']])
+    expect(fileName('expenses', new Date(2026, 10, 28))).toBe('familyfinance-expenses-2026-11-28.csv')
+  })
+})

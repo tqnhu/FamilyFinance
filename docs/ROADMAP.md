@@ -42,7 +42,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 10 | Offline entry (log with no signal, sync later) | 💡 Later | Medium | L | none |
 | 11 | Vietnamese and other languages | ❓ Decision | High if relatives or kids need it | M | who will use it |
 | 12 | More than one tag per expense (up to 5, join table) | ✅ Done | Low–medium | M | none |
-| 13 | Data export (download everything) | 📋 Planned | Medium | S–M | none |
+| 13 | Data export (download everything) | ✅ Done | Medium | S–M | none |
 | 14 | Change email, remove a member, leave a family, delete an account | 📋 Planned | Medium–high | M | decisions on what happens to someone's data |
 | 15 | Automatic tests on every push | ✅ Done | High | S–M | none |
 | 16 | Backups | 🧑 Owner | High | S | a Supabase plan decision |
@@ -161,7 +161,7 @@ Shows where the money went and what share that is.
 
 **#12 More than one tag per expense ✅.** Decided: a join table `expense_tags(expense_id, tag_id)` (migration 017, `expenses.tag_id` removed), at most 5 tags per expense, and an expense counts in FULL under every tag it carries (no equal split). So per-tag totals can overlap and add up to more than total spending; choosing several tags in the Review filter narrows the view to expenses that have ALL of them (migration 018); "No tag" stands alone. A "group by tag" view of Month was not built because of that overlap. Review's old Tags tab is replaced by a tag filter on Month and Year, and tag and rule management lives in Settings, Configuration.
 
-**#13 Data export 📋.** Download everything as CSV for trust and portability. Client-side, with paging for long histories.
+**#13 Data export ✅.** Settings, My profile, "Your data": download CSV files, built on the phone from what the person may already see. Everyone: their expenses (a parent gets the whole family's), oldest first, with date, amount in euros, category, note, tags, who spent it, kind (everyday, monthly bill, yearly bill, annual fee), whether there is a receipt, and when it was added or edited. Parents also: categories with budgets, and bills with how often and the yearly cost. Long histories are fetched in pages of 1,000. Text that a spreadsheet could run as a formula (starting with = + - or @) gets a leading apostrophe, and a byte-order mark makes Excel read accents. Not included: receipt photos, jars, goals and requests; a full zip of everything is a later step if people ask.
 
 **#24 Income tracking 📋.** The breakdown shows shares of *spending*. Showing shares of *income* (and a Savings slice, as bank apps do) needs a way to record income: a new table, a screen to add or repeat it, and a decision on who may see it (a child should not see parents' income). Planned for later, after the breakdown has been used for a while.
 

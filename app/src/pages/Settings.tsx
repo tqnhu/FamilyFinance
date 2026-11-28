@@ -6,6 +6,7 @@ import { FAMILY_NAME_MAX, NAME_MAX, PASSWORD_MIN, inviteText, nameProblem, passw
 import type { Member } from '../lib/types'
 import { showChecklistAgain } from '../components/GettingStarted'
 import ConfigTab from './ConfigTab'
+import ExportData from '../components/ExportData'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -135,6 +136,8 @@ function ProfileTab() {
         <button onClick={() => { showChecklistAgain(member.user_id); setShownAgain(true) }}>Show the checklist again</button>
         {shownAgain && <p className="good small" role="status">It is back on Home.</p>}
       </section>
+
+      <ExportData />
 
       <section className="card">
         <h2>Signing out</h2>
