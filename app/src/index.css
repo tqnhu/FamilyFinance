@@ -175,7 +175,6 @@ button.danger-btn { color:var(--bad); border-color:var(--bad); background:none }
 .seg.four button { font-size:.85rem; padding-left:2px; padding-right:2px }
 .bd-controls { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin:0 0 8px }
 label.bd-compare { display:flex; align-items:center; gap:8px; margin:0; font-size:.85rem; color:var(--fg); min-height:44px }
-label.bd-compare input { width:40px; height:22px; margin:0; padding:0; accent-color:var(--brand) }
 .bd-bar { display:flex; gap:2px; height:36px; border-radius:8px; overflow:hidden; margin:10px 0 6px } .bd-bar > div { height:100%; min-width:3px }
 .bd-delta.up { color:var(--up) } .bd-delta.down { color:var(--down) } p.bd-delta { margin:2px 0 0; font-size:.9rem }
 .bd-apart { border-top:1px solid var(--line); padding-top:10px; margin-top:10px }
@@ -297,3 +296,13 @@ button.static-toggle { display:flex; justify-content:space-between; width:100%; 
 .periodgrid button span { font-size:.75rem; font-variant-numeric:tabular-nums; color:var(--muted) }
 .periodgrid button.on { border:2px solid var(--brand); background:color-mix(in srgb, var(--brand) 15%, var(--card)) }
 .periodgrid button:disabled { opacity:.5 }
+
+/* A real toggle: any checkbox marked role=switch (Review's comparison and bills switches, the rule on/off) */
+input[type=checkbox][role=switch] { appearance:none; -webkit-appearance:none; position:relative; flex:none; display:inline-block; width:46px; height:28px; margin:0; padding:0; border:0; border-radius:14px; background:#9aa8a3; cursor:pointer; transition:background .15s }
+input[type=checkbox][role=switch]::before { content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0004; transition:transform .15s }
+input[type=checkbox][role=switch]:checked { background:var(--brand) }
+input[type=checkbox][role=switch]:checked::before { transform:translateX(18px) }
+input[type=checkbox][role=switch]:focus-visible { outline:3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset:2px }
+input[type=checkbox][role=switch]:disabled { opacity:.5; cursor:default }
+@media (prefers-reduced-motion: reduce) { input[type=checkbox][role=switch], input[type=checkbox][role=switch]::before { transition:none } }
+label.bd-compare { gap:12px; cursor:pointer }
