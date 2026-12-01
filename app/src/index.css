@@ -272,3 +272,13 @@ button.static-toggle { display:flex; justify-content:space-between; width:100%; 
 .tile .cat-pop { left:0; right:auto; width:max(100%, 240px) }
 @media (min-width: 700px) { .tiles { grid-template-columns:repeat(3, minmax(0,1fr)) } }
 .cat-pop > .pop-head, .cat-pop > .pop-foot, .cat-pop > .muted { display:block }
+
+/* Move to another month */
+.monthlist { max-height: 38vh; overflow-y: auto; border-top: 1px solid var(--line) }
+.monthrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer }
+.monthrow.off { opacity: .55; cursor: default }
+.monthrow input[type=radio] { width: 22px; height: 22px; margin: 0; accent-color: var(--brand) }
+.monthrow b { display: block }
+.monthrow .muted { display: block }
+.movecard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: color-mix(in srgb, var(--brand) 12%, transparent); border-radius: 12px; padding: 8px 8px 8px 14px; margin-top: 8px }
+.movecard button { white-space: normal }

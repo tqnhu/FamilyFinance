@@ -12,7 +12,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Built** | Phases 1 to 7 below |
 | **Live database** | Up to date through migration 019 (`supabase/migrations/`) |
-| **Tests** | 432 database checks, 267 unit tests, about 665 browser checks; GitHub runs all of them on every push |
+| **Tests** | 432 database checks, 275 unit tests, about 695 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## What is built, by phase
@@ -37,6 +37,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Automatic categories:** suggestions from your own history, family rules, and a European starter list; "Remember this choice"; Tidy up Other with undo. Managed in Settings, Configuration.
 - **Tags:** up to 5 tags per expense (trips, projects), a default tag on a bill, or on a whole import; bulk tag or untag from Home.
 - **Add expense** is ordered Amount, Note, Date, Category, Tags.
+- **Move to another month:** one expense (Edit expense, pick a month and fine-tune the date), several at once (Select, Move to month, with Undo), or a whole bank import ("Count them in"). The day is kept, a shorter month uses its last day, and nothing goes past today.
 
 ### Phase 6: Understanding spending ✅
 - **Home:** what is left to spend this month (with days left and a daily figure), then a tile per category, tightest first. Tap a tile for its details: budget left, comparison with last month, tags, and its expenses.

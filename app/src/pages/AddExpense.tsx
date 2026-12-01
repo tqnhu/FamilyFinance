@@ -12,6 +12,8 @@ import { MAX_TAGS, saveTags, tagDiff } from '../lib/expenseTags'
 import { classify, patternFromNote, type Suggestion } from '../lib/classify'
 import { useHistory } from '../lib/useHistory'
 import { useRules, useRuleActions } from '../lib/rules'
+import MoveMonthSheet from '../components/MoveMonthSheet'
+import { monthName, monthOfDate } from '../lib/moveMonth'
 
 type Props = {
   cats: Category[]
@@ -38,6 +40,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   const [date, setDate] = useState(expense?.spent_on ?? defaultDate ?? today())
   const [tagIds, setTagIds] = useState<string[]>(expense?.tag_ids ?? [])
   const [annual, setAnnual] = useState<boolean>(Boolean(expense?.annual_fee))
+  const [moving, setMoving] = useState(false)
 
   // Suggesting a category from the note (new expenses only). A confident suggestion is pre-selected, a less certain one is only offered.
   const { history } = useHistory(!editing)
@@ -102,15 +105,16 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     finally { setPhotoBusy(false); if (fileInput.current) fileInput.current.value = '' }
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault()
+  async function save(e?: FormEvent, dateOverride?: string) {
+    e?.preventDefault()
+    const when = dateOverride ?? date
     const cents = parseEuro(amount)
     if (!cents) return setErr('Enter an amount greater than 0.')
     if (!cat && !(expense && expense.category_id === null)) return setErr('Pick a category.')
     setBusy(true); setErr('')
 
     if (expense) {
-      const patch: Record<string, unknown> = { ...changes(expense, { cents, cat, note: note.trim(), date, annual }) }
+      const patch: Record<string, unknown> = { ...changes(expense, { cents, cat, note: note.trim(), date: when, annual }) }
       let newPath: string | null = null
       try {
         if (photo) { newPath = await uploadReceipt(expense.family_id ?? member!.family_id, expense.id, photo.blob); patch.receipt_path = newPath }
@@ -143,7 +147,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     const id = crypto.randomUUID()
     const { error } = await supabase.from('expenses').insert({
       id, family_id: member!.family_id, member_id: member!.user_id,
-      category_id: cat, amount_cents: cents, note: note.trim(), spent_on: date,
+      category_id: cat, amount_cents: cents, note: note.trim(), spent_on: when,
       ...(annual ? { annual_fee: true } : {}),
     })
     if (error) { setBusy(false); return setErr(error.message) }
@@ -180,12 +184,19 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   }
 
   return (
+    <>
     <div className="modal" onClick={onClose}>
       <form className="sheet" onClick={e => e.stopPropagation()} onSubmit={save}>
         <h2>{editing ? 'Edit expense' : 'Add expense'}</h2>
         <label>Amount (€)<input autoFocus inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /></label>
         <label>Note (optional)<input value={note} onChange={e => setNote(e.target.value)} /></label>
         <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} /></label>
+        {editing && date && (
+          <div className="movecard">
+            <span className="small">Counts in <strong>{monthName(monthOfDate(date))}</strong></span>
+            <button type="button" onClick={() => setMoving(true)}>Move to another month</button>
+          </div>
+        )}
         <div className="muted small" id="cat-label">Category</div>
         <div className="chips" role="group" aria-labelledby="cat-label">
           {cats.map(c => (
@@ -241,5 +252,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
         <button type="button" className="link" onClick={onClose}>Cancel</button>
       </form>
     </div>
+    {moving && <MoveMonthSheet from={date} title={`${note.trim() || 'This expense'}, ${euro(parseEuro(amount) ?? 0)}`} onMove={d => { setMoving(false); void save(undefined, d) }} onClose={() => setMoving(false)} />}
+    </>
   )
 }

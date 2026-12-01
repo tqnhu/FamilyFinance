@@ -10,7 +10,7 @@ const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, arch
 const baseTags = [{ id: 't1', name: 'Vietnam trip', archived: false }, { id: 't2', name: 'Kitchen', archived: false }, { id: 't3', name: 'Old project', archived: true }]
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-03`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
+const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-0${Math.min(3, new Date().getDate())}`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext(o.touch ? { viewport: { width: 390, height: 1300 }, isMobile: true, hasTouch: true } : { viewport: { width: 390, height: 1300 } })
@@ -73,7 +73,7 @@ const patches = (s, tb = 'expenses') => s.log.filter(l => l.k === 'PATCH' && l.t
 
 
 const day = (m, d) => `${ym(m)}-${String(d).padStart(2, '0')}`
-const mk = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 't', amount_cents: 1000, note: id, spent_on: day(0, 5), created_at: `${day(0, 5)}T10:00:00Z`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
+const mk = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 't', amount_cents: 1000, note: id, spent_on: day(0, Math.min(5, new Date().getDate())), created_at: `${day(0, Math.min(5, new Date().getDate()))}T10:00:00Z`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
 const data = () => [
   mk('bus', { spent_on: day(0, 2), created_at: day(0, 2) + 'T09:00:00Z', amount_cents: 280, note: 'bus ticket' }),
   mk('fuel', { spent_on: day(0, 9), created_at: day(0, 9) + 'T08:00:00Z', amount_cents: 5400, note: 'fuel' }),
@@ -101,7 +101,7 @@ const homeNumber = async (pg, name) => (await pg.locator(`a.catlink:has-text("${
   ok(await pop(pg, 't').isVisible(), 'hovering a category shows its preview')
   const rows = await popRows(pg, 't')
   ok(rows.length === 3 && rows[0].includes('taxi home') && rows[1].includes('fuel') && rows[2].includes('parking'), 'it shows the 3 latest, newest first, same-day ones by time entered: ' + JSON.stringify(rows))
-  ok(rows[0].includes('€12.50') && rows[0].includes('Mia') && rows[1].includes('Mum') && /9 Nov/.test(rows[0]), 'each row has date, note, who spent it and the amount')
+  ok(rows[0].includes('€12.50') && rows[0].includes('Mia') && rows[1].includes('Mum') && rows[0].startsWith(new Date(now.getFullYear(), now.getMonth(), 9).toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })), 'each row has date, note, who spent it and the amount')
   const foot = await pop(pg, 't').locator('.pop-foot').innerText()
   ok(foot.includes('+3 more') && foot.includes('Click to see all'), 'it says how many more there are (6 counted - 3 shown = 3): ' + foot)
   ok(!(await pop(pg, 't').innerText()).includes('Road tax'), 'a yearly bill payment is not in the preview (it is not in the number either)')
@@ -152,6 +152,7 @@ const homeNumber = async (pg, name) => (await pg.locator(`a.catlink:has-text("${
   await pg.screenshot({ path: `${S}/ui/cat-detail.png`, fullPage: true })
   // edit from here
   await pg.locator('[role=button]:has-text("parking")').click(); await pg.waitForSelector('h2:text-is("Edit expense")')
+  if (new Date().getDate() < 7) await pg.fill('input[type=date]', `${ym(0)}-0${new Date().getDate()}`) // early in the month this fixture's day is still in the future, and the form refuses future dates
   await pg.fill('input[inputmode=decimal]', '7'); await pg.click('button:text-is("Save changes")'); await pg.waitForTimeout(600)
   ok(s.log.some(l => l.k === 'PATCH' && l.q.includes('id=eq.parking') && l.body.amount_cents === 700), 'an expense can be corrected right here')
   // month stepping

@@ -8,6 +8,8 @@ import {
 } from '../lib/csv'
 import type { Category } from '../lib/types'
 import { useTags } from '../lib/tags'
+import { describeShift, monthChoices, monthName, moveToMonth } from '../lib/moveMonth'
+import { today as todayIso } from '../lib/money'
 import TagsPicker from '../components/TagsPicker'
 import { MAX_TAGS } from '../lib/expenseTags'
 import { classify, patternFromNote } from '../lib/classify'
@@ -34,6 +36,7 @@ export default function ImportTab() {
   const [past, setPast] = useState<Past[]>([])
   const [tagIds, setTagIds] = useState<string[]>([])
   const [onlyUnsure, setOnlyUnsure] = useState(false)
+  const [monthKey, setMonthKey] = useState('') // '' = each row keeps the date in the file; otherwise every row moves into this month
   const [remember, setRemember] = useState(true) // turn the categories the person changes into rules
   const { rules, reload: reloadRules } = useRules()
   const ruleActions = useRuleActions(reloadRules)
@@ -66,7 +69,7 @@ export default function ImportTab() {
 
   async function chooseFile(file: File | undefined) {
     if (!file) return
-    setMsg(''); setDone(null); setEdits({})
+    setMsg(''); setDone(null); setEdits({}); setMonthKey('')
     if (file.size > 5 * 1024 * 1024) return setMsg('That file is over 5 MB. Export a shorter period from your bank.')
     const t = parseCsv(decodeCsv(await file.arrayBuffer()))
     if (!t.headers.length || !t.rows.length) { setTable(null); return setMsg('No rows were found in that file. Is it a CSV export from your bank?') }
@@ -79,24 +82,26 @@ export default function ImportTab() {
   const read = useMemo(() => (table && mapping && mapping.date >= 0 && mapping.amount >= 0 && mapping.description >= 0
     ? readExpenses(table, mapping, { dateOrder, expensesAre }) : null), [table, mapping, dateOrder, expensesAre])
 
+  // the rows with the dates they will be saved with: the file's, or moved into the chosen month (same day, last day if shorter, never after today)
+  const moved = useMemo(() => (read ? read.rows.map(r => ({ ...r, original: r.date, date: monthKey ? moveToMonth(r.date, monthKey, todayIso()) : r.date })) : null), [read, monthKey])
   // only look for already-entered duplicates inside the file's date range
-  const range = useMemo(() => (read?.rows.length ? [read.rows.reduce((a, r) => (r.date < a ? r.date : a), read.rows[0].date), read.rows.reduce((a, r) => (r.date > a ? r.date : a), read.rows[0].date)] : null), [read])
+  const range = useMemo(() => (moved?.length ? [moved.reduce((a, r) => (r.date < a ? r.date : a), moved[0].date), moved.reduce((a, r) => (r.date > a ? r.date : a), moved[0].date)] : null), [moved])
   useEffect(() => {
     if (!range) return setExisting([])
     void supabase.from('expenses').select('spent_on, amount_cents').gte('spent_on', range[0]).lte('spent_on', range[1]).limit(1000).then(r => setExisting(r.data ?? []))
   }, [range])
 
   const rows = useMemo(() => {
-    if (!read) return []
-    const dups = markDuplicates(read.rows, existing)
-    return read.rows.map((r, i) => {
+    if (!moved) return []
+    const dups = markDuplicates(moved, existing)
+    return moved.map((r, i) => {
       const sug = classify(r.note, history, cats, { rules, cents: r.cents })
       const e = edits[r.line] ?? {}
       const hint = looksAnnual(r.note) // the description says "annual", "yearly" and so on: ticked to start with, the person decides
       const chosen = e.cat !== undefined // the person has picked a category themselves
       return { ...r, dup: dups[i], suggested: sug, cat: chosen ? e.cat : (sug?.categoryId ?? otherCat), selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
     })
-  }, [read, existing, history, cats, edits, otherCat, rules])
+  }, [moved, existing, history, cats, edits, otherCat, rules])
 
   const chosen = rows.filter(r => r.selected)
   const sorted = rows.filter(r => !r.needsYou).length
@@ -204,6 +209,17 @@ export default function ImportTab() {
             )}
           </div>
           {!read && <p className="error">Choose the date, amount and description columns to continue.</p>}
+          {read && read.rows.length > 0 && (
+            <>
+              <label>Count them in
+                <select value={monthKey} onChange={e => setMonthKey(e.target.value)}>
+                  <option value="">The month of each date, as in the file</option>
+                  {monthChoices(todayIso()).map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
+                </select>
+              </label>
+              {monthKey && <p className="status small" role="status">{moved!.filter(r => r.original !== r.date).length} of {read.rows.length} move into <strong>{monthName(monthKey)}</strong>. Each keeps its day; a day that does not exist in {monthName(monthKey).split(' ')[0]} becomes the last one, and nothing goes past today. Check the new dates below, then import.</p>}
+            </>
+          )}
           {read && (
             <p className="muted small">
               {read.rows.length} expenses found{read.skipped.income ? ` · ${read.skipped.income} incoming payments skipped` : ''}
@@ -233,7 +249,7 @@ export default function ImportTab() {
                 <input type="checkbox" checked={r.selected} aria-label={`Import ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { selected: e.target.checked })} />
                 <div className="imp-main">
                   <div className="imp-note">{r.note || '(no description)'}</div>
-                  <div className="muted small">{r.date}{r.dup && <span className="tag warn">possible duplicate</span>}</div>
+                  <div className="muted small">{r.original !== r.date ? describeShift(r.original, r.date) : r.date}{r.dup && <span className="tag warn">possible duplicate</span>}</div>
                   <span className="imp-why">
                     <span className={`chip-label ${r.chosen ? 'mine' : r.suggested ? (r.suggested.source === 'history' ? 'learned' : 'rule') : 'unsure'}`}>{r.chosen ? 'Your choice' : r.suggested ? (r.suggested.source === 'history' ? 'Learned' : 'Rule') : 'Unsure'}</span>
                     <span className="muted small">{r.chosen ? '' : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}</span>
@@ -263,7 +279,7 @@ export default function ImportTab() {
           )}
           {missing > 0 && <p className="error">{missing} selected {missing === 1 ? 'expense needs' : 'expenses need'} a category.</p>}
           <button className="primary" disabled={busy || !chosen.length || missing > 0} onClick={doImport}>
-            {busy ? 'Importing…' : `Import ${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} (${euro(total)})`}
+            {busy ? 'Importing…' : `Import ${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} (${euro(total)})${monthKey ? ` into ${monthName(monthKey).split(' ')[0]}` : ''}`}
           </button>
           <p className="muted small">The next import gets smarter: categories you choose now are remembered for similar descriptions.</p>
         </section>

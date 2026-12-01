@@ -62,7 +62,7 @@ async function open(path, o = {}) {
   await page.goto('http://localhost:5173' + path); await page.waitForTimeout(1100)
   return { b, page, log, errors, dialogs, st }
 }
-const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-03`, bill_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
+const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-0${Math.min(3, new Date().getDate())}`, bill_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
 const py = (f, xy = '5,5') => require('child_process').execSync('python3 -c "from PIL import Image; im=Image.open(\'' + f + '\'); print(im.format, im.size[0], im.size[1], im.getpixel((' + xy + ')))"').toString().trim()
 
 ;(async () => {

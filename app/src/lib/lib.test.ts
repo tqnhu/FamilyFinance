@@ -994,3 +994,36 @@ describe('data export', () => {
     expect(fileName('expenses', new Date(2026, 10, 28))).toBe('familyfinance-expenses-2026-11-28.csv')
   })
 })
+
+import { moveToMonth, monthChoices, nextMonthKey, dateProblem, describeShift, planMoves, groupBy, monthName } from './moveMonth'
+describe('moving expenses to another month', () => {
+  const T = '2026-11-29'
+  it('keeps the day', () => { expect(moveToMonth('2026-10-12', '2026-09', T)).toBe('2026-09-12') })
+  it('uses the last day when the month is shorter', () => {
+    expect(moveToMonth('2026-10-31', '2026-09', T)).toBe('2026-09-30')
+    expect(moveToMonth('2026-03-31', '2026-02', T)).toBe('2026-02-28'); expect(moveToMonth('2028-03-31', '2028-02', '2028-06-01')).toBe('2028-02-29') // a leap year
+  })
+  it('never goes past today, even inside this month', () => {
+    expect(moveToMonth('2026-10-31', '2026-11', T)).toBe('2026-11-29'); expect(moveToMonth('2026-10-15', '2026-11', T)).toBe('2026-11-15')
+  })
+  it('crosses a year', () => { expect(moveToMonth('2026-01-31', '2025-12', T)).toBe('2025-12-31'); expect(moveToMonth('2025-12-31', '2026-02', T)).toBe('2026-02-28') })
+  it('offers this month and 24 back, newest first, and names the next month as not yet', () => {
+    const c = monthChoices(T); expect(c).toHaveLength(25); expect(c[0]).toEqual({ key: '2026-11', label: 'November 2026' }); expect(c[1].key).toBe('2026-10'); expect(c[24].key).toBe('2024-11')
+    expect(monthChoices('2026-01-15')[1].key).toBe('2025-12'); expect(nextMonthKey(T)).toBe('2026-12'); expect(nextMonthKey('2026-12-31')).toBe('2027-01')
+    expect(monthName('2026-09')).toBe('September 2026')
+  })
+  it('checks an exact date: real, inside the month, not in the future', () => {
+    expect(dateProblem('2026-09-30', '2026-09', T)).toBeNull()
+    expect(dateProblem('2026-10-01', '2026-09', T)).toContain('September 2026'); expect(dateProblem('2026-11-30', '2026-11', T)).toContain('future')
+    expect(dateProblem('', '2026-09', T)).toBe('Enter a date.'); expect(dateProblem('2026-02-30', '2026-02', T)).toBe('Enter a date.')
+  })
+  it('describes a shift, with the year only when it differs', () => {
+    expect(describeShift('2026-10-31', '2026-09-30')).toBe('31 Oct → 30 Sep'); expect(describeShift('2026-01-05', '2025-12-31')).toBe('5 Jan 2026 → 31 Dec 2025')
+  })
+  it('plans a bulk move: each keeps its day, unchanged ones are left out, or all get one date', () => {
+    const items = [{ id: 'a', spent_on: '2026-10-31' }, { id: 'b', spent_on: '2026-10-12' }, { id: 'c', spent_on: '2026-09-12' }]
+    expect(planMoves(items, '2026-09', T)).toEqual([{ id: 'a', from: '2026-10-31', to: '2026-09-30' }, { id: 'b', from: '2026-10-12', to: '2026-09-12' }])
+    expect(planMoves(items, '2026-09', T, '2026-09-05').map(m => m.to)).toEqual(['2026-09-05', '2026-09-05', '2026-09-05'])
+    const by = groupBy(planMoves(items, '2026-09', T, '2026-09-05'), m => m.to); expect([...by.keys()]).toEqual(['2026-09-05']); expect(by.get('2026-09-05')).toEqual(['a', 'b', 'c'])
+  })
+})

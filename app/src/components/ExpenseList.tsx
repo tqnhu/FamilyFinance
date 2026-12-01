@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
-import { euro } from '../lib/money'
-import { NO_TAG, bulkMessage, usedTagIds, visibleExpenses } from '../lib/expense'
+import { supabase } from '../lib/supabase'
+import { euro, today as todayIso } from '../lib/money'
+import { NO_TAG, bulkMessage, chunk, usedTagIds, visibleExpenses } from '../lib/expense'
+import { dateProblem, describeShift, groupBy, monthChoices, monthName, planMoves, shortDate, type Move } from '../lib/moveMonth'
 import { addTagToMany, removeTagFromMany } from '../lib/expenseTags'
 import { useTags } from '../lib/tags'
 import type { Category, Expense } from '../lib/types'
@@ -28,6 +30,8 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [sheet, setSheet] = useState(false)
+  const [moveSheet, setMoveSheet] = useState(false)
+  const [undo, setUndo] = useState<Move[]>([])
   const [status, setStatus] = useState('')
 
   const catOf = (id: string | null) => cats.find(c => c.id === id)
@@ -60,6 +64,45 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
     stopSelecting(); void reloadTags(); onChanged()
   }
 
+  /** Moves the picked expenses to a month (or all to one date). One request per date; each request touches at most 100 rows. */
+  async function applyMove(key: string, oneDate: string | undefined) {
+    const items = expenses.filter(x => picked.has(x.id))
+    const moves = planMoves(items, key, todayIso(), oneDate)
+    const done: Move[] = []
+    let problem = ''
+    for (const [to, ids] of groupBy(moves, m => m.to)) {
+      for (const part of chunk(ids, 100)) {
+        // .select() says how many rows really changed: the database skips what you may not edit
+        const { data, error } = await supabase.from('expenses').update({ spent_on: to }).in('id', part).select('id')
+        if (error) { problem = error.message; break }
+        for (const row of data ?? []) { const m = moves.find(x => x.id === row.id); if (m) done.push(m) }
+      }
+      if (problem) break
+    }
+    setMoveSheet(false); stopSelecting()
+    setUndo(done)
+    setStatus(problem
+      ? `Moved ${done.length} of ${moves.length} before an error: ${problem}`
+      : done.length === 0 ? 'Nothing was moved: they are already there.'
+      : `Moved ${done.length} ${done.length === 1 ? 'expense' : 'expenses'} to ${oneDate ? shortDate(oneDate) : monthName(key)}.`)
+    onChanged()
+  }
+
+  async function undoMove() {
+    const back = undo; setUndo([])
+    let n = 0, problem = ''
+    for (const [from, ids] of groupBy(back, m => m.from)) {
+      for (const part of chunk(ids, 100)) {
+        const { data, error } = await supabase.from('expenses').update({ spent_on: from }).in('id', part).select('id')
+        if (error) { problem = error.message; break }
+        n += data?.length ?? 0
+      }
+      if (problem) break
+    }
+    setStatus(problem ? `Put back ${n} of ${back.length} before an error: ${problem}` : `Put back ${n} ${n === 1 ? 'expense' : 'expenses'}.`)
+    onChanged()
+  }
+
   return (
     <section className="card">
       <h2>{title}</h2>
@@ -81,7 +124,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
         </div>
       )}
 
-      {status && <p className="status" role="status">{status} <button className="link small" onClick={() => setStatus('')}>dismiss</button></p>}
+      {status && <p className="status" role="status">{status} {undo.length > 0 && <button className="link small" onClick={() => void undoMove()}>Undo</button>} <button className="link small" onClick={() => { setStatus(''); setUndo([]) }}>dismiss</button></p>}
 
       {active !== '' && (
         <p className="muted small">
@@ -128,10 +171,12 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
         <div className="actionbar" role="region" aria-label="Bulk actions">
           <span><strong>{picked.size}</strong> selected</span>
           <button className="primary" disabled={picked.size === 0} onClick={() => setSheet(true)}>🏷 Tag…</button>
+          <button disabled={picked.size === 0} onClick={() => setMoveSheet(true)}>📅 Move to month…</button>
           <button onClick={stopSelecting}>Cancel</button>
         </div>
       )}
 
+      {moveSheet && <BulkMoveSheet items={expenses.filter(x => picked.has(x.id))} onClose={() => setMoveSheet(false)} onApply={applyMove} />}
       {sheet && <BulkTagSheet count={picked.size} tags={tags} onCreate={createTag} onClose={() => setSheet(false)} onApply={apply} />}
     </section>
   )
@@ -148,6 +193,47 @@ function BulkTagSheet({ count, tags, onCreate, onClose, onApply }: {
       <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={onCreate} label="Add a tag, or make a new one" />
       <button className="primary" disabled={!tag || busy} onClick={() => void run(tag)}>{busy ? 'Saving…' : 'Add tag'}</button>
       <button disabled={busy} onClick={() => { if (confirm(`Remove all tags from ${count} ${count === 1 ? 'expense' : 'expenses'}?`)) void run(null) }}>Remove all their tags instead</button>
+    </Sheet>
+  )
+}
+
+const PAST = 6
+
+/** Several expenses to one month: each keeps its own day, or all get one date. */
+function BulkMoveSheet({ items, onClose, onApply }: { items: Expense[]; onClose: () => void; onApply: (key: string, oneDate: string | undefined) => Promise<void> }) {
+  const today = todayIso()
+  const all = useMemo(() => monthChoices(today), [today])
+  const [key, setKey] = useState(all[1]?.key ?? all[0].key)
+  const [more, setMore] = useState(false)
+  const [one, setOne] = useState(false)
+  const [date, setDate] = useState(`${all[1]?.key ?? all[0].key}-01`)
+  const [busy, setBusy] = useState(false)
+  const shownMonths = more ? all : all.slice(0, PAST)
+  const moves = planMoves(items, key, today, one ? date : undefined)
+  const problem = one ? dateProblem(date, key, today) : null
+  const total = moves.reduce((s, m) => s + (items.find(x => x.id === m.id)?.amount_cents ?? 0), 0)
+  const examples = moves.slice(0, 3).map(m => describeShift(m.from, m.to)).join(', ')
+  const run = async () => { setBusy(true); try { await onApply(key, one ? date : undefined) } finally { setBusy(false) } }
+  return (
+    <Sheet title={`Move ${items.length} ${items.length === 1 ? 'expense' : 'expenses'} to…`} onClose={onClose}>
+      <p className="muted small">Each one keeps its day. If the month is shorter, the last day is used. Not later than today.</p>
+      <div className="chips" role="group" aria-label="Month">
+        {shownMonths.map(c => (
+          <button type="button" key={c.key} className={`chip ${key === c.key ? 'on' : ''}`} aria-pressed={key === c.key}
+            onClick={() => { setKey(c.key); if (!date.startsWith(c.key)) setDate(`${c.key}-01`) }}>{key === c.key ? '✓ ' : ''}{c.label}</button>
+        ))}
+        {!more && all.length > PAST && <button type="button" className="chip" onClick={() => setMore(true)}>Earlier…</button>}
+      </div>
+      <label className="check"><input type="checkbox" checked={one} onChange={e => { setOne(e.target.checked); setDate(prev => (prev.startsWith(key) ? prev : `${key}-01`)) }} /> Use one date for all (otherwise each keeps its day)</label>
+      {one && <label>Date<input type="date" value={date} min={`${key}-01`} max={today} onChange={e => setDate(e.target.value)} /></label>}
+      {problem
+        ? <p className="error small" role="alert">{problem}</p>
+        : moves.length === 0
+          ? <p className="muted small" role="status">Nothing to move: they are all there already.</p>
+          : <p className="status small" role="status">{moves.length} {moves.length === 1 ? 'expense' : 'expenses'} ({euro(total)}) move to <strong>{monthName(key)}</strong>: {examples}{moves.length > 3 ? ` and ${moves.length - 3} more` : ''}.</p>}
+      <button type="button" className="primary" disabled={busy || moves.length === 0 || Boolean(problem)} onClick={() => void run()}>
+        {busy ? 'Moving…' : `Move ${moves.length} ${moves.length === 1 ? 'expense' : 'expenses'} to ${monthName(key).split(' ')[0]}`}
+      </button>
     </Sheet>
   )
 }

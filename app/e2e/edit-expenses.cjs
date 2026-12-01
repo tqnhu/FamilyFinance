@@ -8,7 +8,7 @@ const cats = [
   { id: 'a', name: 'Eating out', emoji: '🍕', budget_cents: 10000, archived: false }, { id: 'b', name: 'Groceries', emoji: '🛒', budget_cents: 40000, archived: false },
   { id: 'z', name: 'Old hobby', emoji: '🎨', budget_cents: 0, archived: true },
 ]
-const mkExp = (id, who, cat, cents, note, day, extra = {}) => ({ id, member_id: who, category_id: cat, amount_cents: cents, note, spent_on: `${ym(0)}-${day}`, bill_id: null, edited_at: null, edited_by: null, ...extra })
+const mkExp = (id, who, cat, cents, note, day, extra = {}) => ({ id, member_id: who, category_id: cat, amount_cents: cents, note, spent_on: `${ym(0)}-${String(Math.min(Number(day), new Date().getDate())).padStart(2, '0')}` /* never in the future: the date field refuses later dates */, bill_id: null, edited_at: null, edited_by: null, ...extra })
 const results = []
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) process.exitCode = 1 }
 
@@ -62,10 +62,10 @@ async function session(user, setup) {
   ok(s.reqs.filter(r => r.m === 'GET' && r.tb === 'expenses').length >= 2, 'the list reloads after saving')
   // change category + note + date
   await page.locator('[role=button]:has-text("weekly shop")').click()
-  await page.click('.chip:has-text("Eating out")'); await page.fill('input:not([inputmode]):not([type=date])', 'pizza night'); await page.fill('input[type=date]', `${ym(0)}-02`)
+  await page.click('.chip:has-text("Eating out")'); await page.fill('input:not([inputmode]):not([type=date])', 'pizza night'); await page.fill('input[type=date]', `${ym(-1)}-02`)
   await page.click('button:text-is("Save changes")'); await page.waitForTimeout(600)
   const p2 = s.reqs.filter(r => r.m === 'PATCH')[1]
-  ok(p2 && p2.body.category_id === 'a' && p2.body.note === 'pizza night' && p2.body.spent_on === `${ym(0)}-02` && !('amount_cents' in p2.body), 'category, note and date changes are sent together')
+  ok(p2 && p2.body.category_id === 'a' && p2.body.note === 'pizza night' && p2.body.spent_on === `${ym(-1)}-02` && !('amount_cents' in p2.body), 'category, note and date changes are sent together')
   // an archived category still shows in the editor of an expense that uses it
   await page.locator('[role=button]:has-text("paint")').click()
   ok(await page.locator('.chip.on:has-text("Old hobby")').count() === 1, 'an archived category stays selectable on the expense that uses it')
