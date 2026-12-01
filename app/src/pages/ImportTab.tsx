@@ -14,9 +14,9 @@ import TagsPicker from '../components/TagsPicker'
 import { MAX_TAGS } from '../lib/expenseTags'
 import { classify, patternFromNote } from '../lib/classify'
 import { useRules, useRuleActions } from '../lib/rules'
-import { useSubcategories } from '../lib/subcategories'
+import { activeSubs, useSubcategories } from '../lib/subcategories'
 
-type Edit = { selected?: boolean; cat?: string | null; annual?: boolean }
+type Edit = { selected?: boolean; cat?: string | null; annual?: boolean; sub?: string }
 type Past = { batch: string; count: number; total: number; first: string; last: string; created: string }
 const CHUNK = 200
 
@@ -41,7 +41,7 @@ export default function ImportTab() {
   const [remember, setRemember] = useState(true) // turn the categories the person changes into rules
   const { rules, reload: reloadRules } = useRules()
   const { subs } = useSubcategories()
-  const subOk = useMemo(() => new Set(subs.filter(x => !x.archived).map(x => x.id)), [subs]) // a rule's subcategory that is archived is not applied
+  const subOk = useMemo(() => new Map(subs.filter(x => !x.archived).map(x => [x.id, x.category_id])), [subs]) // id -> its category; an archived subcategory is never applied
   const ruleActions = useRuleActions(reloadRules)
   const { tags, create: createTag } = useTags()
   const input = useRef<HTMLInputElement>(null)
@@ -102,7 +102,11 @@ export default function ImportTab() {
       const e = edits[r.line] ?? {}
       const hint = looksAnnual(r.note) // the description says "annual", "yearly" and so on: ticked to start with, the person decides
       const chosen = e.cat !== undefined // the person has picked a category themselves
-      return { ...r, dup: dups[i], suggested: sug, cat: chosen ? e.cat : (sug?.categoryId ?? otherCat), selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, subId: (!chosen && sug?.source === 'rule' && sug.subcategoryId && subOk.has(sug.subcategoryId) ? sug.subcategoryId : null), chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
+      const cat = chosen ? e.cat : (sug?.categoryId ?? otherCat)
+      // the subcategory: the person's pick, else the rule's (only while the category is the rule's). A pick that does not belong to the category is dropped.
+      const wanted = e.sub !== undefined ? e.sub : (!chosen && sug?.source === 'rule' ? sug.subcategoryId ?? '' : '')
+      const subId = wanted && subOk.get(wanted) === cat ? wanted : null
+      return { ...r, dup: dups[i], suggested: sug, cat, selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, subId, subPicked: e.sub !== undefined, chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
     })
   }, [moved, existing, history, cats, edits, otherCat, rules, subOk])
 
@@ -145,14 +149,18 @@ export default function ImportTab() {
     // The categories the person changed from the suggestion become rules (parents only reach this screen), one per shop.
     let remembered = 0
     if (remember) {
-      const seen = new Map<string, string | null>() // pattern -> category, or null when the file disagrees with itself
+      const seen = new Map<string, { cat: string; sub: string | null } | null>() // pattern -> what to remember, or null when the file disagrees with itself
       for (const r of chosen) {
-        if (!r.chosen || !r.cat || r.suggested?.categoryId === r.cat) continue
+        const catPicked = r.chosen && r.cat && r.suggested?.categoryId !== r.cat
+        const subPicked = r.subPicked && r.subId && r.subId !== (r.suggested?.subcategoryId ?? null)
+        if (!r.cat || !(catPicked || subPicked)) continue
         const p = r.suggested?.source === 'keyword' && r.suggested.matched ? r.suggested.matched : patternFromNote(r.note); if (!p || rules.some(x => x.pattern === p && x.min_cents === null && x.max_cents === null)) continue
-        seen.set(p, seen.has(p) && seen.get(p) !== r.cat ? null : r.cat)
+        const now = { cat: r.cat, sub: r.subId }
+        const before = seen.get(p)
+        seen.set(p, seen.has(p) && (before === null || before!.cat !== now.cat || before!.sub !== now.sub) ? null : now)
       }
-      for (const [p, cat] of seen) {
-        if (cat && !(await ruleActions.add({ pattern: p, min_cents: null, max_cents: null, category_id: cat, tag_id: null, annual_fee: false }))) remembered++
+      for (const [p, v] of seen) {
+        if (v && !(await ruleActions.add({ pattern: p, min_cents: null, max_cents: null, category_id: v.cat, subcategory_id: v.sub, tag_id: null, annual_fee: false }))) remembered++
       }
     }
     setBusy(false); setDone({ count: n, batch, remembered }); setTable(null); setMapping(null); setEdits({}); void loadPast()
@@ -266,10 +274,16 @@ export default function ImportTab() {
                 </div>
                 <div className="imp-side">
                   <strong>{euro(r.cents)}</strong>
-                  <select aria-label={`Category for ${r.note || 'row'}`} value={r.cat ?? ''} onChange={e => setEdit(r.line, { cat: e.target.value || null })}>
+                  <select aria-label={`Category for ${r.note || 'row'}`} value={r.cat ?? ''} onChange={e => setEdit(r.line, { cat: e.target.value || null, sub: undefined })}>
                     <option value="">Choose…</option>
                     {activeCats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
                   </select>
+                  {activeSubs(subs, r.cat).length > 0 && (
+                    <select aria-label={`Subcategory for ${r.note || 'row'}`} value={r.subId ?? ''} onChange={e => setEdit(r.line, { sub: e.target.value })}>
+                      <option value="">No subcategory</option>
+                      {activeSubs(subs, r.cat).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                  )}
                 </div>
               </div>
             ))}
@@ -277,7 +291,7 @@ export default function ImportTab() {
           <TagsPicker tags={tags} value={tagIds} onChange={setTagIds} onCreate={createTag} label="Tag all these expenses (optional, up to 5), e.g. a holiday statement" />
           <label className="annual-opt">
             <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
-            <span>Remember the categories I choose here<small className="muted"> Only for descriptions where I change the suggestion. You can review them in Settings, Configuration.</small></span>
+            <span>Remember the categories and subcategories I choose here<small className="muted"> Only for descriptions where I change the suggestion. You can review them in Settings, Configuration.</small></span>
           </label>
           {annualChosen.length > 0 && (
             <p className="muted small" role="status">{annualChosen.length} marked as {annualChosen.length === 1 ? 'an annual fee' : 'annual fees'} ({euro(annualTotal)}): kept out of monthly spending, budgets and the breakdown. You can change this later by editing the expense.</p>
