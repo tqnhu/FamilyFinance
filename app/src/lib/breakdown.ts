@@ -116,8 +116,9 @@ export type YearBreakdown = {
 }
 
 /** A whole year from the database's (month x category x kind) rows. */
-export function yearBreakdown(rows: SummaryRow[], cats: Category[]): YearBreakdown {
-  const everyday = rows.filter(r => !r.is_bill)
+/** With `includeBills`, yearly bills and annual fees are counted in their categories instead of being kept apart. */
+export function yearBreakdown(rows: SummaryRow[], cats: Category[], includeBills = false): YearBreakdown {
+  const everyday = includeBills ? rows : rows.filter(r => !r.is_bill)
   const byCat = new Map<string, number>()
   for (const r of everyday) byCat.set(keyOf(r.category_id), (byCat.get(keyOf(r.category_id)) ?? 0) + r.total_cents)
   const items: Item[] = [...byCat.entries()].map(([k, cents]) => {
@@ -131,7 +132,7 @@ export function yearBreakdown(rows: SummaryRow[], cats: Category[]): YearBreakdo
   }))
   return {
     total: everyday.reduce((s, r) => s + r.total_cents, 0),
-    separateBills: rows.filter(r => r.is_bill).reduce((s, r) => s + r.total_cents, 0),
+    separateBills: includeBills ? 0 : rows.filter(r => r.is_bill).reduce((s, r) => s + r.total_cents, 0),
     slices, mix,
   }
 }

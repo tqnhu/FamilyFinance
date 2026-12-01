@@ -9,13 +9,14 @@ export type YearModel = {
 }
 
 /** Turns the database's (month x category x kind) rows into what the charts draw. */
-export function yearModel(rows: SummaryRow[], cats: Category[]): YearModel {
+export function yearModel(rows: SummaryRow[], cats: Category[], includeBills = false): YearModel {
   const months: MonthBar[] = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, everyday: 0, bills: 0, total: 0 }))
   const byCat = new Map<string | null, number>()
   for (const r of rows) {
     const m = months[r.month - 1]
     if (r.is_bill) m.bills += r.total_cents
-    else { m.everyday += r.total_cents; byCat.set(r.category_id, (byCat.get(r.category_id) ?? 0) + r.total_cents) }
+    else m.everyday += r.total_cents
+    if (includeBills || !r.is_bill) byCat.set(r.category_id, (byCat.get(r.category_id) ?? 0) + r.total_cents)
     m.total += r.total_cents
   }
   const categories: CatTotal[] = []

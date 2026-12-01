@@ -136,6 +136,11 @@ describe('year model', () => {
     expect(m.categories.map(c => c.name)).toEqual(['Groceries', 'Eating out', 'Uncategorised'])
     expect(m.categories[0]).toMatchObject({ spent: 30000, budget: 480000 }) // bill money is not counted here
   })
+  it('with bills included, bill money counts in its category', () => {
+    const all = yearModel(rows, cats, true)
+    expect(all.categories[0]).toMatchObject({ name: 'Groceries', spent: 90500 })
+    expect(all.everyday).toBe(38000) // the everyday/bill split of the months does not change
+  })
   it('monthly budget ignores archived categories', () => expect(m.monthlyBudget).toBe(50000))
   it('an empty year', () => expect(yearModel([], cats).topMonth).toBeNull())
 })
@@ -533,6 +538,15 @@ describe('breakdown (where the money goes)', () => {
   it('handles an empty month and categories with nothing spent', () => {
     const b = breakdown([], [x('a', 100)], cats, [])
     expect(b.total).toBe(0); expect(b.slices).toEqual([]); expect(b.prevTotal).toBe(100)
+  })
+
+  it('can count yearly bills and annual fees in the categories', () => {
+    const rows = [{ month: 1, category_id: 'a', is_bill: false, total_cents: 1000 }, { month: 2, category_id: 'a', is_bill: true, total_cents: 5000 }, { month: 2, category_id: 'b', is_bill: true, total_cents: 2000 }]
+    const y = yearBreakdown(rows, cats, true)
+    expect(y.total).toBe(8000); expect(y.separateBills).toBe(0)
+    expect(y.slices.map(s => [s.name, s.cents])).toEqual([['A', 6000], ['B', 2000]])
+    expect(y.mix[1].cents).toEqual([5000, 2000])
+    expect(yearBreakdown(rows, cats).total).toBe(1000)
   })
 
   it('reads a year from the database rows: no bills, a mix per month, and a group when there are many categories', () => {

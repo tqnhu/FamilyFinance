@@ -194,7 +194,7 @@ const homeNumber = async (pg, name) => (await pg.locator(`a.catlink:has-text("${
   await pg.waitForSelector('h2:has-text("Transport")'); ok((await pg.locator('.stepper strong').innerText()).length > 0 && await pg.locator('.big').first().innerText() === homeTransport, 'a bad month in the address falls back to this month')
   await s.b.close()
   s = await open('/review', { expenses: data() }); pg = s.page
-  ok(JSON.stringify(await pg.locator('main [role=tab]').allInnerTexts()) === '["Month","Year"]', 'the normal Review page (no category) shows Month and Year for a parent')
+  ok(JSON.stringify(await pg.locator('main [role=tab]').allInnerTexts()) === '[]' && await pg.locator('.periodbtn').count() === 1, 'the normal Review page (no category) shows the period button for a parent')
   await s.b.close()
 
   // a child

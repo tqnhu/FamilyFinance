@@ -5,23 +5,22 @@ import MonthTab from './MonthTab'
 import YearTab from './YearTab'
 import { useTags } from '../lib/tags'
 import CategoryDetail from './CategoryDetail'
+import PeriodPicker, { type Period } from '../components/PeriodPicker'
+import { monthKey } from '../lib/category'
 
 function ReviewTabs() {
-  const [tab, setTab] = useState<'month' | 'year'>('month')
+  const [period, setPeriod] = useState<Period>({ kind: 'month', key: monthKey(new Date()) })
   const { tags } = useTags()
-  const [choice, setChoice] = useState<string[]>([]) // the tag filter is kept when moving between Month and Year
+  const [choice, setChoice] = useState<string[]>([]) // the tag filter is kept when the period changes
   return (
     <div className="review-wide">
-      <div className="seg" role="tablist">
-        <button role="tab" aria-selected={tab === 'month'} className={tab === 'month' ? 'on' : ''} onClick={() => setTab('month')}>Month</button>
-        <button role="tab" aria-selected={tab === 'year'} className={tab === 'year' ? 'on' : ''} onClick={() => setTab('year')}>Year</button>
-      </div>
-      {tab === 'month' ? <MonthTab tags={tags} choice={choice} setChoice={setChoice} /> : <YearTab tags={tags} choice={choice} setChoice={setChoice} />}
+      <PeriodPicker period={period} onChange={setPeriod} />
+      {period.kind === 'month' ? <MonthTab monthKey={period.key} tags={tags} choice={choice} setChoice={setChoice} /> : <YearTab year={period.year} tags={tags} choice={choice} setChoice={setChoice} />}
     </div>
   )
 }
 
-/** The Review page: Month and Year for parents, or one category's expenses when opened from Home. */
+/** The Review page: a month or a whole year for parents, or one category's expenses when opened from Home. */
 export default function Review() {
   const [params] = useSearchParams()
   const { member } = useAuth()

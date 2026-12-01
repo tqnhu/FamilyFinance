@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { WITH_TAGS, withTags } from '../lib/expenseTags'
 import { euroTidy } from '../lib/money'
-import { monthKey, monthOffset, parseMonthKey, shiftMonth } from '../lib/category'
+import { parseMonthKey } from '../lib/category'
 import { breakdown, monthWindows, splitForComparison, type Breakdown as B } from '../lib/breakdown'
 import { budgetHint } from '../lib/budget'
 import { useChart } from '../lib/chartChoice'
@@ -24,8 +24,7 @@ const monthName = (d: Date, style: 'long' | 'short' = 'long') => d.toLocaleDateS
 const deltaText = (d: number, vs: string) => `${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? 'same' : euroTidy(Math.abs(d))} vs ${vs}`
 
 /** Review → Month: where one month's money went, compared with the month before. Opens on the current month. */
-export default function MonthTab({ tags, choice, setChoice }: { tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
-  const [key, setKey] = useState(monthKey(new Date()))
+export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { monthKey: string; tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
   const [compare, setCompare] = useState(true)
   const [open, setOpen] = useState<string | null | undefined>(undefined) // undefined = the first row, until the user chooses
   const [chart, setChart] = useChart()
@@ -40,6 +39,7 @@ export default function MonthTab({ tags, choice, setChoice }: { tags: Tag[]; cho
 
   const viewed = parseMonthKey(key)!
   const w = monthWindows(key)
+  useEffect(() => setOpen(undefined), [key])
   const shown = chart === 'flow' && !wide ? 'pie' : chart // the flow diagram needs a wide screen
   const flowing = shown === 'flow' && wide2 // on a wide screen the list picks which category's tags the diagram opens up
 
@@ -81,7 +81,6 @@ export default function MonthTab({ tags, choice, setChoice }: { tags: Tag[]; cho
   const prevDate = new Date(viewed.getFullYear(), viewed.getMonth() - 1, 1)
   const prevName = monthName(prevDate, 'short'), prevLong = monthName(prevDate)
   const monthLabel = viewed.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })
-  const isCurrent = monthOffset(key) === 0
   const about = filtered ? ` tagged ${describeChoice(choice, tags)}` : ''
   const caption = w.current ? `Everyday spending${about}, 1 to ${w.lastDay} ${monthName(viewed)}` : `Everyday spending${about} in ${monthName(viewed)}`
   const pickedId = model ? (model.slices.find(s => s.id === open)?.id ?? model.slices[0]?.id) : undefined
@@ -90,11 +89,6 @@ export default function MonthTab({ tags, choice, setChoice }: { tags: Tag[]; cho
 
   return (
     <>
-      <div className="stepper">
-        <button aria-label="Previous month" onClick={() => { setKey(shiftMonth(key, -1)); setOpen(undefined) }} disabled={monthOffset(shiftMonth(key, -1)) === null}>‹</button>
-        <strong>{monthLabel}</strong>
-        <button aria-label="Next month" onClick={() => { setKey(shiftMonth(key, 1)); setOpen(undefined) }} disabled={isCurrent}>›</button>
-      </div>
       <TagFilter tags={tags} choice={choice} onChange={setChoice} />
       <div className="bd-controls end">
         <label className="bd-compare">

@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { euroTidy, euroWhole } from '../lib/money'
 import { MONTHS } from '../lib/bills'
-import { yearModel, type SummaryRow, type YearModel } from '../lib/year'
-import { yearBreakdown, type YearBreakdown } from '../lib/breakdown'
+import { yearModel, type SummaryRow } from '../lib/year'
+import { yearBreakdown } from '../lib/breakdown'
 import { useChart } from '../lib/chartChoice'
 import { useGoals } from '../lib/goals'
 import { useWide } from '../lib/useWide'
@@ -14,22 +14,24 @@ import { describeChoice, splitChoice } from '../lib/tagfilter'
 import TagFilter from '../components/TagFilter'
 import TaggedExpenses from '../components/TaggedExpenses'
 import { CategoryBars, MonthlyChart } from '../components/charts'
+import FlowChart from '../components/FlowChart'
 import PieChart from '../components/PieChart'
 import ShareBar from '../components/ShareBar'
 import ChartToggle from '../components/ChartToggle'
 
 /** Review → Year: a whole year by month and by category, and the family's goals. */
-export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
+export default function YearTab({ year, tags, choice, setChoice }: { year: number; tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
   const thisYear = new Date().getFullYear()
-  const [year, setYear] = useState(thisYear)
-  const [data, setData] = useState<{ model: YearModel; split: YearBreakdown } | null>(null)
-  const [busy, setBusy] = useState(true)
+  const [withBills, setWithBills] = useState(false) // count yearly bills and annual fees in the categories
+  const [rowsIn, setRowsIn] = useState<{ rows: SummaryRow[]; all: Category[] } | null>(null)
+    const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [cats, setCats] = useState<Category[]>([])
   const [allTime, setAllTime] = useState<{ total: number; n: number } | null>(null)
   const [chart, setChart] = useChart()
   const { goals, contribs } = useGoals()
+  const wide = useWide()
   const wide2 = useWide(900)
 
   const filtered = choice.length > 0
@@ -47,9 +49,8 @@ export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choi
       else {
         setError('')
         const rows = (s.data ?? []) as SummaryRow[], all = (c.data ?? []) as Category[]
-        const used = filtered ? all.map(x => ({ ...x, budget_cents: 0 })) : all
         setCats(all)
-        setData({ model: yearModel(rows, used), split: yearBreakdown(rows, used) })
+        setRowsIn({ rows, all: filtered ? all.map(x => ({ ...x, budget_cents: 0 })) : all })
       }
       setBusy(false)
     })
@@ -66,9 +67,11 @@ export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choiceKey, version])
 
+  const data = useMemo(() => rowsIn && { model: yearModel(rowsIn.rows, rowsIn.all, withBills), split: yearBreakdown(rowsIn.rows, rowsIn.all, withBills) }, [rowsIn, withBills])
   const monthsCounted = year === thisYear ? new Date().getMonth() + 1 : 12
   const active = goals.filter(g => g.status === 'active')
-  const shown = chart === 'flow' ? 'pie' : chart // the flow diagram is for one month
+  const shown = chart === 'flow' && !wide ? 'pie' : chart // the flow diagram needs a wide screen
+  const spendingWord = withBills ? 'all spending' : 'everyday spending'
   const about = filtered ? ` tagged ${describeChoice(choice, tags)}` : ''
   const mixTotals = useMemo(() => data?.split.mix.map(m => m.cents.reduce((a, b) => a + b, 0)) ?? [], [data])
 
@@ -79,12 +82,6 @@ export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choi
 
   return (
     <div style={{ opacity: busy ? 0.6 : 1, transition: 'opacity .15s' }}>
-      <div className="stepper">
-        <button aria-label="Previous year" onClick={() => setYear(year - 1)} disabled={year <= thisYear - 10}>‹</button>
-        <strong>{year}</strong>
-        <button aria-label="Next year" onClick={() => setYear(year + 1)} disabled={year >= thisYear}>›</button>
-      </div>
-
       <TagFilter tags={tags} choice={choice} onChange={setChoice} />
       <section className="card rv-hero-row">
         <div><p className="muted">Spent in {year}{about}</p>
@@ -96,17 +93,24 @@ export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choi
           <div className="tile"><span className="muted small">Busiest month</span><b>{model.topMonth ? `${MONTHS[model.topMonth.month - 1]} · ${euroWhole(model.topMonth.total)}` : '–'}</b></div>
         </div>
       </section>
-      <p className="muted small">Monthly fees (like a subscription) are counted as Everyday, in the month they were charged. Yearly, half-yearly and quarterly bills and annual fees are shown separately.{filtered ? ' While a tag is chosen, budgets, How the mix changed and Goals are hidden.' : ''}</p>
+      <div className="bd-controls end">
+        <label className="bd-compare">
+          <span>Include yearly bills and annual fees</span>
+          <input type="checkbox" role="switch" checked={withBills} onChange={e => setWithBills(e.target.checked)} />
+        </label>
+      </div>
+      <p className="muted small">Monthly fees (like a subscription) are counted as Everyday, in the month they were charged. Yearly, half-yearly and quarterly bills and annual fees are {withBills ? 'counted in their categories below' : 'shown separately'}.{filtered ? ' While a tag is chosen, budgets, How the mix changed and Goals are hidden.' : ''}</p>
 
       {filtered && allTime && <p className="bd-alltime">All time: <b>{euroTidy(allTime.total)}</b> in {allTime.n} {allTime.n === 1 ? 'expense' : 'expenses'}, yearly bills included</p>}
       <section className="card">
         <h2>Where the money went</h2>
-        {split.total === 0 ? <p className="muted">{filtered ? `No everyday spending${about} recorded in ${year}.` : `No everyday spending recorded in ${year} yet.`}</p> : (
+        {split.total === 0 ? <p className="muted">{filtered ? `No ${spendingWord}${about} recorded in ${year}.` : `No ${spendingWord} recorded in ${year} yet.`}</p> : (
           <>
-            <ChartToggle value={shown} onChange={setChart} />
+            <ChartToggle value={shown} onChange={setChart} flow={wide} />
             <div className="rv-where">
             {shown === 'pie'
-              ? <PieChart slices={split.slices} label={`Pie chart of everyday spending in ${year}: ${shares}`} />
+              ? <PieChart slices={split.slices} label={`Pie chart of ${spendingWord} in ${year}: ${shares}`} />
+              : shown === 'flow' ? <FlowChart slices={split.slices} total={split.total} title={`${spendingWord} in ${year}`} />
               : <div className="rv-bars"><ShareBar slices={split.slices} label={`Share of the year's spending: ${shares}`} /><CategoryBars categories={model.categories} /></div>}
             <div className="rv-list">
             {split.slices.map(s => (
@@ -120,7 +124,7 @@ export default function YearTab({ tags, choice, setChoice }: { tags: Tag[]; choi
             ))}
             </div>
             </div>
-            {split.separateBills > 0 ? <p className="muted small bd-apart">Yearly bills and annual fees{about} ({euroTidy(split.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p> : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} in {year}.</p>}
+            {split.separateBills > 0 ? <p className="muted small bd-apart">Yearly bills and annual fees{about} ({euroTidy(split.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p> : withBills ? <p className="muted small bd-apart">Yearly bills and annual fees{about} are included above.</p> : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} in {year}.</p>}
           </>
         )}
       </section>

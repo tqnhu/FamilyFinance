@@ -4,6 +4,7 @@ const fs = require('fs')
 const S = process.argv[2], FX = `${S}/fx`
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
 const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
+const goYear = async pg => { await pg.locator('.periodbtn').click(); await pg.getByRole('button', { name: /^Whole year/ }).click() }
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 40000, archived: false }, { id: 'f', name: 'Fun', emoji: '🎮', budget_cents: 8000, archived: false },
   { id: 'h', name: 'Home & bills', emoji: '🏠', budget_cents: 0, archived: false }]
@@ -103,7 +104,7 @@ const expenses = [
   ok(!(await pg.locator('.card .big').first().innerText()).includes('605') && !(await pg.locator('.bd-nums b').allInnerTexts()).some(t => t.includes('605')) && txt.includes('kept apart'), 'the yearly insurance is not in the month total or its categories, only in the "kept apart" note')
   ok(txt.includes('Monthly fees count as everyday spending'), 'the page says monthly fees are counted')
   await pg.screenshot({ path: `${S}/ui/mf-review.png`, fullPage: true })
-  await pg.click('button[role=tab]:text-is("Year")'); await pg.waitForTimeout(600)
+  await goYear(pg); await pg.waitForTimeout(600)
   ok((await pg.locator('main').innerText()).includes('Monthly fees (like a subscription) are counted as Everyday'), 'the Year view explains the same rule')
   await s.b.close()
 

@@ -200,7 +200,7 @@ label.imp-annual { display:flex; align-items:center; gap:8px; margin:6px 0 0; fo
 
 /* Automatic classification: labels and the suggestion box */
 .chip-label { display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:6px; padding:2px 8px; margin-right:8px }
-.chip-label.rule { background:#e3f1ef; color:#0b5c55 } .chip-label.learned { background:#e8eefb; color:#2a4fa3 } .chip-label.unsure { background:#fdf0dc; color:#8a4b00 } .chip-label.mine { background:var(--line); color:var(--fg) }
+.chip-label.rule { background:color-mix(in srgb, var(--brand) 15%, var(--card)); color:#0b5c55 } .chip-label.learned { background:#e8eefb; color:#2a4fa3 } .chip-label.unsure { background:#fdf0dc; color:#8a4b00 } .chip-label.mine { background:var(--line); color:var(--fg) }
 @media (prefers-color-scheme: dark) { .chip-label.rule { background:#0f3a36; color:#8fe0d6 } .chip-label.learned { background:#1c2a4a; color:#a9c1f5 } .chip-label.unsure { background:#4a3412; color:#f2c27a } }
 .suggest { background:var(--bg); border-radius:12px; padding:12px; margin:10px 0; display:flex; flex-direction:column; gap:6px; align-items:flex-start }
 .suggest .chip { margin-top:2px }
@@ -288,3 +288,11 @@ button.static-toggle { display:flex; justify-content:space-between; width:100%; 
 .warnbox p { margin: 0 }
 .warnbox button.danger-btn { background: var(--bad); color: #fff; border: 0; font-weight: 600; min-height: 48px; border-radius: 10px; white-space: normal }
 .warnbox button.danger-btn:disabled { opacity: .6 }
+.periodbtn { flex:1; margin:0 8px; min-height:44px; border:1px solid var(--line); background:var(--card); border-radius:12px; color:var(--fg); font-size:1.05rem }
+.periodyear { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:52px; padding:0 16px; border-radius:12px; border:1px solid var(--brand); background:var(--card); color:var(--fg); font-weight:700; margin:8px 0 }
+.periodyear[aria-pressed=true] { background:color-mix(in srgb, var(--brand) 15%, var(--card)); border-width:2px }
+.periodgrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0 }
+.periodgrid button { min-height:64px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--fg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px }
+.periodgrid button span { font-size:.75rem; font-variant-numeric:tabular-nums; color:var(--muted) }
+.periodgrid button.on { border:2px solid var(--brand); background:color-mix(in srgb, var(--brand) 15%, var(--card)) }
+.periodgrid button:disabled { opacity:.5 }
