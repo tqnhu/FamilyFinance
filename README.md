@@ -37,6 +37,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Automatic categories:** suggestions from your own history, family rules, and a European starter list; "Remember this choice"; Tidy up Other with undo. Managed in Settings, Configuration.
 - **Tags:** up to 5 tags per expense (trips, projects), a default tag on a bill, or on a whole import; bulk tag or untag from Home.
 - **Add expense** is ordered Amount, Note, Date, Category, Tags.
+- **Bills:** changing a monthly bill to yearly removes the payments recorded for it, after a clear warning with the count and total.
 - **Move to another month:** one expense (Edit expense, pick a month and fine-tune the date), several at once (Select, Move to month, with Undo), or a whole bank import ("Count them in"). The day is kept, a shorter month uses its last day, and nothing goes past today.
 
 ### Phase 6: Understanding spending ✅

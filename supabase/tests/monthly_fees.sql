@@ -34,7 +34,7 @@ select t.fails($q$insert into expenses (family_id, member_id, amount_cents, mont
 
 -- history is a snapshot: changing the bill later does not rewrite old months
 select t.as_user(:P);
-update bills set times_per_year = 1, due_month = 3 where id = :'monthly'::uuid;
+update bills set times_per_year = 4, due_month = 3 where id = :'monthly'::uuid;   -- (monthly to yearly is different: it removes the payments, see bill_to_yearly.sql)
 select t.ok((select monthly_fee from expenses where id = :'m1'::uuid), 'changing a bill''s frequency later leaves past payments as they were');
 select t.ok((select total_cents from year_summary(2026) where month = 3 and not is_bill and category_id = :'cat'::uuid) = 1299, 'and past months keep their numbers');
 update bills set times_per_year = 12, due_month = 1 where id = :'monthly'::uuid;

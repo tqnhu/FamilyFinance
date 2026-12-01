@@ -265,6 +265,8 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
   const [tag, setTag] = useState<string>(bill?.tag_id ?? '')
   const { tags, create: createTag } = useTags()
   const [err, setErr] = useState('')
+  const [warn, setWarn] = useState<{ n: number; total: number } | null>(null) // a monthly bill about to become yearly: its recorded payments would go
+  const [busy, setBusy] = useState(false)
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -272,16 +274,29 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
     if (!name.trim()) return setErr('Give the bill a name.')
     if (!cents) return setErr('Enter the amount of one payment.')
     if (!Number.isInteger(d) || d < 1 || d > 31) return setErr('Day must be between 1 and 31.')
+    // Monthly to yearly: the payments recorded for it (counted as everyday spending) are removed by the database. Ask first, with the numbers.
+    if (bill && bill.times_per_year === 12 && times === 1 && !warn) {
+      const { data, error } = await supabase.from('bill_payments').select('id, expenses(amount_cents)').eq('bill_id', bill.id)
+      if (error) return setErr(error.message)
+      const n = data?.length ?? 0
+      if (n > 0) { setErr(''); return setWarn({ n, total: (data ?? []).reduce((s, p) => s + Number((p.expenses as { amount_cents?: number } | null)?.amount_cents ?? 0), 0) }) }
+    }
+    await commit(cents, d)
+  }
+
+  async function commit(cents: number, d: number) {
+    setBusy(true); setErr('')
     const row = { name: name.trim(), category_id: cat || null, amount_cents: cents, times_per_year: times, due_month: month, due_day: d, tag_id: tag || null }
     const { error } = bill ? await supabase.from('bills').update(row).eq('id', bill.id) : await supabase.from('bills').insert({ ...row, family_id: familyId })
-    if (error) setErr(error.message); else onDone()
+    setBusy(false)
+    if (error) { setWarn(null); setErr(error.message) } else onDone()
   }
   return (
     <Sheet title={bill ? 'Edit bill' : 'New yearly bill'} onClose={onClose}>
       <form onSubmit={save}>
         <label>Name<input autoFocus maxLength={60} placeholder="Car insurance" value={name} onChange={e => setName(e.target.value)} /></label>
         <label>Amount of one payment (€)<input inputMode="decimal" placeholder="620" value={amount} onChange={e => setAmount(e.target.value)} /></label>
-        <label>How often<select value={times} onChange={e => setTimes(Number(e.target.value))}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label>How often<select value={times} onChange={e => { setTimes(Number(e.target.value)); setWarn(null) }}>{Object.entries(FREQ).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <div className="btn-row">
           <label style={{ flex: 2 }}>{times === 1 ? 'Due in' : 'First due in'}<select value={month} onChange={e => setMonth(Number(e.target.value))}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select></label>
           <label style={{ flex: 1 }}>Day<input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, ''))} /></label>
@@ -289,7 +304,14 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
         <label>Category<select value={cat} onChange={e => setCat(e.target.value)}><option value="">None</option>{cats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}</select></label>
         <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={createTag} label="Tag for its payments (optional)" />
         {err && <p className="error">{err}</p>}
-        <button className="primary">Save</button>
+        {warn && bill ? (
+          <div className="warnbox" role="alertdialog" aria-labelledby="yearly-warn">
+            <strong id="yearly-warn">Remove {warn.n} {warn.n === 1 ? 'payment' : 'payments'}?</strong>
+            <p className="small">"{bill.name}" is a monthly bill, and {warn.n === 1 ? 'one payment' : `${warn.n} payments`} ({euro(warn.total)} in total) {warn.n === 1 ? 'was' : 'were'} recorded as expenses. A yearly bill is not counted in your monthly spending, so changing it to yearly removes {warn.n === 1 ? 'that expense' : `all ${warn.n} of them`}. {warn.n === 1 ? 'It disappears' : 'They disappear'} from Home, Review and the yearly overview. This cannot be undone.</p>
+            <button type="button" className="danger-btn" disabled={busy} onClick={() => void commit(parseEuro(amount) ?? 0, Number(day))}>{busy ? 'Removing…' : `Remove ${warn.n === 1 ? 'the payment' : `${warn.n} payments`} and change to yearly`}</button>
+            <button type="button" disabled={busy} onClick={() => { setWarn(null); setTimes(12) }}>Keep it monthly</button>
+          </div>
+        ) : <button className="primary" disabled={busy}>Save</button>}
       </form>
     </Sheet>
   )

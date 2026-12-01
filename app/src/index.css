@@ -282,3 +282,9 @@ button.static-toggle { display:flex; justify-content:space-between; width:100%; 
 .monthrow .muted { display: block }
 .movecard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: color-mix(in srgb, var(--brand) 12%, transparent); border-radius: 12px; padding: 8px 8px 8px 14px; margin-top: 8px }
 .movecard button { white-space: normal }
+
+/* A warning that asks for confirmation before something is removed */
+.warnbox { display: flex; flex-direction: column; gap: 8px; border: 2px solid var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); border-radius: 12px; padding: 12px }
+.warnbox p { margin: 0 }
+.warnbox button.danger-btn { background: var(--bad); color: #fff; border: 0; font-weight: 600; min-height: 48px; border-radius: 10px; white-space: normal }
+.warnbox button.danger-btn:disabled { opacity: .6 }

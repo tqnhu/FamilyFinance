@@ -59,6 +59,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 27 | Review redesigned: Month and Year with a pie, budget hints, Goals in Year | ✅ Done | High | M | #23 (done) |
 | 28 | Home: left to spend, then category tiles (tightest first) | ✅ Done | High (answers "can we spend today?") | S–M | none |
 | 29 | Move expenses to another month (one, several at once, whole bank import) | ✅ Done | Medium–high | S–M | none |
+| 30 | A monthly bill changed to yearly removes its recorded payments (with a warning) | ✅ Done | Medium | S | none |
 
 ## 2. Done in the latest release
 
