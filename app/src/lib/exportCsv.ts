@@ -31,19 +31,21 @@ export function kindOf(x: Pick<Expense, 'bill_id' | 'monthly_fee' | 'annual_fee'
   return x.annual_fee ? 'annual fee' : 'everyday'
 }
 
-export const EXPENSE_HEADER = ['date', 'amount_eur', 'category', 'note', 'tags', 'spent_by', 'kind', 'has_receipt', 'added_on', 'edited_on']
+export const EXPENSE_HEADER = ['date', 'amount_eur', 'category', 'subcategory', 'note', 'tags', 'spent_by', 'kind', 'has_receipt', 'added_on', 'edited_on']
 
-export function expenseRows(expenses: Expense[], cats: Category[], people: Pick<Member, 'user_id' | 'display_name'>[], tags: { id: string; name: string }[]): (string | number)[][] {
-  const cat = new Map(cats.map(c => [c.id, c.name])), who = new Map(people.map(p => [p.user_id, p.display_name])), tag = new Map(tags.map(t => [t.id, t.name]))
+export function expenseRows(expenses: Expense[], cats: Category[], people: Pick<Member, 'user_id' | 'display_name'>[], tags: { id: string; name: string }[], subs: { id: string; name: string }[] = []): (string | number)[][] {
+  const sub = new Map(subs.map(x => [x.id, x.name])), cat = new Map(cats.map(c => [c.id, c.name])), who = new Map(people.map(p => [p.user_id, p.display_name])), tag = new Map(tags.map(t => [t.id, t.name]))
   return expenses.map(x => [
-    x.spent_on, euros(x.amount_cents), x.category_id ? cat.get(x.category_id) ?? '' : '', x.note,
+    x.spent_on, euros(x.amount_cents), x.category_id ? cat.get(x.category_id) ?? '' : '', x.subcategory_id ? sub.get(x.subcategory_id) ?? '' : '', x.note,
     (x.tag_ids ?? []).map(t => tag.get(t) ?? '').filter(Boolean).join('; '), who.get(x.member_id) ?? '', kindOf(x),
     x.receipt_path ? 'yes' : 'no', (x.created_at ?? '').slice(0, 10), (x.edited_at ?? '').slice(0, 10),
   ])
 }
 
-export const CATEGORY_HEADER = ['category', 'monthly_budget_eur', 'archived']
-export const categoryRows = (cats: Category[]): (string | number)[][] => cats.map(c => [c.name, euros(c.budget_cents), c.archived ? 'yes' : 'no'])
+export const CATEGORY_HEADER = ['category', 'subcategory', 'monthly_budget_eur', 'archived']
+/** One row per category, each followed by its subcategories (the category column repeats, the subcategory column is empty on the category's own row). */
+export const categoryRows = (cats: Category[], subs: { category_id: string; name: string; budget_cents: number; archived: boolean }[] = []): (string | number)[][] =>
+  cats.flatMap(c => [[c.name, '', euros(c.budget_cents), c.archived ? 'yes' : 'no'] as (string | number)[], ...subs.filter(x => x.category_id === c.id).map(x => [c.name, x.name, euros(x.budget_cents), x.archived ? 'yes' : 'no'] as (string | number)[])])
 
 export const BILL_HEADER = ['bill', 'amount_eur', 'how_often', 'first_due_month', 'due_day', 'yearly_cost_eur', 'ended']
 export const billRows = (bills: Bill[]): (string | number)[][] =>

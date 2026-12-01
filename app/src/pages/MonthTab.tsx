@@ -7,6 +7,7 @@ import { parseMonthKey } from '../lib/category'
 import { breakdown, monthWindows, splitForComparison, type Breakdown as B } from '../lib/breakdown'
 import { budgetHint } from '../lib/budget'
 import { useChart } from '../lib/chartChoice'
+import { useSubcategories } from '../lib/subcategories'
 import { useWide } from '../lib/useWide'
 import type { Category, Expense } from '../lib/types'
 import type { Tag } from '../lib/tags'
@@ -18,7 +19,7 @@ import PieChart from '../components/PieChart'
 import ShareBar from '../components/ShareBar'
 import ChartToggle from '../components/ChartToggle'
 
-type Row = Pick<Expense, 'category_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
+type Row = Pick<Expense, 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
 
 const monthName = (d: Date, style: 'long' | 'short' = 'long') => d.toLocaleDateString('en-IE', { month: style })
 const deltaText = (d: number, vs: string) => `${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? 'same' : euroTidy(Math.abs(d))} vs ${vs}`
@@ -35,6 +36,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const [version, setVersion] = useState(0) // bumped after an expense is corrected, to read again
   const [allTime, setAllTime] = useState<{ total: number; n: number } | null>(null)
   const wide = useWide()
+  const { subs } = useSubcategories()
   const wide2 = useWide(900) // two columns, and the flow diagram with its tags level
 
   const viewed = parseMonthKey(key)!
@@ -74,9 +76,9 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
     if (!rows) return null
     const { cur, prev } = splitForComparison(rows, key)
     // while a tag is chosen the budgets are left out: a budget covers all spending, not one tag
-    return breakdown(filterByTags(cur, choice), compare ? filterByTags(prev, choice) : null, filtered ? cats.map(c => ({ ...c, budget_cents: 0 })) : cats, tagList)
+    return breakdown(filterByTags(cur, choice), compare ? filterByTags(prev, choice) : null, filtered ? cats.map(c => ({ ...c, budget_cents: 0 })) : cats, tagList, filtered ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, cats, tagList, key, compare, choiceKey])
+  }, [rows, cats, tagList, subs, key, compare, choiceKey])
 
   const prevDate = new Date(viewed.getFullYear(), viewed.getMonth() - 1, 1)
   const prevName = monthName(prevDate, 'short'), prevLong = monthName(prevDate)
@@ -146,12 +148,15 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
                   {isOpen && (
                     <div className="bd-panel" data-testid={`panel-${s.id}`}>
                       <div className="bd-panel-title">{s.detailTitle}</div>
-                      {s.details.map(d => (
+                      {s.details.map(d => {
+                        const dh = d.sub && d.budget ? budgetHint(d.cents, d.budget, !w.current) : null // a subcategory with a budget shows how much of it is used
+                        return (
                         <div key={d.name} className="bd-detail">
-                          <span>{d.name}</span><b>{euroTidy(d.cents)}</b><span className="muted bd-share">{s.group ? `${d.pct.toFixed(1)}%` : `${Math.round(d.pct)}%`}</span>
-                          <div className="bd-mini"><div style={{ width: `${d.width}%`, background: s.color }} /></div>
+                          <span>{d.name}</span><b>{euroTidy(d.cents)}</b><span className="muted bd-share">{s.group || s.bySub ? `${d.pct.toFixed(1)}%` : `${Math.round(d.pct)}%`}</span>
+                          <div className="bd-mini"><div className={dh?.state} style={dh ? { width: `${dh.pct}%` } : { width: `${d.width}%`, background: s.color }} /></div>
+                          {dh && <span className={`bd-budget-text small ${dh.state}`} style={{ gridColumn: '1 / -1' }}>{dh.text}</span>}
                         </div>
-                      ))}
+                      )})}
                       {s.categoryId && <Link className="bd-link" to={`/review?category=${s.categoryId}&month=${key}`}>See all expenses in {s.name} ›</Link>}
                     </div>
                   )}

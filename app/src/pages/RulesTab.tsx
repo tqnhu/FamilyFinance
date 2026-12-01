@@ -5,6 +5,7 @@ import { STARTER_RULES, learnedSuggestions, normalizeText, ruleMatches, type Lea
 import { checkRule, useRuleActions, useRules, type Rule } from '../lib/rules'
 import { useHistory } from '../lib/useHistory'
 import { useTags } from '../lib/tags'
+import { useSubcategories } from '../lib/subcategories'
 import type { Category } from '../lib/types'
 import Sheet from '../components/Sheet'
 import TagPicker from '../components/TagPicker'
@@ -40,6 +41,8 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
   }, [])
 
   const catName = (id: string) => cats.find(c => c.id === id)?.name ?? 'a removed category'
+  const { subs: allSubs } = useSubcategories()
+  const subName = (id: string) => allSubs.find(x => x.id === id)?.name ?? 'a removed subcategory'
   const mine = rules.filter(r => r.status !== 'dismissed')
   const learned = useMemo(() => learnedSuggestions(notes, cats, rules), [notes, cats, rules])
   const other = cats.find(c => c.name.trim().toLowerCase() === 'other')
@@ -86,7 +89,7 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
           <div key={r.id} className={`item rule-row ${r.status === 'off' ? 'off' : ''}`}>
             <button className="rule-main" onClick={() => setEditing(r)} aria-label={`Edit rule: ${r.pattern}`}>
               <span><strong>Description contains "{r.pattern}"</strong>{amountText(r)}</span>
-              <span className="small">then <b>{catName(r.category_id)}</b>{r.tag_id ? ', with a tag' : ''}{r.annual_fee ? ', as an annual fee' : ''}</span>
+              <span className="small">then <b>{catName(r.category_id)}</b>{r.subcategory_id ? `, ${subName(r.subcategory_id)}` : ''}{r.tag_id ? ', with a tag' : ''}{r.annual_fee ? ', as an annual fee' : ''}</span>
             </button>
             <label className="rule-switch"><span className="muted small">{r.status === 'on' ? 'On' : 'Off'}</span>
               <input type="checkbox" role="switch" checked={r.status === 'on'} aria-label={`Rule on: ${r.pattern}`} onChange={() => void toggle(r)} /></label>
@@ -120,6 +123,10 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
   const [max, setMax] = useState(rule?.max_cents != null ? String(rule.max_cents / 100) : '')
   const [cat, setCat] = useState(rule?.category_id ?? '')
   const [tag, setTag] = useState(rule?.tag_id ?? '')
+  const { subs } = useSubcategories()
+  const [subPick, setSubPick] = useState(rule?.subcategory_id ?? '')
+  const subChoices = subs.filter(x => x.category_id === cat && (!x.archived || x.id === rule?.subcategory_id))
+  const sub = subChoices.some(x => x.id === subPick) ? subPick : ''
   const [annual, setAnnual] = useState(rule?.annual_fee ?? false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -131,7 +138,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
 
   async function save(e: FormEvent) {
     e.preventDefault(); setErr('')
-    const r = checkRule({ pattern, min, max, category: cat, tag, annual }, parseEuro)
+    const r = checkRule({ pattern, min, max, category: cat, sub, tag, annual }, parseEuro)
     if (typeof r === 'string') return setErr(r)
     setBusy(true)
     const problem = rule ? await actions.change(rule.id, { ...r, status: rule.status }) : await actions.add(r)
@@ -160,6 +167,15 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
         <div className="chips">
           {cats.map(c => <button type="button" key={c.id} className={`chip ${cat === c.id ? 'on' : ''}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.emoji} {c.name}</button>)}
         </div>
+        {subChoices.length > 0 && (
+          <>
+            <div className="muted small" id="rule-sub-label">Subcategory (optional)</div>
+            <div className="chips" role="radiogroup" aria-labelledby="rule-sub-label">
+              <button type="button" role="radio" aria-checked={sub === ''} className={`chip ${sub === '' ? 'on' : ''}`} onClick={() => setSubPick('')}>None</button>
+              {subChoices.map(x => <button type="button" role="radio" aria-checked={sub === x.id} key={x.id} className={`chip ${sub === x.id ? 'on' : ''}`} onClick={() => setSubPick(x.id)}>{x.name}{x.archived ? ' (archived)' : ''}</button>)}
+            </div>
+          </>
+        )}
         <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={createTag} />
         <label className="annual-opt">
           <input type="checkbox" checked={annual} onChange={e => setAnnual(e.target.checked)} />

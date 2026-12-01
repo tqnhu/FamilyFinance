@@ -2,6 +2,7 @@ import { isSeparateBill } from './expense'
 import { monthOffset, parseMonthKey } from './category'
 import type { SummaryRow } from './year'
 import type { Category, Expense } from './types'
+import type { Subcategory } from './subcategories'
 
 /** Where the money goes: spending split into categories, each with its share of the total. */
 
@@ -10,10 +11,10 @@ export const SLICE_COLORS = ['#0f766e', '#3b6fd4', '#a65f00', '#c2417a', '#7a5cc
 export const REST_COLOR = '#5b6d67'
 export const MAX_SLICES = 5
 
-type Row = Pick<Expense, 'category_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
+type Row = Pick<Expense, 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
 type TagName = { id: string; name: string }
 
-export type Detail = { name: string; cents: number; pct: number; width: number }
+export type Detail = { name: string; cents: number; pct: number; width: number; sub?: boolean; budget?: number }
 export type Slice = {
   id: string; name: string; emoji: string; color: string
   cents: number; pct: number               // pct is a share of the whole, one decimal; all slices add up to exactly 100
@@ -22,6 +23,7 @@ export type Slice = {
   categoryId: string | null                // set for a real category: the detail page can be opened
   keys: string[]                           // category keys inside the slice
   detailTitle: string; details: Detail[]
+  bySub?: boolean                          // the details are subcategories (otherwise tags, or the categories of the group)
 }
 export type Breakdown = { total: number; prevTotal: number | null; delta: number | null; separateBills: number; slices: Slice[] }
 
@@ -57,7 +59,7 @@ function makeSlices(all: Item[], hasPrev: boolean, detailsOf: (it: Item) => Deta
     id: it.key, name: it.name, emoji: it.emoji, color: i < max ? SLICE_COLORS[i] : REST_COLOR, cents: it.cents, pct: t / 10,
     prev: hasPrev ? it.prev : null, delta: hasPrev ? it.cents - it.prev : null, group: false, categoryId: it.categoryId, keys: [it.key],
     detailTitle: `Tags in ${it.name}, share of the category`, details: detailsOf(it),
-  }))
+  })).map(sl => (sl.details.some(d => d.sub) ? { ...sl, bySub: true, detailTitle: `Subcategories in ${sl.name}` } : sl))
   if (rest.length) {
     const cents = rest.reduce((s, r) => s + r.it.cents, 0), prev = rest.reduce((s, r) => s + r.it.prev, 0)
     slices.push({
@@ -70,13 +72,31 @@ function makeSlices(all: Item[], hasPrev: boolean, detailsOf: (it: Item) => Deta
   return slices
 }
 
+/**
+ * A category opened into its subcategories: each with its spending and (monthly) budget, then what has none. null when the category has
+ * no subcategory worth showing (then its tags are shown instead). Shares are of the category and add up to 100.
+ */
+export function subDetails(entries: { sub: string | null; cents: number }[], subs: Subcategory[], categoryId: string | null, budgetFactor = 1): Detail[] | null {
+  if (!categoryId) return null
+  const mine = subs.filter(x => x.category_id === categoryId)
+  const by = new Map<string | null, number>()
+  for (const e of entries) by.set(e.sub, (by.get(e.sub) ?? 0) + e.cents)
+  const shown = mine.filter(x => (by.get(x.id) ?? 0) > 0 || (!x.archived && x.budget_cents > 0))
+  if (!shown.length) return null
+  const rows = [...shown.map(x => ({ name: x.archived ? `${x.name} (archived)` : x.name, cents: by.get(x.id) ?? 0, budget: x.archived ? 0 : x.budget_cents * budgetFactor })).sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))]
+  const none = by.get(null) ?? 0
+  if (none > 0) rows.push({ name: 'No subcategory', cents: none, budget: 0 })
+  const pcts = tenths(rows.map(r => r.cents)), top = Math.max(...rows.map(r => r.cents), 1)
+  return rows.map((r, i) => ({ name: r.name, cents: r.cents, pct: pcts[i] / 10, width: Math.round((r.cents / top) * 100), sub: true, budget: r.budget }))
+}
+
 const sum = (xs: { amount_cents: number }[]) => xs.reduce((s, x) => s + x.amount_cents, 0)
 
 /**
  * One month, split by category. `cur` and `prev` hold the expenses of the month and of the period to compare with (or null).
  * Same rule as Home: monthly fees count as everyday spending, yearly and other non-monthly bill payments are left out and reported apart.
  */
-export function breakdown(cur: Row[], prev: Row[] | null, cats: Category[], tags: TagName[]): Breakdown {
+export function breakdown(cur: Row[], prev: Row[] | null, cats: Category[], tags: TagName[], subs: Subcategory[] = []): Breakdown {
   const everyday = (xs: Row[]) => xs.filter(x => !isSeparateBill(x))
   const c = everyday(cur), p = prev ? everyday(prev) : []
   const byCat = new Map<string, Row[]>()
@@ -93,6 +113,8 @@ export function breakdown(cur: Row[], prev: Row[] | null, cats: Category[], tags
   const tagName = (id: string | null) => (id === null ? 'No tag' : tags.find(t => t.id === id)?.name ?? 'Tag')
   const detailsOf = (it: Item): Detail[] => {
     const rows = byCat.get(it.key) ?? []
+    const bySub = subDetails(rows.map(x => ({ sub: x.subcategory_id ?? null, cents: x.amount_cents })), subs, it.categoryId)
+    if (bySub) return bySub
     const byTag = new Map<string | null, number>()
     // an expense with several tags counts in full under each of them (the slices of a category still add up to the category)
     for (const x of rows) for (const t of x.tag_ids?.length ? x.tag_ids : [null]) byTag.set(t, (byTag.get(t) ?? 0) + x.amount_cents)
@@ -117,7 +139,7 @@ export type YearBreakdown = {
 
 /** A whole year from the database's (month x category x kind) rows. */
 /** With `includeBills`, yearly bills and annual fees are counted in their categories instead of being kept apart. */
-export function yearBreakdown(rows: SummaryRow[], cats: Category[], includeBills = false): YearBreakdown {
+export function yearBreakdown(rows: SummaryRow[], cats: Category[], includeBills = false, subs: Subcategory[] = []): YearBreakdown {
   const everyday = includeBills ? rows : rows.filter(r => !r.is_bill)
   const byCat = new Map<string, number>()
   for (const r of everyday) byCat.set(keyOf(r.category_id), (byCat.get(keyOf(r.category_id)) ?? 0) + r.total_cents)
@@ -125,7 +147,7 @@ export function yearBreakdown(rows: SummaryRow[], cats: Category[], includeBills
     const cat = cats.find(x => x.id === k)
     return { key: k, name: cat?.name ?? 'Uncategorised', emoji: cat?.emoji ?? '📦', cents, prev: 0, categoryId: cat ? cat.id : null }
   })
-  const slices = makeSlices(items, false, () => []).map(s => ({ ...s, detailTitle: '', details: [] }))
+  const slices = makeSlices(items, false, it => subDetails(everyday.filter(r => keyOf(r.category_id) === it.key).map(r => ({ sub: r.subcategory_id ?? null, cents: r.total_cents })), subs, it.categoryId, 12) ?? []).map(s => (s.bySub ? s : { ...s, detailTitle: '', details: [] }))
   const mix = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1,
     cents: slices.map(s => everyday.filter(r => r.month === i + 1 && s.keys.includes(keyOf(r.category_id))).reduce((a, r) => a + r.total_cents, 0)),

@@ -61,6 +61,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 29 | Move expenses to another month (one, several at once, whole bank import) | ✅ Done | Medium–high | S–M | none |
 | 30 | A monthly bill changed to yearly removes its recorded payments (with a warning) | ✅ Done | Medium | S | none |
 | 31 | Review: one period picker (month grid or whole year); Year can include yearly bills and show Flow | ✅ Done | High | S–M | none |
+| 32 | Subcategories: an optional exclusive detail inside a category, each with a budget that fits inside the category's | ✅ Done | Medium–high | M | none |
 
 ## 2. Done in the latest release
 
@@ -97,6 +98,8 @@ Plan → Bills now shows which bill is next.
 * **Bill cards** are ordered by what is due next, carry a coloured edge and a countdown chip, and the next unpaid date inside each card is tinted and bold. Far-off bills just say "Next due …".
 * **The Plan tab badge now counts bills, not due dates**, so it agrees with the list (a monthly bill that is months behind counts once, not as "9+").
 * **Tests.** 10 new unit tests and 30 browser checks (ordering, level boundaries at 0, 7, 8, 30 and 31 days, marking paid from the list, the badge agreeing with the list, monthly bills, already-paid dates, accessibility).
+
+**#32 Subcategories ✅.** Decided: a subcategory is an exclusive detail inside one category (Electricity or Internet under Home & bills); tags stay the cross-cutting topics (a trip). An expense keeps its category and may have ONE subcategory of it (optional); bills and classification rules can carry one too, and a bill's payments inherit it. Budgets exist on the category AND on each subcategory, and the subcategory budgets can never add up to more than the category's (enforced by database triggers; the category budget cannot be lowered below them either). The category budget stays what Home and the tiles use. Review: a category row opens into its subcategories with their budget bars (Month) or yearly budgets (Year), plus a 'No subcategory' line; Flow's third level shows them; a category without subcategories in use keeps showing its tags. Archiving a subcategory frees its budget and keeps the expenses attached. The expenses CSV has a subcategory column and the categories CSV lists subcategories under their category. Not built: a subcategory filter on the category page, and suggesting a subcategory from history (only a rule can set one).
 
 **#31 Review period picker ✅ (option A of the mock-ups).** The Month | Year tabs are gone. One button ("November 2026 ▾", or "2026") opens a sheet with the whole year at the top and a 4 by 3 grid of months, each with its everyday total; the arrows beside it still step one month or year. Months that have not started cannot be opened; Month looks back 24 months and Year 10 years. In **Year**: a switch **Include yearly bills and annual fees** counts them in their categories (pie, bars, flow and the mix) instead of keeping them apart (off by default); **Flow** is offered on screens 600 px and wider (two levels: total, categories). No database change: the grid uses `year_summary`.
 

@@ -6,6 +6,8 @@ import { MONTHS } from '../lib/bills'
 import { yearModel, type SummaryRow } from '../lib/year'
 import { yearBreakdown } from '../lib/breakdown'
 import { useChart } from '../lib/chartChoice'
+import { useSubcategories } from '../lib/subcategories'
+import { budgetHint } from '../lib/budget'
 import { useGoals } from '../lib/goals'
 import { useWide } from '../lib/useWide'
 import type { Category } from '../lib/types'
@@ -22,6 +24,8 @@ import ChartToggle from '../components/ChartToggle'
 /** Review → Year: a whole year by month and by category, and the family's goals. */
 export default function YearTab({ year, tags, choice, setChoice }: { year: number; tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
   const thisYear = new Date().getFullYear()
+  const { subs } = useSubcategories()
+  const [openCat, setOpenCat] = useState<string | null>(null)
   const [withBills, setWithBills] = useState(false) // count yearly bills and annual fees in the categories
   const [rowsIn, setRowsIn] = useState<{ rows: SummaryRow[]; all: Category[] } | null>(null)
     const [busy, setBusy] = useState(true)
@@ -67,7 +71,7 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choiceKey, version])
 
-  const data = useMemo(() => rowsIn && { model: yearModel(rowsIn.rows, rowsIn.all, withBills), split: yearBreakdown(rowsIn.rows, rowsIn.all, withBills) }, [rowsIn, withBills])
+  const data = useMemo(() => rowsIn && { model: yearModel(rowsIn.rows, rowsIn.all, withBills), split: yearBreakdown(rowsIn.rows, rowsIn.all, withBills, filtered ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs) }, [rowsIn, withBills, subs, filtered])
   const monthsCounted = year === thisYear ? new Date().getMonth() + 1 : 12
   const active = goals.filter(g => g.status === 'active')
   const shown = chart === 'flow' && !wide ? 'pie' : chart // the flow diagram needs a wide screen
@@ -113,15 +117,39 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
               : shown === 'flow' ? <FlowChart slices={split.slices} total={split.total} title={`${spendingWord} in ${year}`} />
               : <div className="rv-bars"><ShareBar slices={split.slices} label={`Share of the year's spending: ${shares}`} /><CategoryBars categories={model.categories} /></div>}
             <div className="rv-list">
-            {split.slices.map(s => (
-              <div key={s.id} className="bd-item">
-                <div className="bd-row static">
+            {split.slices.map(s => {
+              const isOpen = s.bySub && openCat === s.id
+              const main = (
+                <>
                   <span className="bd-dot" style={{ background: s.color }} aria-hidden="true" />
                   <span className="bd-main"><span className="bd-name">{s.emoji && `${s.emoji} `}{s.name}</span><span className="muted small">{euroTidy(Math.round(s.cents / monthsCounted))} a month</span></span>
                   <span className="bd-nums"><b>{euroTidy(s.cents)}</b><span className="muted small">{s.pct.toFixed(1)}%</span></span>
+                  {s.bySub && <span className="bd-chev" aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : undefined }}>⌄</span>}
+                </>
+              )
+              return (
+                <div key={s.id} className="bd-item">
+                  {s.bySub
+                    ? <button className="bd-row" aria-expanded={isOpen} onClick={() => setOpenCat(isOpen ? null : s.id)}>{main}</button>
+                    : <div className="bd-row static">{main}</div>}
+                  {isOpen && (
+                    <div className="bd-panel" data-testid={`panel-${s.id}`}>
+                      <div className="bd-panel-title">{s.detailTitle}</div>
+                      {s.details.map(d => {
+                        const dh = d.budget ? budgetHint(d.cents, d.budget, year < thisYear) : null // the yearly budget: twelve times the monthly one
+                        return (
+                          <div key={d.name} className="bd-detail">
+                            <span>{d.name}</span><b>{euroTidy(d.cents)}</b><span className="muted bd-share">{d.pct.toFixed(1)}%</span>
+                            <div className="bd-mini"><div className={dh?.state} style={dh ? { width: `${dh.pct}%` } : { width: `${d.width}%`, background: s.color }} /></div>
+                            {dh && <span className={`bd-budget-text small ${dh.state}`} style={{ gridColumn: '1 / -1' }}>{dh.text}</span>}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              )
+            })}
             </div>
             </div>
             {split.separateBills > 0 ? <p className="muted small bd-apart">Yearly bills and annual fees{about} ({euroTidy(split.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p> : withBills ? <p className="muted small bd-apart">Yearly bills and annual fees{about} are included above.</p> : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} in {year}.</p>}

@@ -14,6 +14,7 @@ import TagsPicker from '../components/TagsPicker'
 import { MAX_TAGS } from '../lib/expenseTags'
 import { classify, patternFromNote } from '../lib/classify'
 import { useRules, useRuleActions } from '../lib/rules'
+import { useSubcategories } from '../lib/subcategories'
 
 type Edit = { selected?: boolean; cat?: string | null; annual?: boolean }
 type Past = { batch: string; count: number; total: number; first: string; last: string; created: string }
@@ -39,6 +40,8 @@ export default function ImportTab() {
   const [monthKey, setMonthKey] = useState('') // '' = each row keeps the date in the file; otherwise every row moves into this month
   const [remember, setRemember] = useState(true) // turn the categories the person changes into rules
   const { rules, reload: reloadRules } = useRules()
+  const { subs } = useSubcategories()
+  const subOk = useMemo(() => new Set(subs.filter(x => !x.archived).map(x => x.id)), [subs]) // a rule's subcategory that is archived is not applied
   const ruleActions = useRuleActions(reloadRules)
   const { tags, create: createTag } = useTags()
   const input = useRef<HTMLInputElement>(null)
@@ -99,9 +102,9 @@ export default function ImportTab() {
       const e = edits[r.line] ?? {}
       const hint = looksAnnual(r.note) // the description says "annual", "yearly" and so on: ticked to start with, the person decides
       const chosen = e.cat !== undefined // the person has picked a category themselves
-      return { ...r, dup: dups[i], suggested: sug, cat: chosen ? e.cat : (sug?.categoryId ?? otherCat), selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
+      return { ...r, dup: dups[i], suggested: sug, cat: chosen ? e.cat : (sug?.categoryId ?? otherCat), selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, subId: (!chosen && sug?.source === 'rule' && sug.subcategoryId && subOk.has(sug.subcategoryId) ? sug.subcategoryId : null), chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
     })
-  }, [moved, existing, history, cats, edits, otherCat, rules])
+  }, [moved, existing, history, cats, edits, otherCat, rules, subOk])
 
   const chosen = rows.filter(r => r.selected)
   const sorted = rows.filter(r => !r.needsYou).length
@@ -117,6 +120,7 @@ export default function ImportTab() {
     setBusy(true); setMsg('')
     const batch = crypto.randomUUID()
     const anyAnnual = chosen.some(r => r.annual)
+    const anySub = chosen.some(r => r.subId)
     let n = 0
     for (let i = 0; i < chosen.length; i += CHUNK) {
       const tagRows: { expense_id: string; tag_id: string }[] = []
@@ -128,6 +132,7 @@ export default function ImportTab() {
         note: r.note, spent_on: r.date, import_batch: batch,
         // Every row of one request must have the same fields: a field missing from some rows is sent to the database as null, not as its default.
         ...(anyAnnual ? { annual_fee: Boolean(r.annual) } : {}),
+        ...(anySub ? { subcategory_id: r.subId } : {}),
       } })
       let { error } = await supabase.from('expenses').insert(part)
       if (!error && tagRows.length) ({ error } = await supabase.from('expense_tags').insert(tagRows))

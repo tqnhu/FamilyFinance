@@ -73,14 +73,14 @@ function hasKeyword(text: string, k: string): boolean {
 export type Confidence = 'high' | 'medium'
 export type Suggestion = {
   categoryId: string; source: 'rule' | 'history' | 'keyword'; confidence: Confidence; why: string
-  tagId?: string | null; annualFee?: boolean // only a family rule can also set these
+  tagId?: string | null; annualFee?: boolean; subcategoryId?: string | null // only a family rule can also set these
   matched?: string // the starter keyword that matched, a good text for a rule of the family's own
 } | null
 
 /** A family rule (a row of classification_rules). */
 export type Rule = {
   id: string; pattern: string; min_cents: number | null; max_cents: number | null
-  category_id: string; tag_id: string | null; annual_fee: boolean; status: 'on' | 'off' | 'dismissed'
+  category_id: string; subcategory_id?: string | null; tag_id: string | null; annual_fee: boolean; status: 'on' | 'off' | 'dismissed'
 }
 
 /** How patterns and descriptions are compared: lower case, no accents, single spaces. */
@@ -108,7 +108,7 @@ export function classify(desc: string, history: History, cats: Category[], opts:
     .sort((a, b) => Number(b.min_cents !== null || b.max_cents !== null) - Number(a.min_cents !== null || a.max_cents !== null) || b.pattern.length - a.pattern.length)
   if (mine.length) {
     const r = mine[0], name = valid.get(r.category_id)!.name
-    return { categoryId: r.category_id, source: 'rule', confidence: 'high', tagId: r.tag_id, annualFee: r.annual_fee,
+    return { categoryId: r.category_id, source: 'rule', confidence: 'high', tagId: r.tag_id, annualFee: r.annual_fee, subcategoryId: r.subcategory_id ?? null,
       why: `Your rule: "${r.pattern}" goes to ${name}${r.annual_fee ? ', as an annual fee' : ''}.` }
   }
   // 1. what this family did before: each known word votes for its categories, weighted by how consistent it was

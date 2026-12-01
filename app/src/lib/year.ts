@@ -1,6 +1,6 @@
 import type { Category } from './types'
 
-export type SummaryRow = { month: number; category_id: string | null; is_bill: boolean; total_cents: number }
+export type SummaryRow = { month: number; category_id: string | null; subcategory_id?: string | null; is_bill: boolean; total_cents: number }
 export type MonthBar = { month: number; everyday: number; bills: number; total: number }
 export type CatTotal = { id: string | null; name: string; emoji: string; spent: number; budget: number }
 export type YearModel = {

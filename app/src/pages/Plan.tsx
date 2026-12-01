@@ -9,6 +9,7 @@ import Sheet from '../components/Sheet'
 import ImportTab from './ImportTab'
 import TagPicker from '../components/TagPicker'
 import { useTags } from '../lib/tags'
+import { budgetProblem, plannedCents, roomCents, useSubcategories, type Subcategory } from '../lib/subcategories'
 
 type Tab = 'budgets' | 'bills' | 'import'
 
@@ -43,6 +44,9 @@ function BudgetsTab() {
   const [cats, setCats] = useState<Category[]>([])
   const [sheet, setSheet] = useState<Category | 'new' | null>(null)
   const [showOld, setShowOld] = useState(false)
+  const { subs, reload: reloadSubs } = useSubcategories()
+  const [subSheet, setSubSheet] = useState<{ cat: Category; sub: Subcategory | null } | null>(null)
+  const [budgetErr, setBudgetErr] = useState('')
 
   const load = () => supabase.from('categories').select('*').order('name').then(r => setCats((r.data ?? []) as Category[]))
   useEffect(() => { void load() }, [])
@@ -57,7 +61,8 @@ function BudgetsTab() {
     const cents = Math.round(n * 100)
     if (cents === c.budget_cents) return
     const { error } = await supabase.from('categories').update({ budget_cents: cents }).eq('id', c.id)
-    if (!error) setCats(cs => cs.map(x => (x.id === c.id ? { ...x, budget_cents: cents } : x)))
+    if (!error) { setBudgetErr(''); setCats(cs => cs.map(x => (x.id === c.id ? { ...x, budget_cents: cents } : x))) }
+    else { setBudgetErr(budgetProblem(error.message, undefined, c.name) ?? error.message); void load() } // the field goes back to the saved budget
   }
 
   return (
@@ -72,12 +77,27 @@ function BudgetsTab() {
 
       <section className="card">
         <h2>Monthly budget per category</h2>
-        {active.map(c => (
-          <div key={c.id} className="row item">
-            <button className="link cat-btn" onClick={() => setSheet(c)} aria-label={`Edit ${c.name}`}>{c.emoji} {c.name} ✎</button>
-            <input className="amt" inputMode="decimal" aria-label={`${c.name} monthly budget in euros`} defaultValue={(c.budget_cents / 100).toString()} onBlur={e => setBudget(c, e.target.value)} />
-          </div>
-        ))}
+        {budgetErr && <p className="error" role="alert">{budgetErr}</p>}
+        {active.map(c => {
+          const mine = subs.filter(x => x.category_id === c.id)
+          const planned = plannedCents(subs, c.id)
+          return (
+            <div key={c.id} className="catblock">
+              <div className="row item">
+                <button className="link cat-btn" onClick={() => setSheet(c)} aria-label={`Edit ${c.name}`}>{c.emoji} {c.name} ✎</button>
+                <input key={`${c.id}-${c.budget_cents}`} className="amt" inputMode="decimal" aria-label={`${c.name} monthly budget in euros`} defaultValue={(c.budget_cents / 100).toString()} onBlur={e => setBudget(c, e.target.value)} />
+              </div>
+              {planned > 0 && <p className="muted small subplan">Planned in subcategories {euro(planned)} · <strong>{euro(Math.max(c.budget_cents - planned, 0))} not planned</strong></p>}
+              {mine.map(x => (
+                <div key={x.id} className="row subrow">
+                  <button className="link cat-btn" onClick={() => setSubSheet({ cat: c, sub: x })} aria-label={`Edit subcategory ${x.name}`}>└ {x.name}{x.archived ? ' (archived)' : ''} ✎</button>
+                  <span className={x.budget_cents ? '' : 'muted'}>{x.archived ? '' : x.budget_cents ? `${euro(x.budget_cents)} / month` : 'No budget'}</span>
+                </div>
+              ))}
+              <button className="link small addsub" onClick={() => setSubSheet({ cat: c, sub: null })} aria-label={`Add subcategory to ${c.name}`}>＋ Add subcategory</button>
+            </div>
+          )
+        })}
         <button className="primary" onClick={() => setSheet('new')}>＋ Add category</button>
         <p className="muted small">0 means no budget. Kids always log into the same categories.</p>
       </section>
@@ -94,6 +114,7 @@ function BudgetsTab() {
         </section>
       )}
 
+      {subSheet && <SubcategorySheet cat={subSheet.cat} sub={subSheet.sub} subs={subs} familyId={member!.family_id} onClose={() => setSubSheet(null)} onDone={() => { setSubSheet(null); void reloadSubs() }} />}
       {sheet && <CategorySheet cat={sheet === 'new' ? null : sheet} familyId={member!.family_id} onClose={() => setSheet(null)} onDone={() => { setSheet(null); void load() }} />}
     </>
   )
@@ -112,7 +133,7 @@ function CategorySheet({ cat, familyId, onClose, onDone }: { cat: Category | nul
     if (!Number.isFinite(n) || n < 0 || n > 100000) return setErr('Budget must be between €0 and €100,000.')
     const row = { name: name.trim(), emoji: emoji.trim() || '📦', budget_cents: Math.round(n * 100) }
     const { error } = cat ? await supabase.from('categories').update(row).eq('id', cat.id) : await supabase.from('categories').insert({ ...row, family_id: familyId })
-    if (error) setErr(dupMsg(error.code, error.message)); else onDone()
+    if (error) setErr(budgetProblem(error.message, undefined, name.trim() || 'this category') ?? dupMsg(error.code, error.message)); else onDone()
   }
   async function archive() {
     if (!cat || !confirm(`Archive "${cat.name}"? Past spending stays in your history, but it disappears from the list when adding expenses.`)) return
@@ -128,6 +149,44 @@ function CategorySheet({ cat, familyId, onClose, onDone }: { cat: Category | nul
         {err && <p className="error">{err}</p>}
         <button className="primary">Save</button>
         {cat && <button type="button" className="link" onClick={archive}>Archive this category</button>}
+      </form>
+    </Sheet>
+  )
+}
+
+function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: Category; sub: Subcategory | null; subs: Subcategory[]; familyId: string; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState(sub?.name ?? '')
+  const [budget, setBudget] = useState(sub ? (sub.budget_cents / 100).toString() : '')
+  const [err, setErr] = useState('')
+  const room = roomCents(cat, subs, cat.id, sub?.id)
+  const restoring = Boolean(sub?.archived)
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const n = budget.trim() === '' ? 0 : Number(budget.replace(',', '.'))
+    if (!name.trim()) return setErr('Give the subcategory a name.')
+    if (!Number.isFinite(n) || n < 0 || n > 100000) return setErr('Budget must be between €0 and €100,000.')
+    const cents = Math.round(n * 100)
+    if (!restoring && cents > room) return setErr(budgetProblem('subcategory_budget_over', room, cat.name)!)
+    const row = { name: name.trim(), budget_cents: cents }
+    const { error } = sub ? await supabase.from('subcategories').update(row).eq('id', sub.id) : await supabase.from('subcategories').insert({ ...row, family_id: familyId, category_id: cat.id })
+    if (error) setErr(error.code === '23505' ? `${cat.name} already has a subcategory with that name.` : budgetProblem(error.message, room, cat.name) ?? error.message); else onDone()
+  }
+  async function toggleArchive() {
+    if (!sub) return
+    if (!sub.archived && !confirm(`Archive "${sub.name}"? Its past expenses keep it, but it can no longer be chosen and its budget is freed.`)) return
+    const { error } = await supabase.from('subcategories').update({ archived: !sub.archived }).eq('id', sub.id)
+    if (error) setErr(budgetProblem(error.message, room, cat.name) ?? error.message); else onDone()
+  }
+  return (
+    <Sheet title={sub ? `Edit subcategory` : `New subcategory in ${cat.name}`} onClose={onClose}>
+      <form onSubmit={save}>
+        <label>Name<input autoFocus maxLength={40} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label>Monthly budget (€, optional)<input inputMode="decimal" aria-invalid={Boolean(err)} value={budget} onChange={e => setBudget(e.target.value)} /></label>
+        <p className="muted small">{cat.budget_cents > 0 ? `${euro(Math.max(room, 0))} is left to plan in ${cat.name} (${euro(cat.budget_cents)} minus what the other subcategories plan).` : `${cat.name} has no budget yet. Set its budget first to give a subcategory one.`}</p>
+        {err && <p className="error" role="alert">{err}</p>}
+        <button className="primary">Save</button>
+        {sub && <button type="button" className="link" onClick={toggleArchive}>{sub.archived ? 'Restore this subcategory' : 'Archive this subcategory'}</button>}
       </form>
     </Sheet>
   )
@@ -263,6 +322,10 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
   const [month, setMonth] = useState(bill?.due_month ?? new Date().getMonth() + 1)
   const [day, setDay] = useState(String(bill?.due_day ?? 1))
   const [tag, setTag] = useState<string>(bill?.tag_id ?? '')
+  const [subPick, setSubPick] = useState<string>(bill?.subcategory_id ?? '')
+  const { subs } = useSubcategories()
+  const subChoices = subs.filter(x => x.category_id === cat && (!x.archived || x.id === bill?.subcategory_id))
+  const sub = subChoices.some(x => x.id === subPick) ? subPick : ''
   const { tags, create: createTag } = useTags()
   const [err, setErr] = useState('')
   const [warn, setWarn] = useState<{ n: number; total: number } | null>(null) // a monthly bill about to become yearly: its recorded payments would go
@@ -286,7 +349,7 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
 
   async function commit(cents: number, d: number) {
     setBusy(true); setErr('')
-    const row = { name: name.trim(), category_id: cat || null, amount_cents: cents, times_per_year: times, due_month: month, due_day: d, tag_id: tag || null }
+    const row = { name: name.trim(), category_id: cat || null, amount_cents: cents, times_per_year: times, due_month: month, due_day: d, tag_id: tag || null, subcategory_id: sub || null }
     const { error } = bill ? await supabase.from('bills').update(row).eq('id', bill.id) : await supabase.from('bills').insert({ ...row, family_id: familyId })
     setBusy(false)
     if (error) { setWarn(null); setErr(error.message) } else onDone()
@@ -302,6 +365,7 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
           <label style={{ flex: 1 }}>Day<input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, ''))} /></label>
         </div>
         <label>Category<select value={cat} onChange={e => setCat(e.target.value)}><option value="">None</option>{cats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}</select></label>
+        {subChoices.length > 0 && <label>Subcategory (optional)<select value={sub} onChange={e => setSubPick(e.target.value)}><option value="">None</option>{subChoices.map(x => <option key={x.id} value={x.id}>{x.name}{x.archived ? ' (archived)' : ''}</option>)}</select></label>}
         <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={createTag} label="Tag for its payments (optional)" />
         {err && <p className="error">{err}</p>}
         {warn && bill ? (

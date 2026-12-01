@@ -6,13 +6,13 @@ import type { Slice } from '../lib/breakdown'
 export default function FlowChart({ slices, total, title, pickedId }: { slices: Slice[]; total: number; title: string; pickedId?: string }) {
   // With a picked category the diagram has a third level (what that category is made of) and uses the width of a wide screen.
   const picked = pickedId ? slices.find(s => s.id === pickedId) : undefined
-  const detail = picked && picked.details.length ? { id: picked.id, items: picked.details.map(d => ({ id: `${picked.id}/${d.name}`, name: d.name, color: picked.color, cents: d.cents, pct: d.pct })) } : undefined
+  const detail = picked && picked.details.some(d => d.cents > 0) ? { id: picked.id, items: picked.details.filter(d => d.cents > 0).map(d => ({ id: `${picked.id}/${d.name}`, name: d.name, color: picked.color, cents: d.cents, pct: d.pct })) } : undefined
   const f = pickedId
     ? flowLayout(slices.map(s => ({ id: s.id, name: s.name, color: s.color, cents: s.cents, pct: s.pct })), { width: 760, bodyHeight: 380, gap: 14, pad: 17, col2: 270, col3: 540, detail })
     : flowLayout(slices.map(s => ({ id: s.id, name: s.name, color: s.color, cents: s.cents, pct: s.pct })))
   const parts = picked && f.detail ? `. ${picked.name} is made of ${picked.details.map(d => `${d.name} ${euroTidy(d.cents)}`).join(', ')}` : ''
   const label = `${title}: ${euroTidy(total)} flowing into ${slices.map(s => `${s.name} ${euroTidy(s.cents)}`).join(', ')}${parts}`
-  const pctText = (p: number) => (picked?.group ? `${p.toFixed(1)}%` : `${Math.round(p)}%`)
+  const pctText = (p: number) => (picked?.group || picked?.bySub ? `${p.toFixed(1)}%` : `${Math.round(p)}%`)
   return (
     <svg className="flow" viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={label}>
       {f.ribbons.map(r => <path key={r.id} d={r.d} fill={r.color} fillOpacity={0.28} />)}
@@ -35,9 +35,9 @@ export default function FlowChart({ slices, total, title, pickedId }: { slices: 
             </g>
           ))}
           <text x={f.detail.x} y={Math.max(...f.detail.nodes.map(n => n.y + n.h)) + 28} className="flow-note">
-            <tspan x={f.detail.x}>{picked!.group ? `Inside ${picked!.name}` : `Tags in ${picked!.name}`}</tspan>
+            <tspan x={f.detail.x}>{picked!.group ? `Inside ${picked!.name}` : picked!.bySub ? `Subcategories in ${picked!.name}` : `Tags in ${picked!.name}`}</tspan>
             <tspan x={f.detail.x} dy="16">{picked!.group ? 'share of all spending' : 'share of the category'}</tspan>
-            <tspan x={f.detail.x} dy="16">Pick another category to see its tags.</tspan>
+            <tspan x={f.detail.x} dy="16">{picked!.bySub ? 'Pick another category to see its own.' : 'Pick another category to see its tags.'}</tspan>
           </text>
         </g>
       )}

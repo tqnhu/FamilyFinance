@@ -755,7 +755,8 @@ describe('family rules', () => {
   it('checks a rule before saving', () => {
     const parse = (v: string) => { const n = Number(v.replace(',', '.')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null }
     const ok = checkRule({ pattern: '  Sportclub ', min: '', max: '120,50', category: 'f', tag: '', annual: true }, parse)
-    expect(ok).toEqual({ pattern: 'sportclub', min_cents: null, max_cents: 12050, category_id: 'f', tag_id: null, annual_fee: true })
+    expect(ok).toEqual({ pattern: 'sportclub', min_cents: null, max_cents: 12050, category_id: 'f', subcategory_id: null, tag_id: null, annual_fee: true })
+    expect(checkRule({ pattern: 'sportclub', min: '', max: '', category: 'f', sub: 's1', tag: '', annual: false }, parse)).toMatchObject({ subcategory_id: 's1' })
     for (const bad of [{ pattern: 'a' }, { pattern: 'x'.repeat(61) }, { min: 'abc' }, { max: '-1' }, { min: '50', max: '10' }, { category: '' }])
       expect(typeof checkRule({ pattern: 'sportclub', min: '', max: '', category: 'f', tag: '', annual: false, ...bad }, parse)).toBe('string')
   })
@@ -994,16 +995,19 @@ describe('data export', () => {
       [{ id: 'e1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: '=evil', spent_on: '2026-11-03', tag_ids: ['t1', 't2'], created_at: '2026-11-03T10:00:00Z', receipt_path: 'f/e1/x.jpg' },
        { id: 'e2', member_id: 'zz', category_id: null, amount_cents: 5, note: '', spent_on: '2026-11-04', bill_id: 'b', monthly_fee: true }],
       [{ id: 'g', name: 'Groceries', emoji: '', budget_cents: 0 }], [{ user_id: 'p1', display_name: 'Mum' }], [{ id: 't1', name: 'Trip' }, { id: 't2', name: 'Kitchen' }])
-    expect(rows[0]).toEqual(['2026-11-03', '12.50', 'Groceries', '=evil', 'Trip; Kitchen', 'Mum', 'everyday', 'yes', '2026-11-03', ''])
-    expect(rows[1]).toEqual(['2026-11-04', '0.05', '', '', '', '', 'monthly bill', 'no', '', ''])
-    expect(toCsv(['x'], [[rows[0][3]]])).toContain("'=evil")
+    expect(rows[0]).toEqual(['2026-11-03', '12.50', 'Groceries', '', '=evil', 'Trip; Kitchen', 'Mum', 'everyday', 'yes', '2026-11-03', ''])
+    expect(rows[1]).toEqual(['2026-11-04', '0.05', '', '', '', '', '', 'monthly bill', 'no', '', ''])
+    expect(toCsv(['x'], [[rows[0][4]]])).toContain("'=evil")
+    const withSub = expenseRows([{ id: 'e3', member_id: 'p1', category_id: 'g', subcategory_id: 's1', amount_cents: 100, note: 'x', spent_on: '2026-11-05' }], [{ id: 'g', name: 'Groceries', emoji: '', budget_cents: 0 }], [], [], [{ id: 's1', name: 'Bakery' }])
+    expect(withSub[0].slice(2, 4)).toEqual(['Groceries', 'Bakery'])
   })
   it('names the kind of spending', () => {
     expect(kindOf({})).toBe('everyday'); expect(kindOf({ annual_fee: true })).toBe('annual fee')
     expect(kindOf({ bill_id: 'b', monthly_fee: false })).toBe('yearly bill'); expect(kindOf({ bill_id: 'b', monthly_fee: true })).toBe('monthly bill')
   })
   it('categories, bills and the file name', () => {
-    expect(categoryRows([{ id: 'a', name: 'Fun', emoji: '', budget_cents: 5000, archived: true }])).toEqual([['Fun', '50.00', 'yes']])
+    expect(categoryRows([{ id: 'a', name: 'Fun', emoji: '', budget_cents: 5000, archived: true }])).toEqual([['Fun', '', '50.00', 'yes']])
+    expect(categoryRows([{ id: 'a', name: 'Home', emoji: '', budget_cents: 30000 }], [{ category_id: 'a', name: 'Internet', budget_cents: 4500, archived: false }, { category_id: 'zz', name: 'Other', budget_cents: 1, archived: false }])).toEqual([['Home', '', '300.00', 'no'], ['Home', 'Internet', '45.00', 'no']])
     expect(billRows([{ id: 'b', name: 'Car insurance', category_id: null, amount_cents: 62000, times_per_year: 1, due_month: 3, due_day: 12, archived: false, created_at: '' }])).toEqual([['Car insurance', '620.00', 'Once a year', 'Mar', 12, '620.00', 'no']])
     expect(fileName('expenses', new Date(2026, 10, 28))).toBe('familyfinance-expenses-2026-11-28.csv')
   })
@@ -1039,5 +1043,54 @@ describe('moving expenses to another month', () => {
     expect(planMoves(items, '2026-09', T)).toEqual([{ id: 'a', from: '2026-10-31', to: '2026-09-30' }, { id: 'b', from: '2026-10-12', to: '2026-09-12' }])
     expect(planMoves(items, '2026-09', T, '2026-09-05').map(m => m.to)).toEqual(['2026-09-05', '2026-09-05', '2026-09-05'])
     const by = groupBy(planMoves(items, '2026-09', T, '2026-09-05'), m => m.to); expect([...by.keys()]).toEqual(['2026-09-05']); expect(by.get('2026-09-05')).toEqual(['a', 'b', 'c'])
+  })
+})
+
+import { subDetails } from './breakdown'
+import { activeSubs, budgetProblem, plannedCents, roomCents, type Subcategory } from './subcategories'
+describe('subcategories', () => {
+  const S = (id: string, category_id: string, name: string, budget_cents = 0, archived = false): Subcategory => ({ id, category_id, name, budget_cents, archived })
+  const subs = [S('e', 'h', 'Electricity', 9000), S('i', 'h', 'Internet', 4500), S('o', 'h', 'Old', 3000, true), S('b', 'g', 'Bakery', 0)]
+  it('lists the ones that can be chosen for a category', () => {
+    expect(activeSubs(subs, 'h').map(x => x.name)).toEqual(['Electricity', 'Internet']); expect(activeSubs(subs, null)).toEqual([]); expect(activeSubs(subs, 'zz')).toEqual([])
+  })
+  it('plans and rooms: archived ones plan nothing, and a subcategory does not count against itself', () => {
+    expect(plannedCents(subs, 'h')).toBe(13500)
+    expect(roomCents({ budget_cents: 30000 }, subs, 'h')).toBe(16500)
+    expect(roomCents({ budget_cents: 30000 }, subs, 'h', 'e')).toBe(25500)
+    expect(roomCents({ budget_cents: 10000 }, subs, 'h')).toBe(-3500) // can already be over (a category budget lowered before subcategories existed)
+  })
+  it('words the refusals', () => {
+    expect(budgetProblem('subcategory_budget_over', 5000, 'Home')).toBe('Too much: €50 is left to plan in Home. Use that or less, or raise the category\'s budget first.')
+    expect(budgetProblem('subcategory_budget_over', -200, 'Home')).toContain('€0 is left')
+    expect(budgetProblem('category_budget_under', undefined, 'Home')).toContain('cannot have a budget below')
+    expect(budgetProblem('something else')).toBeNull()
+  })
+  it('opens a category into subcategories with shares that add up to 100, budgets, and what has none', () => {
+    const d = subDetails([{ sub: 'e', cents: 11000 }, { sub: 'i', cents: 4500 }, { sub: null, cents: 2000 }, { sub: 'o', cents: 500 }], subs, 'h')!
+    expect(d.map(x => [x.name, x.cents, x.budget])).toEqual([['Electricity', 11000, 9000], ['Internet', 4500, 4500], ['Old (archived)', 500, 0], ['No subcategory', 2000, 0]]) // the one with none comes last
+    expect(d.reduce((a, x) => a + x.pct, 0)).toBeCloseTo(100, 5); expect(d.every(x => x.sub)).toBe(true)
+  })
+  it('a subcategory with a budget but no spending still shows; one with neither does not; the yearly budget is twelve months', () => {
+    const d = subDetails([{ sub: 'e', cents: 100 }], subs, 'h', 12)!
+    expect(d.map(x => x.name)).toEqual(['Electricity', 'Internet']); expect(d[1]).toMatchObject({ cents: 0, budget: 54000 })
+  })
+  it('shows nothing when no subcategory is in use (tags are shown instead)', () => {
+    expect(subDetails([{ sub: null, cents: 500 }], [S('x', 'h', 'Unused')], 'h')).toBeNull(); expect(subDetails([{ sub: null, cents: 5 }], subs, null)).toBeNull()
+    expect(subDetails([{ sub: null, cents: 500 }], subs, 'zz')).toBeNull()
+  })
+  it('the month breakdown uses them in place of tags, only for categories that have them', () => {
+    const cats = [{ id: 'h', name: 'Home', emoji: '', budget_cents: 30000 }, { id: 'g', name: 'Groceries', emoji: '', budget_cents: 0 }]
+    const rows = [{ category_id: 'h', subcategory_id: 'e', tag_ids: ['t'], amount_cents: 11000, spent_on: '2026-11-03' }, { category_id: 'h', subcategory_id: null, tag_ids: [], amount_cents: 2000, spent_on: '2026-11-04' }, { category_id: 'g', subcategory_id: null, tag_ids: ['t'], amount_cents: 500, spent_on: '2026-11-04' }]
+    const b = breakdown(rows, null, cats, [{ id: 't', name: 'Trip' }], subs)
+    const home = b.slices.find(x => x.name === 'Home')!, groc = b.slices.find(x => x.name === 'Groceries')!
+    expect(home.bySub).toBe(true); expect(home.detailTitle).toBe('Subcategories in Home'); expect(home.details.map(d => d.name)).toEqual(['Electricity', 'Internet', 'No subcategory'])
+    expect(groc.bySub).toBeUndefined(); expect(groc.details.map(d => d.name)).toEqual(['Trip']) // Bakery has no spending and no budget, so tags stay
+  })
+  it('the year breakdown opens categories into subcategories too, with yearly budgets', () => {
+    const cats = [{ id: 'h', name: 'Home', emoji: '', budget_cents: 30000 }]
+    const y = yearBreakdown([{ month: 1, category_id: 'h', subcategory_id: 'e', is_bill: false, total_cents: 9000 }, { month: 2, category_id: 'h', subcategory_id: null, is_bill: false, total_cents: 1000 }], cats, false, subs)
+    expect(y.slices[0].bySub).toBe(true); expect(y.slices[0].details[0]).toMatchObject({ name: 'Electricity', cents: 9000, budget: 108000 })
+    expect(yearBreakdown([{ month: 1, category_id: 'h', subcategory_id: 'e', is_bill: false, total_cents: 9000 }], cats).slices[0].details).toEqual([]) // without subcategories nothing changes
   })
 })

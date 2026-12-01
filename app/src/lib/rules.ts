@@ -11,17 +11,17 @@ export function useRules(enabled = true) {
   const [loading, setLoading] = useState(true)
   const reload = useCallback(async () => {
     if (!enabled) return
-    const { data } = await supabase.from('classification_rules').select('id, pattern, min_cents, max_cents, category_id, tag_id, annual_fee, status').order('created_at', { ascending: false })
+    const { data } = await supabase.from('classification_rules').select('id, pattern, min_cents, max_cents, category_id, subcategory_id, tag_id, annual_fee, status').order('created_at', { ascending: false })
     setRules((data ?? []) as Rule[]); setLoading(false)
   }, [])
   useEffect(() => { void reload() }, [reload])
   return { rules, loading, reload }
 }
 
-export type RuleInput = { pattern: string; min_cents: number | null; max_cents: number | null; category_id: string; tag_id: string | null; annual_fee: boolean }
+export type RuleInput = { pattern: string; min_cents: number | null; max_cents: number | null; category_id: string; subcategory_id?: string | null; tag_id: string | null; annual_fee: boolean }
 
 /** Checks what a person typed. Returns the cleaned rule or a sentence to show. */
-export function checkRule(input: { pattern: string; min: string; max: string; category: string; tag: string; annual: boolean }, parse: (s: string) => number | null): RuleInput | string {
+export function checkRule(input: { pattern: string; min: string; max: string; category: string; sub?: string; tag: string; annual: boolean }, parse: (s: string) => number | null): RuleInput | string {
   const pattern = normalizeText(input.pattern)
   if (pattern.length < 2) return 'Type at least 2 characters that appear in the description.'
   if (pattern.length > 60) return 'The text to look for can have at most 60 characters.'
@@ -30,7 +30,7 @@ export function checkRule(input: { pattern: string; min: string; max: string; ca
   if (input.max.trim() && max === null) return 'The largest amount is not a valid amount.'
   if (min !== null && max !== null && min > max) return 'The smallest amount cannot be more than the largest.'
   if (!input.category) return 'Choose a category.'
-  return { pattern, min_cents: min, max_cents: max, category_id: input.category, tag_id: input.tag || null, annual_fee: input.annual }
+  return { pattern, min_cents: min, max_cents: max, category_id: input.category, subcategory_id: input.sub || null, tag_id: input.tag || null, annual_fee: input.annual }
 }
 
 /** Adds a rule as the signed-in parent. Resolves to an error message, or null when it worked. */

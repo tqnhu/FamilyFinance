@@ -226,6 +226,7 @@ Also: view `jar_balances` (sum of `jar_entries` per child and jar), view `goal_t
 * **Bill payments are expenses.** Marking a bill paid inserts a normal expense (flagged with `bill_id`) plus a `bill_payments`
   row. `monthly_fee` is a snapshot taken at payment time: payments of a monthly bill count as everyday spending, payments of
   yearly, half-yearly and quarterly bills are kept apart. Changing a bill later never rewrites past months, with one exception: changing a bill from monthly to yearly removes all its recorded payments (a trigger on `bills`, migration 020, in the same transaction; the app warns and asks first). Any other change of frequency leaves them.
+* **Subcategories** (migration 021): `subcategories(family_id, category_id, name, budget_cents, archived)`, one level under a category. Expenses, bills and classification rules get an optional `subcategory_id`; a trigger requires it to belong to the row's category and clears it when the category changes. Triggers also keep the budgets honest: the active subcategory budgets of a category can never add up to more than the category's budget, and the category budget cannot drop below them. Archiving frees the budget and keeps the history. `year_summary` and `year_summary_by_tag` also return `subcategory_id`. Home totals, category budgets and tags are unchanged.
 * **Up to 5 tags per expense**, in the join table `expense_tags(expense_id, tag_id)` (a trigger enforces the limit; RLS follows the expense). An expense counts in full under each of its tags, so tag totals can add up to more than total spending; a filter over several tags keeps only expenses that have ALL the chosen tags (`year_summary_by_tag`, `tags_total`, `expenses_with_tags`; "No tag" stands alone). Bill payments get the bill's tag from `mark_bill_paid`. The app asks for `*, expense_tags(tag_id)` and turns it into `tag_ids`.
 * **Edits are stamped.** A trigger records who changed an expense's amount, category, note or date, and when. Clients cannot
   write that stamp.
@@ -376,7 +377,7 @@ Each row can be marked as an **annual fee** (ticked automatically when the descr
 ## 8. Operations
 
 * **Schema:** `supabase/schema.sql` builds a new project in one go. An existing project upgrades by running
-  `supabase/migrations/002` to `020` in order (each is safe to run once).
+  `supabase/migrations/002` to `021` in order (each is safe to run once).
 * **Tests:** 444 database checks (`supabase/tests`, run on a scratch Postgres with a stand-in for Supabase's auth and
   storage), 275 unit tests (`app/src/lib`), and about 695 browser checks against a stubbed backend (`app/e2e`). GitHub Actions (`.github/workflows/tests.yml`) runs all three, plus the type check and the build, on every push.
 * **Secrets:** none are stored in the repository. The committed `.env` holds only the public URL and publishable key.

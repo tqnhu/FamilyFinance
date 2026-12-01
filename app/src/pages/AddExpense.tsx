@@ -7,6 +7,7 @@ import { changes } from '../lib/expense'
 import { compressToJpeg } from '../lib/image'
 import { receiptUrl, removeReceipt, uploadReceipt } from '../lib/receipts'
 import { useTags } from '../lib/tags'
+import { activeSubs, useSubcategories } from '../lib/subcategories'
 import TagsPicker from '../components/TagsPicker'
 import { MAX_TAGS, saveTags, tagDiff } from '../lib/expenseTags'
 import { classify, patternFromNote, type Suggestion } from '../lib/classify'
@@ -38,6 +39,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   const [cat, setCat] = useState<string>(expense?.category_id ?? defaultCategory ?? '')
   const [note, setNote] = useState(expense?.note ?? '')
   const [date, setDate] = useState(expense?.spent_on ?? defaultDate ?? today())
+  const [subPick, setSubPick] = useState<string>(expense?.subcategory_id ?? '')
   const [tagIds, setTagIds] = useState<string[]>(expense?.tag_ids ?? [])
   const [annual, setAnnual] = useState<boolean>(Boolean(expense?.annual_fee))
   const [moving, setMoving] = useState(false)
@@ -47,7 +49,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   const { rules, reload: reloadRules } = useRules(!editing)
   const ruleActions = useRuleActions(reloadRules)
   const isParent = member?.role === 'parent'
-  const tagTouched = useRef(false), annualTouched = useRef(false)
+  const tagTouched = useRef(false), annualTouched = useRef(false), subTouched = useRef(false)
   const [declined, setDeclined] = useState('') // the "remember" prompt the person said no to
   const [remembered, setRemembered] = useState('')
   const [rememberErr, setRememberErr] = useState('')
@@ -63,6 +65,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     if (s?.source === 'rule') { // a family rule can also say which tag, and that it is an annual fee
       if (s.tagId && !tagTouched.current) setTagIds(prev => (prev.includes(s.tagId!) || prev.length >= MAX_TAGS ? prev : [...prev, s.tagId!]))
       if (s.annualFee && !annualTouched.current) setAnnual(true)
+      if (s.subcategoryId && !subTouched.current) setSubPick(s.subcategoryId)
     }
     const sure = s?.confidence === 'high' ? s.categoryId : ''
     const before = autoSet.current // read now: the updater below runs later
@@ -82,6 +85,9 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     setRemembered(promptKey)
   }
   const { tags, create: createTag } = useTags()
+  const { subs } = useSubcategories()
+  const subChoices = activeSubs(subs, cat).concat(subs.filter(x => x.archived && x.id === expense?.subcategory_id && x.category_id === cat)) // an archived one stays selectable on the expense that already has it
+  const sub = subChoices.some(x => x.id === subPick) ? subPick : '' // a subcategory belongs to one category: changing the category drops it
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -114,7 +120,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     setBusy(true); setErr('')
 
     if (expense) {
-      const patch: Record<string, unknown> = { ...changes(expense, { cents, cat, note: note.trim(), date: when, annual }) }
+      const patch: Record<string, unknown> = { ...changes(expense, { cents, cat, note: note.trim(), date: when, annual, sub }) }
       let newPath: string | null = null
       try {
         if (photo) { newPath = await uploadReceipt(expense.family_id ?? member!.family_id, expense.id, photo.blob); patch.receipt_path = newPath }
@@ -148,6 +154,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     const { error } = await supabase.from('expenses').insert({
       id, family_id: member!.family_id, member_id: member!.user_id,
       category_id: cat, amount_cents: cents, note: note.trim(), spent_on: when,
+      ...(sub ? { subcategory_id: sub } : {}),
       ...(annual ? { annual_fee: true } : {}),
     })
     if (error) { setBusy(false); return setErr(error.message) }
@@ -203,6 +210,15 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
             <button type="button" key={c.id} className={`chip ${cat === c.id ? 'on' : ''}`} onClick={() => { setPicked(true); setCat(c.id) }}>{c.emoji} {c.name}</button>
           ))}
         </div>
+        {subChoices.length > 0 && (
+          <>
+            <div className="muted small" id="sub-label">Subcategory (optional)</div>
+            <div className="chips" role="radiogroup" aria-labelledby="sub-label">
+              <button type="button" role="radio" aria-checked={sub === ''} className={`chip ${sub === '' ? 'on' : ''}`} onClick={() => { subTouched.current = true; setSubPick('') }}>None</button>
+              {subChoices.map(x => <button type="button" role="radio" aria-checked={sub === x.id} key={x.id} className={`chip ${sub === x.id ? 'on' : ''}`} onClick={() => { subTouched.current = true; setSubPick(x.id) }}>{sub === x.id ? '✓ ' : ''}{x.name}{x.archived ? ' (archived)' : ''}</button>)}
+            </div>
+          </>
+        )}
         {pattern && chosenCat && suggestedCat && promptKey !== declined && promptKey !== remembered && (
           <div className="suggest remember" role="group" aria-label="Remember this choice">
             <strong>Remember this choice?</strong>

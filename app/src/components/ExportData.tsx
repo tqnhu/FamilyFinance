@@ -24,15 +24,16 @@ export default function ExportData() {
   }
 
   const expenses = () => run('expenses', async () => {
-    const [e, c, m, t] = await Promise.all([fetchAllExpenses(), supabase.from('categories').select('*'), supabase.from('members').select('*'), supabase.from('tags').select('id, name')])
+    const [e, c, m, t, sb] = await Promise.all([fetchAllExpenses(), supabase.from('categories').select('*'), supabase.from('members').select('*'), supabase.from('tags').select('id, name'), supabase.from('subcategories').select('id, name')])
     if (e.error) return `Could not read the expenses: ${e.error}`
-    if (c.error || m.error || t.error) return `Could not read the names: ${(c.error ?? m.error ?? t.error)!.message}`
-    return { csv: toCsv(EXPENSE_HEADER, expenseRows(e.rows, (c.data ?? []) as Category[], (m.data ?? []) as Member[], (t.data ?? []) as { id: string; name: string }[])), n: e.rows.length }
+    if (c.error || m.error || t.error || sb.error) return `Could not read the names: ${(c.error ?? m.error ?? t.error ?? sb.error)!.message}`
+    return { csv: toCsv(EXPENSE_HEADER, expenseRows(e.rows, (c.data ?? []) as Category[], (m.data ?? []) as Member[], (t.data ?? []) as { id: string; name: string }[], (sb.data ?? []) as { id: string; name: string }[])), n: e.rows.length }
   })
   const categories = () => run('categories', async () => {
-    const c = await supabase.from('categories').select('*').order('name')
-    if (c.error) return `Could not read the categories: ${c.error.message}`
-    return { csv: toCsv(CATEGORY_HEADER, categoryRows((c.data ?? []) as Category[])), n: c.data?.length ?? 0 }
+    const [c, sb] = await Promise.all([supabase.from('categories').select('*').order('name'), supabase.from('subcategories').select('category_id, name, budget_cents, archived').order('name')])
+    if (c.error || sb.error) return `Could not read the categories: ${(c.error ?? sb.error)!.message}`
+    const rows = categoryRows((c.data ?? []) as Category[], (sb.data ?? []) as { category_id: string; name: string; budget_cents: number; archived: boolean }[])
+    return { csv: toCsv(CATEGORY_HEADER, rows), n: rows.length }
   })
   const bills = () => run('bills', async () => {
     const b = await supabase.from('bills').select('*').order('name')

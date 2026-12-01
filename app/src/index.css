@@ -306,3 +306,9 @@ input[type=checkbox][role=switch]:focus-visible { outline:3px solid color-mix(in
 input[type=checkbox][role=switch]:disabled { opacity:.5; cursor:default }
 @media (prefers-reduced-motion: reduce) { input[type=checkbox][role=switch], input[type=checkbox][role=switch]::before { transition:none } }
 label.bd-compare { gap:12px; cursor:pointer }
+.catblock { border-top:1px solid var(--line) } .catblock:first-of-type { border-top:0 }
+.catblock > .row.item { border-top:0 }
+.subplan { margin:0 0 2px 8px }
+.row.subrow { padding-left:8px; min-height:44px; font-size:.92rem; align-items:center }
+button.addsub { margin:0 0 6px 8px; min-height:44px }
+.bd-mini > div.ok { background:var(--brand) } .bd-mini > div.near { background:var(--up) } .bd-mini > div.over { background:var(--over) }
