@@ -107,7 +107,7 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
         {split.total === 0 ? <p className="muted">{filtered ? `No ${spendingWord}${about} recorded in ${year}.` : `No ${spendingWord} recorded in ${year} yet.`}</p> : (
           <>
             <ChartToggle value={shown} onChange={setChart} flow={wide} />
-            <div className="rv-where">
+            <div className={`rv-where ${shown}`}>
             {shown === 'pie'
               ? <PieChart slices={split.slices} label={`Pie chart of ${spendingWord} in ${year}: ${shares}`} />
               : shown === 'flow' ? <FlowChart slices={split.slices} total={split.total} title={`${spendingWord} in ${year}`} />

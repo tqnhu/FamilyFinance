@@ -269,6 +269,8 @@ const heads = pg => pg.locator('main h2').allInnerTexts()
   await pg.getByRole('button', { name: 'Flow' }).click(); await pg.waitForTimeout(300)
   ok(await pg.locator('svg.flow').count() === 1 && (await pg.locator('svg.flow').getAttribute('aria-label')).includes('flowing into') && (await pg.locator('svg.flow').getAttribute('aria-label')).includes(String(Y)), 'Flow draws the year: ' + (await pg.locator('svg.flow').getAttribute('aria-label')).slice(0, 80))
   ok(await pg.locator('.flow-pick').count() === 0, 'a year has no tags level, only categories')
+  const fl = await pg.evaluate(() => { const a = document.querySelector('.rv-where svg.flow').getBoundingClientRect(), l = document.querySelector('.rv-where .rv-list').getBoundingClientRect(); return { fw: Math.round(a.width), lw: Math.round(l.width), below: l.top >= a.bottom - 2 } })
+  ok(fl.below && fl.lw >= fl.fw - 4 && fl.fw > 600, 'in Year the flow diagram has the full width and the list sits underneath, not squeezed beside it: ' + JSON.stringify(fl))
   ok(s.errors.length === 0, 'no page errors: ' + s.errors.join(' | '))
   await s.b.close()
 
