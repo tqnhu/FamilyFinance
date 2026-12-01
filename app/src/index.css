@@ -246,7 +246,7 @@ button.bd-row.picked { background:var(--bg); outline:2px solid var(--brand); bor
   .rv-grid > .card { margin:12px 0 0 } .rv-grid.pie .rv-main svg.pie { max-width:560px }
   .rv-hero-row { display:flex; align-items:center; gap:32px } .rv-hero-row .tiles { flex:1; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:0 }
   .rv-where { display:flex; gap:32px; align-items:center } .rv-where > svg.pie { flex:none; width:500px; max-width:500px; margin:0 } .rv-where > .rv-bars, .rv-where > .rv-list { flex:1; min-width:0 }
-  .rv-where.flow { flex-direction:column; align-items:stretch; gap:12px } .rv-where.flow > svg.flow { width:100%; max-width:520px; margin:0 } /* drawn at its own size so the labels are never larger than the pie's */
+  .rv-where.flow > svg.flow { flex:none; width:520px; max-width:520px; margin:0 } /* drawn at its own size so the labels are never larger than the pie's; the list sits beside it like the other charts */
   .rv-pair:has(> :only-child) { grid-template-columns:minmax(0,1fr) }
   .rv-pair { display:grid; grid-template-columns:minmax(0,1fr) 420px; gap:16px; align-items:stretch } .rv-pair > .card { margin:12px 0 }
 }
