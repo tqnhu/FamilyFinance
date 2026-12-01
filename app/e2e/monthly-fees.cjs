@@ -78,8 +78,8 @@ const expenses = [
   mk('x1', 'g', 5000, 'weekly shop', [0, '03']),
   mk('x2', 'f', 1299, 'Streaming', [0, '02'], { bill_id: 'b1', monthly_fee: true }),
   mk('x3', 'h', 60500, 'Car insurance', [0, '01'], { bill_id: 'b2', monthly_fee: false }),
-  mk('y1', 'g', 4000, 'last month shop', [-1, '03']),
-  mk('y2', 'f', 1299, 'Streaming', [-1, '02'], { bill_id: 'b1', monthly_fee: true }),
+  mk('y1', 'g', 4000, 'last month shop', [-1, '01']),
+  mk('y2', 'f', 1299, 'Streaming', [-1, '01'], { bill_id: 'b1', monthly_fee: true }),
 ]
 ;(async () => {
   let s = await open('/', { expenses, bills }), pg = s.page
