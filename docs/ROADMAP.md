@@ -64,6 +64,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 32 | Subcategories: an optional exclusive detail inside a category, each with a budget that fits inside the category's | ✅ Done | Medium–high | M | none |
 | 33 | Delete a bill (keeping its payments as annual fees or everyday spending, or deleting them too) | ✅ Done | Medium | S | none |
 | 34 | Year review: the Everyday and Yearly bills tiles choose what the charts count (either or both) | ✅ Done | Medium–high | S–M | none |
+| 35 | Apply a new rule to earlier expenses (review, tick, apply, undo) | ✅ Done | Medium | S–M | none |
 
 ## 2. Done in the latest release
 
@@ -100,6 +101,8 @@ Plan → Bills now shows which bill is next.
 * **Bill cards** are ordered by what is due next, carry a coloured edge and a countdown chip, and the next unpaid date inside each card is tinted and bold. Far-off bills just say "Next due …".
 * **The Plan tab badge now counts bills, not due dates**, so it agrees with the list (a monthly bill that is months behind counts once, not as "9+").
 * **Tests.** 10 new unit tests and 30 browser checks (ordering, level boundaries at 0, 7, 8, 30 and 31 days, marking paid from the list, the badge agreeing with the list, monthly bills, already-paid dates, accessibility).
+
+**#35 Apply a rule to earlier expenses ✅.** Saving a rule in Settings, Configuration (or making one from 'Learned from you') now opens a review: the earlier expenses the rule matches and would change, each saying what changes (category, subcategory, tag added, becomes an annual fee). All are ticked to start; untick any, or Select none, then 'Change N expenses'. An Undo restores the old category, subcategory and annual-fee flag and takes the added tag off again. Looks through the latest 1,000 expenses; bill payments are never offered (they are changed on the Plan page). Not offered after 'Remember this choice' on Add expense or a bank import, which make rules quietly. No database change.
 
 **#34 Year review: Everyday and Yearly bills tiles ✅.** The two tiles under the year total are tapped on and off, replacing the old 'Include yearly bills and annual fees' switch. Everyday alone is the start (as before); Yearly bills alone fills 'Where the money went', the category rows and 'Spending by month' with the yearly bills and annual fees (the other two tiles become 'A month to put aside' and 'Heaviest month', and the budget line and 'How the mix changed' are left out); both on adds them together (a row says how much of a category is yearly bills, and opens into its everyday spending and the bills and fees in it, by name). One tile always stays on. The big total never changes. The choice is not remembered: Year opens on Everyday each time. No database change; the names come from one extra read of the year's yearly bills and annual fees (not available while a tag is chosen).
 

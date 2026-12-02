@@ -8,6 +8,7 @@ const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, arch
 const TAGS = [{ id: 't1', name: 'Sports', archived: false }]
 const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia' }
 const results = []; let failed = false
+const skipApply = async pg => { await pg.waitForTimeout(300); if (await pg.locator('.sheet h2:text-is("Apply this rule to earlier expenses?")').count()) await pg.locator('.sheet button.link:text-is("Cancel")').click() }
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const x = (id, cat, cents, spent_on, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: cents, note: id, spent_on, bill_id: null, monthly_fee: false, tag_id: null, annual_fee: false, edited_at: null, edited_by: null, receipt_path: null, created_at: spent_on + 'T10:00:00Z', ...o })
 
@@ -68,7 +69,7 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
   const learned = await pg.locator('section:has(h2:text-is("Learned from you")) .rule-row').allInnerTexts()
   ok(learned.length === 2 && learned[0].includes('kramer corner') && learned[0].includes('Eating out') && learned[0].includes('4 times') && learned[1].includes('zeta shop'), 'two learned patterns are offered (Lidl is a starter shop, Rare Place has only 2): ' + JSON.stringify(learned.map(x => x.replace(/\n/g, ' '))))
   ok((await pg.locator('section:has(h2:text-is("Your rules"))').innerText()).includes('No rules yet'), 'no rules yet')
-  await pg.locator('section:has(h2:text-is("Learned from you")) button:has-text("Make a rule")').first().click(); await pg.waitForTimeout(500)
+  await pg.locator('section:has(h2:text-is("Learned from you")) button:has-text("Make a rule")').first().click(); await pg.waitForTimeout(500); await skipApply(pg)
   let b = reqs(s, 'POST')[0]?.body
   ok(b && b.pattern === 'kramer corner' && b.category_id === 'e' && b.status === 'on' && b.family_id === 'f1' && b.created_by === 'p1' && b.min_cents === null && b.annual_fee === false, 'Make a rule saves it as an on rule by the signed-in parent: ' + JSON.stringify(b))
   ok((await pg.locator('section:has(h2:text-is("Your rules"))').innerText()).includes('Description contains "kramer corner"') && (await pg.locator('section:has(h2:text-is("Learned from you")) .rule-row').count()) === 1, 'it appears under Your rules and leaves the learned list')
@@ -91,7 +92,7 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
   await pg.locator('.sheet input[placeholder="any"]').first().fill('50'); await pg.locator('.sheet input[placeholder="any"]').nth(1).fill('')
   ok((await pg.locator('.sheet .suggest').innerText()).includes('Matches 0'), 'the preview counts matching earlier expenses (none yet)')
   await pg.locator('.sheet .chip:has-text("#Sports")').click(); await pg.locator('.sheet label.annual-opt input').check()
-  await pg.click('.sheet button:text-is("Save rule")'); await pg.waitForTimeout(600)
+  await pg.click('.sheet button:text-is("Save rule")'); await pg.waitForTimeout(600); await skipApply(pg)
   b = reqs(s, 'POST')[2]?.body
   ok(b && b.pattern === 'sportclub' && b.min_cents === 5000 && b.max_cents === null && b.category_id === 'f' && b.tag_id === 't1' && b.annual_fee === true, 'saved with the pattern cleaned up, euros turned into cents, tag and annual fee: ' + JSON.stringify(b))
   const row = await txt(pg, '.rule-row:has-text("sportclub")')
@@ -109,7 +110,7 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
   ok(JSON.stringify(reqs(s, 'PATCH')[1].body) === '{"status":"on"}', 'and back on')
   await pg.getByRole('button', { name: 'Edit rule: shell' }).click(); await pg.waitForSelector('.sheet')
   ok(await pg.locator('.sheet input[placeholder*="sportclub"]').inputValue() === 'shell' && await pg.locator('.sheet input[placeholder="any"]').first().inputValue() === '60' && (await pg.locator('.sheet .chip.on').innerText()).includes('Transport'), 'editing shows the rule\'s current values')
-  await pg.locator('.sheet .chip:has-text("Fun")').click(); await pg.click('.sheet button:text-is("Save changes")'); await pg.waitForTimeout(500)
+  await pg.locator('.sheet .chip:has-text("Fun")').click(); await pg.click('.sheet button:text-is("Save changes")'); await skipApply(pg)
   const ch = reqs(s, 'PATCH')[2]
   ok(ch.q.includes('id=eq.r2') && ch.body.category_id === 'f' && ch.body.pattern === 'shell' && ch.body.min_cents === 6000 && ch.body.status === 'on' && !('family_id' in ch.body), 'saving changes sends the rule\'s fields, never the family: ' + JSON.stringify(ch.body))
   await pg.getByRole('button', { name: 'Edit rule: shell' }).click(); await pg.waitForSelector('.sheet')

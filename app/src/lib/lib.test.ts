@@ -1094,3 +1094,39 @@ describe('subcategories', () => {
     expect(yearBreakdown([{ month: 1, category_id: 'h', subcategory_id: 'e', is_bill: false, total_cents: 9000 }], cats).slices[0].details).toEqual([]) // without subcategories nothing changes
   })
 })
+
+import { ruleTargets, applyRuleBatches, undoRuleBatches } from './ruleApply'
+describe('applying a new rule to earlier expenses', () => {
+  const rule = { pattern: 'edf', min_cents: null, max_cents: null, category_id: 'h', subcategory_id: 'se', tag_id: 't1', annual_fee: false }
+  const e = (id: string, note: string, o: Record<string, unknown> = {}) => ({ id, note, amount_cents: 1000, spent_on: '2026-11-0' + id.slice(-1), category_id: 'x', subcategory_id: null, tag_ids: [], annual_fee: false, ...o })
+  const list = [e('e1', 'PRLV EDF ENERGIE'), e('e2', 'Lidl'), e('e3', 'edf', { category_id: 'h', subcategory_id: 'se', tag_ids: ['t1'] }), e('e4', 'EDF again', { category_id: 'h', subcategory_id: null, tag_ids: ['t1'] }), e('e5', '')]
+  it('offers only what matches and would change, newest first', () => {
+    const t = ruleTargets(list, rule)
+    expect(t.map(x => x.id)).toEqual(['e4', 'e1']) // e3 already has everything, Lidl does not match, e5 has no note
+    expect(t[1]).toMatchObject({ categoryId: 'h', subcategoryId: 'se', tagId: 't1', annualFee: false, prev: { category_id: 'x', subcategory_id: null, annual_fee: false } })
+    expect(t[0]).toMatchObject({ tagId: null }) // it already carries the tag; only the subcategory is new
+  })
+  it('a rule without a subcategory keeps the subcategory while the category stays, and clears it when it moves', () => {
+    const r = { ...rule, subcategory_id: null, tag_id: null }
+    const t = ruleTargets([e('e1', 'edf', { category_id: 'h', subcategory_id: 'si' }), e('e2', 'edf', { category_id: 'x', subcategory_id: 'zz' })], r)
+    expect(t.map(x => x.id)).toEqual(['e2']) // the first already is in Home: nothing to change
+    expect(t[0].subcategoryId).toBeNull(); expect(t[0].prev.subcategory_id).toBe('zz')
+  })
+  it('annual fees and a full set of tags', () => {
+    const r = { ...rule, category_id: 'x', subcategory_id: null, tag_id: 't9', annual_fee: true }
+    const full = e('e1', 'edf', { tag_ids: ['a', 'b', 'c', 'd', 'e'] }), fee = e('e2', 'edf', { annual_fee: true }), plain = e('e3', 'edf')
+    const t = ruleTargets([full, fee, plain], r)
+    expect(t.find(x => x.id === 'e1')).toMatchObject({ tagId: null, annualFee: true }) // no room for a sixth tag
+    expect(t.find(x => x.id === 'e2')).toMatchObject({ tagId: 't9', annualFee: false })
+    expect(t.find(x => x.id === 'e3')).toMatchObject({ tagId: 't9', annualFee: true })
+  })
+  it('amount limits count', () => {
+    expect(ruleTargets([e('e1', 'edf', { amount_cents: 500 }), e('e2', 'edf', { amount_cents: 5000 })], { ...rule, min_cents: 1000, tag_id: null }).map(x => x.id)).toEqual(['e2'])
+  })
+  it('batches apply and undo exactly, grouped by the change', () => {
+    const t = ruleTargets(list, rule)
+    const a = applyRuleBatches(t), u = undoRuleBatches(t)
+    expect(a.map(b => [b.patch, b.ids, b.addTag])).toEqual([[{ category_id: 'h', subcategory_id: 'se' }, ['e4'], undefined], [{ category_id: 'h', subcategory_id: 'se' }, ['e1'], 't1']])
+    expect(u.map(b => [b.patch, b.ids, b.removeTag])).toEqual([[{ category_id: 'h', subcategory_id: null }, ['e4'], undefined], [{ category_id: 'x', subcategory_id: null }, ['e1'], 't1']])
+  })
+})

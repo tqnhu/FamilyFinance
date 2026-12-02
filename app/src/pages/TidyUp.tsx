@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { addTagToMany, removeTagFromMany, withTags } from '../lib/expenseTags'
+import { withTags } from '../lib/expenseTags'
+import { runBatches } from '../lib/runBatches'
 import { euro } from '../lib/money'
-import { chunk } from '../lib/expense'
-import { applyBatches, tidyCandidates, undoBatches, type Batch, type Candidate } from '../lib/tidy'
+import { applyBatches, tidyCandidates, undoBatches, type Candidate } from '../lib/tidy'
 import { useHistory } from '../lib/useHistory'
 import { useRules } from '../lib/rules'
 import type { Category, Expense } from '../lib/types'
 
-const REQUEST_SIZE = 100 // ids per request: each one is written into the URL
 const LIMIT = 500
 
 type Source = Pick<Expense, 'id' | 'note' | 'amount_cents' | 'spent_on' | 'category_id' | 'tag_ids' | 'annual_fee'>
@@ -48,20 +47,7 @@ export default function TidyUp({ onBack }: { onBack: () => void }) {
   const picked = rows.filter(isOn)
   const catName = (id: string) => cats?.find(c => c.id === id)?.name ?? '?'
 
-  async function run(batches: Batch[], expected: number): Promise<{ changed: Set<string>; problem: string }> {
-    const changed = new Set<string>()
-    for (const b of batches) for (const part of chunk(b.ids, REQUEST_SIZE)) {
-      const { data, error: e } = await supabase.from('expenses').update(b.patch).in('id', part).select('id')
-      if (e) return { changed, problem: `Changed ${changed.size} of ${expected} before an error: ${e.message}` }
-      for (const r of data ?? []) changed.add(r.id as string)
-      const ids = (data ?? []).map(r => r.id as string)
-      if (ids.length && (b.addTag || b.removeTag)) {
-        const t = b.addTag ? await addTagToMany(ids, b.addTag) : await removeTagFromMany(ids, b.removeTag)
-        if (t.error) return { changed, problem: `Moved ${changed.size} of ${expected}, but a tag could not be saved: ${t.error}` }
-      }
-    }
-    return { changed, problem: '' }
-  }
+  const run = runBatches
 
   async function move() {
     if (!picked.length || !cats) return

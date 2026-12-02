@@ -12,7 +12,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Built** | Phases 1 to 7 below |
 | **Live database** | Up to date through migration 022 (`supabase/migrations/`) |
-| **Tests** | 513 database checks, 285 unit tests, about 815 browser checks; GitHub runs all of them on every push |
+| **Tests** | 513 database checks, 290 unit tests, about 840 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## What is built, by phase
@@ -34,7 +34,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Editing:** tap any expense to fix it or delete it; changes are marked "edited by"; older months can be browsed and corrected.
 - **Receipt photos:** shrunk on the phone, kept in a private bucket that follows the expense's permissions.
 - **CSV import** (Plan, Import): columns, date format and signs are detected, likely duplicates are unticked, every import can be undone, and yearly fees can be marked so they stay out of monthly spending.
-- **Automatic categories:** suggestions from your own history, family rules, and a European starter list; "Remember this choice"; Tidy up Other with undo. Managed in Settings, Configuration.
+- **Automatic categories:** suggestions from your own history, family rules, and a European starter list; "Remember this choice"; Tidy up Other with undo. After saving a rule, you can review the earlier expenses it matches and apply it to all of them or only the ticked ones, with an undo. Managed in Settings, Configuration.
 - **Tags:** up to 5 tags per expense (trips, projects), a default tag on a bill, or on a whole import; bulk tag or untag from Home.
 - **Add expense** is ordered Amount, Note, Date, Category, Subcategory, Tags.
 - **Subcategories:** an exclusive detail inside a category (Electricity or Internet under Home & bills). Optional on every expense, bill and rule, and per row on a bank import. Parents can make a new one on the spot, like a new tag. Each can have its own monthly budget, and those can never add up to more than the category's. The category page can filter by subcategory, or group its list by them. Month and Year open a category into its subcategories (with budget bars), and Flow's third level shows them. Tags stay the cross-cutting topics (a trip).

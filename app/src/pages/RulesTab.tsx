@@ -7,6 +7,8 @@ import { useHistory } from '../lib/useHistory'
 import { useTags } from '../lib/tags'
 import { useSubcategories } from '../lib/subcategories'
 import SubcategoryPicker from '../components/SubcategoryPicker'
+import ApplyRule from '../components/ApplyRule'
+import type { RuleInput } from '../lib/rules'
 import type { Category } from '../lib/types'
 import Sheet from '../components/Sheet'
 import TagPicker from '../components/TagPicker'
@@ -28,6 +30,7 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
   const [cats, setCats] = useState<Category[]>([])
   const [recent, setRecent] = useState<{ category_id: string | null }[] | null>(null)
   const [editing, setEditing] = useState<Rule | 'new' | null>(null)
+  const [applying, setApplying] = useState<RuleInput | null>(null) // a rule just saved: offer to apply it to earlier expenses
   const [msg, setMsg] = useState('')
   const [tidy, setTidyState] = useState(false)
   const setTidy = (v: boolean) => { setTidyState(v); onTidying?.(v) }
@@ -49,7 +52,10 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
   const other = cats.find(c => c.name.trim().toLowerCase() === 'other')
   const inOther = recent && other ? recent.filter(x => x.category_id === other.id).length : null
 
-  async function make(l: Learned) { setMsg(await actions.add({ pattern: l.pattern, min_cents: null, max_cents: null, category_id: l.categoryId, tag_id: null, annual_fee: false }) ?? '') }
+  async function make(l: Learned) {
+    const r = { pattern: l.pattern, min_cents: null, max_cents: null, category_id: l.categoryId, tag_id: null, annual_fee: false }
+    const problem = await actions.add(r); setMsg(problem ?? ''); if (!problem) setApplying(r)
+  }
   async function dismiss(l: Learned) { setMsg(await actions.add({ pattern: l.pattern, min_cents: null, max_cents: null, category_id: l.categoryId, tag_id: null, annual_fee: false }, 'dismissed') ?? '') }
   async function toggle(r: Rule) { setMsg(await actions.change(r.id, { status: r.status === 'on' ? 'off' : 'on' }) ?? '') }
 
@@ -109,12 +115,14 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
         </details>
       </section>
 
-      {editing && <RuleSheet rule={editing === 'new' ? null : editing} cats={cats.filter(c => !c.archived || (editing !== 'new' && c.id === editing.category_id))} notes={notes} actions={actions} onClose={() => setEditing(null)} />}
+      {editing && <RuleSheet rule={editing === 'new' ? null : editing} cats={cats.filter(c => !c.archived || (editing !== 'new' && c.id === editing.category_id))} notes={notes} actions={actions} onClose={() => setEditing(null)} onSaved={r => { setEditing(null); setApplying(r) }} />}
+      {applying && <ApplyRule rule={applying} cats={cats} onClose={() => { setApplying(null); void reload() }} />}
     </>
   )
 }
 
-function RuleSheet({ rule, cats, notes, actions, onClose }: {
+function RuleSheet({ rule, cats, notes, actions, onClose, onSaved }: {
+  onSaved: (r: RuleInput) => void
   rule: Rule | null; cats: Category[]; notes: { note: string; category_id: string | null }[]
   actions: ReturnType<typeof useRuleActions>; onClose: () => void
 }) {
@@ -145,7 +153,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
     const problem = rule ? await actions.change(rule.id, { ...r, status: rule.status }) : await actions.add(r)
     setBusy(false)
     if (problem) return setErr(problem)
-    onClose()
+    onSaved(r)
   }
   async function del() {
     if (!rule || !confirm(`Delete the rule for "${rule.pattern}"? Expenses already saved are not changed.`)) return
