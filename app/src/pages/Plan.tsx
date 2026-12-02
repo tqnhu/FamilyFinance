@@ -9,6 +9,7 @@ import Sheet from '../components/Sheet'
 import ImportTab from './ImportTab'
 import TagPicker from '../components/TagPicker'
 import { useTags } from '../lib/tags'
+import SubcategoryPicker from '../components/SubcategoryPicker'
 import { budgetProblem, plannedCents, roomCents, useSubcategories, type Subcategory } from '../lib/subcategories'
 
 type Tab = 'budgets' | 'bills' | 'import'
@@ -323,7 +324,7 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
   const [day, setDay] = useState(String(bill?.due_day ?? 1))
   const [tag, setTag] = useState<string>(bill?.tag_id ?? '')
   const [subPick, setSubPick] = useState<string>(bill?.subcategory_id ?? '')
-  const { subs } = useSubcategories()
+  const { subs, create: createSub } = useSubcategories()
   const subChoices = subs.filter(x => x.category_id === cat && (!x.archived || x.id === bill?.subcategory_id))
   const sub = subChoices.some(x => x.id === subPick) ? subPick : ''
   const { tags, create: createTag } = useTags()
@@ -365,7 +366,7 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
           <label style={{ flex: 1 }}>Day<input inputMode="numeric" value={day} onChange={e => setDay(e.target.value.replace(/\D/g, ''))} /></label>
         </div>
         <label>Category<select value={cat} onChange={e => setCat(e.target.value)}><option value="">None</option>{cats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}</select></label>
-        {subChoices.length > 0 && <label>Subcategory (optional)<select value={sub} onChange={e => setSubPick(e.target.value)}><option value="">None</option>{subChoices.map(x => <option key={x.id} value={x.id}>{x.name}{x.archived ? ' (archived)' : ''}</option>)}</select></label>}
+        {cat && <SubcategoryPicker id="bill-sub-label" choices={subChoices} value={sub} onChange={setSubPick} onCreate={n => createSub(cat, n)} />}
         <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={createTag} label="Tag for its payments (optional)" />
         {err && <p className="error">{err}</p>}
         {warn && bill ? (

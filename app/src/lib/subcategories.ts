@@ -1,19 +1,44 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { useAuth } from '../auth'
 import type { Category } from './types'
 
 export type Subcategory = { id: string; category_id: string; name: string; budget_cents: number; archived: boolean }
 
 /** The family's subcategories (archived ones too: history may still point to them). */
 export function useSubcategories() {
+  const { member } = useAuth()
   const [subs, setSubs] = useState<Subcategory[]>([])
   const [loading, setLoading] = useState(true)
   const reload = useCallback(async () => {
     const { data } = await supabase.from('subcategories').select('id, category_id, name, budget_cents, archived').order('name')
-    setSubs((data ?? []) as Subcategory[]); setLoading(false)
+    const list = (data ?? []) as Subcategory[]
+    setSubs(list); setLoading(false)
+    return list
   }, [])
   useEffect(() => { void reload() }, [reload])
-  return { subs, loading, reload }
+
+  /** Makes a subcategory (without a budget) in a category, or returns the one that already has that name (ignoring case and spaces). Parents only. */
+  const create = useCallback(async (categoryId: string, raw: string): Promise<Subcategory> => {
+    const name = raw.trim().replace(/\s+/g, ' ')
+    if (!name) throw new Error('Type a name for the subcategory.')
+    if (name.length > 40) throw new Error('A subcategory name can have at most 40 characters.')
+    const same = (x: Subcategory) => x.category_id === categoryId && x.name.trim().toLowerCase() === name.toLowerCase()
+    const known = subs.find(same)
+    if (known) {
+      if (known.archived) { const { error } = await supabase.from('subcategories').update({ archived: false }).eq('id', known.id); if (error) throw new Error(budgetProblem(error.message) ?? error.message) }
+      await reload(); return { ...known, archived: false }
+    }
+    const { data, error } = await supabase.from('subcategories').insert({ family_id: member!.family_id, category_id: categoryId, name }).select('id, category_id, name, budget_cents, archived').single()
+    if (error) {
+      if (error.code === '23505') { const again = await reload(); const hit = again.find(same); if (hit) return hit } // someone else just made it
+      throw new Error(error.message)
+    }
+    await reload()
+    return data as Subcategory
+  }, [subs, member, reload])
+
+  return { subs, loading, reload, create }
 }
 
 /** The subcategories of a category that can still be chosen, in name order. */

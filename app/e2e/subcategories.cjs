@@ -39,6 +39,7 @@ async function open(path, o = {}) {
       const body = rq.postData() ? JSON.parse(rq.postData()) : null; log.push({ k: m, tb, q: u.search, body })
       if (tb === 'subcategories' && st.rejectSub) return json({ code: '23514', message: st.rejectSub }, 400)
       if (tb === 'categories' && st.rejectCat) return json({ code: '23514', message: st.rejectCat }, 400)
+      if (tb === 'subcategories' && m === 'POST') { st.subs = [...st.subs, { id: 'new' + st.subs.length, ...body, budget_cents: 0, archived: false }]; return route.fulfill({ status: 201, headers: cors, contentType: 'application/json', body: JSON.stringify({ ...st.subs[st.subs.length - 1] }) }) }
       return m === 'POST' ? route.fulfill({ status: 201, headers: cors, body: '' }) : json([{ id: 'ok' }])
     }
     if (tb === 'expenses') {
@@ -108,7 +109,20 @@ const text = async (pg, sel) => (await pg.locator(sel).first().innerText()).repl
   ok(await pg.locator('[role=radio]').allInnerTexts().then(t => t.length === 2 && t.includes('Bakery')), 'changing the category swaps the list (Groceries has Bakery) and drops the choice: ' + await pg.locator('[role=radio]').allInnerTexts().then(t => t.join('|')))
   ok(await pg.locator('[role=radio][aria-checked=true]').innerText() === 'None', 'the earlier subcategory is not kept')
   await pg.click('.chips[role=group] button:has-text("Transport")')
-  ok(await pg.locator('[role=radiogroup]').count() === 0, 'a category with no subcategories shows no Subcategory row')
+  ok(await pg.locator('[role=radiogroup]').count() === 0, 'a category with no subcategories shows no list of choices')
+  ok(await pg.locator('button:has-text("＋ New subcategory")').count() === 1, 'but a parent can still make one on the spot')
+  await pg.fill('input[inputmode=decimal]', '41'); await pg.click('button:has-text("＋ New subcategory")')
+  await pg.fill('input[aria-label="New subcategory name"]', '  Fuel  '); await pg.click('button:text-is("Add")'); await pg.waitForTimeout(500)
+  const made = s.log.find(l => l.k === 'POST' && l.tb === 'subcategories')
+  ok(made && made.body.name === 'Fuel' && made.body.category_id === 't' && made.body.family_id === 'f1' && !('budget_cents' in made.body), 'it is saved in that category with a trimmed name and no budget: ' + JSON.stringify(made?.body))
+  ok(await pg.locator('[role=radio][aria-checked=true]').innerText() === '✓ Fuel' && await pg.locator('input[aria-label="New subcategory name"]').count() === 0, 'and is chosen straight away, with the field closed')
+  await pg.click('.sheet button.primary'); await pg.waitForTimeout(500)
+  const fuel = s.log.filter(l => l.k === 'POST' && l.tb === 'expenses').pop()
+  ok(fuel && fuel.body.category_id === 't' && /^new\d+$/.test(fuel.body.subcategory_id), 'the expense is saved with the new subcategory: ' + JSON.stringify(fuel?.body))
+  await pg.click('button[aria-label="Add expense to Home & bills"]'); await pg.waitForTimeout(300)
+  await pg.click('button:has-text("＋ New subcategory")'); await pg.fill('input[aria-label="New subcategory name"]', ' electricity '); await pg.click('button:text-is("Add")'); await pg.waitForTimeout(400)
+  ok(s.log.filter(l => l.k === 'POST' && l.tb === 'subcategories').length === 1 && await pg.locator('[role=radio][aria-checked=true]').innerText() === '✓ Electricity', 'a name that exists (any case or spacing) chooses the existing one and makes nothing new')
+  await pg.click('button:has-text("＋ New subcategory")'); await pg.fill('input[aria-label="New subcategory name"]', 'x'.repeat(41)); ok((await pg.locator('input[aria-label="New subcategory name"]').inputValue()).length === 40, 'the name stops at 40 characters')
   await s.b.close()
   // editing one with a subcategory
   s = await open('/review?category=h', { expenses: data() }); pg = s.page

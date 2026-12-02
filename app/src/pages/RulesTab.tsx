@@ -6,6 +6,7 @@ import { checkRule, useRuleActions, useRules, type Rule } from '../lib/rules'
 import { useHistory } from '../lib/useHistory'
 import { useTags } from '../lib/tags'
 import { useSubcategories } from '../lib/subcategories'
+import SubcategoryPicker from '../components/SubcategoryPicker'
 import type { Category } from '../lib/types'
 import Sheet from '../components/Sheet'
 import TagPicker from '../components/TagPicker'
@@ -123,7 +124,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
   const [max, setMax] = useState(rule?.max_cents != null ? String(rule.max_cents / 100) : '')
   const [cat, setCat] = useState(rule?.category_id ?? '')
   const [tag, setTag] = useState(rule?.tag_id ?? '')
-  const { subs } = useSubcategories()
+  const { subs, create: createSub } = useSubcategories()
   const [subPick, setSubPick] = useState(rule?.subcategory_id ?? '')
   const subChoices = subs.filter(x => x.category_id === cat && (!x.archived || x.id === rule?.subcategory_id))
   const sub = subChoices.some(x => x.id === subPick) ? subPick : ''
@@ -167,15 +168,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose }: {
         <div className="chips">
           {cats.map(c => <button type="button" key={c.id} className={`chip ${cat === c.id ? 'on' : ''}`} aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.emoji} {c.name}</button>)}
         </div>
-        {subChoices.length > 0 && (
-          <>
-            <div className="muted small" id="rule-sub-label">Subcategory (optional)</div>
-            <div className="chips" role="radiogroup" aria-labelledby="rule-sub-label">
-              <button type="button" role="radio" aria-checked={sub === ''} className={`chip ${sub === '' ? 'on' : ''}`} onClick={() => setSubPick('')}>None</button>
-              {subChoices.map(x => <button type="button" role="radio" aria-checked={sub === x.id} key={x.id} className={`chip ${sub === x.id ? 'on' : ''}`} onClick={() => setSubPick(x.id)}>{x.name}{x.archived ? ' (archived)' : ''}</button>)}
-            </div>
-          </>
-        )}
+        {cat && <SubcategoryPicker id="rule-sub-label" choices={subChoices} value={sub} onChange={setSubPick} onCreate={n => createSub(cat, n)} />}
         <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={createTag} />
         <label className="annual-opt">
           <input type="checkbox" checked={annual} onChange={e => setAnnual(e.target.checked)} />
