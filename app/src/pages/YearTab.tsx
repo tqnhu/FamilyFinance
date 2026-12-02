@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { euroTidy, euroWhole } from '../lib/money'
 import { MONTHS } from '../lib/bills'
 import { yearModel, type SummaryRow } from '../lib/year'
-import { yearBreakdown } from '../lib/breakdown'
+import { yearBreakdown, type Detail } from '../lib/breakdown'
 import { useChart } from '../lib/chartChoice'
 import { useSubcategories } from '../lib/subcategories'
 import { budgetHint } from '../lib/budget'
@@ -26,9 +26,11 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
   const thisYear = new Date().getFullYear()
   const { subs } = useSubcategories()
   const [openCat, setOpenCat] = useState<string | null>(null)
-  const [withBills, setWithBills] = useState(false) // count yearly bills and annual fees in the categories
+  const [showE, setShowE] = useState(true) // the two tiles Everyday and Yearly bills decide what the charts count; the choice is not remembered
+  const [showY, setShowY] = useState(false)
+  const [items, setItems] = useState<Map<string, { name: string; cents: number; kind: string }[]>>(new Map()) // the names of the bills and annual fees, by category
   const [rowsIn, setRowsIn] = useState<{ rows: SummaryRow[]; all: Category[] } | null>(null)
-    const [busy, setBusy] = useState(true)
+  const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [cats, setCats] = useState<Category[]>([])
@@ -71,17 +73,59 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [choiceKey, version])
 
-  const data = useMemo(() => rowsIn && { model: yearModel(rowsIn.rows, rowsIn.all, withBills), split: yearBreakdown(rowsIn.rows, rowsIn.all, withBills, filtered ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs) }, [rowsIn, withBills, subs, filtered])
+  useEffect(() => { // the names of the yearly bills and annual fees paid in the year (not available while a tag is chosen)
+    if (filtered) return setItems(new Map())
+    let alive = true
+    void supabase.from('expenses').select('category_id, note, amount_cents, bill_id, monthly_fee, annual_fee').gte('spent_on', `${year}-01-01`).lt('spent_on', `${year + 1}-01-01`).or('annual_fee.eq.true,bill_id.not.is.null').limit(1000).then(r => {
+      if (!alive || r.error) return
+      const m = new Map<string, Map<string, { name: string; cents: number; kind: string }>>()
+      for (const x of (r.data ?? []) as { category_id: string | null; note: string; amount_cents: number; bill_id: string | null; monthly_fee: boolean; annual_fee: boolean }[]) {
+        if (!((x.bill_id && !x.monthly_fee) || x.annual_fee)) continue // a monthly fee is everyday spending
+        const k = x.category_id ?? 'none', n = (x.note || 'Unnamed').trim(), id = n.toLowerCase()
+        const g = m.get(k) ?? new Map(); const cur = g.get(id) ?? { name: n, cents: 0, kind: x.bill_id ? 'bill' : 'annual fee' }
+        cur.cents += x.amount_cents; g.set(id, cur); m.set(k, g)
+      }
+      setItems(new Map([...m].map(([k, g]) => [k, [...g.values()].sort((a, b) => b.cents - a.cents)])))
+    })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, filtered, version])
+
+  const data = useMemo(() => {
+    if (!rowsIn) return null
+    const kept = rowsIn.rows.filter(r => (r.is_bill ? showY : showE)) // everyday rows and yearly rows, as the two tiles say
+    const used = showE ? rowsIn.all : rowsIn.all.map(x => ({ ...x, budget_cents: 0 })) // budgets cover everyday spending: left out while it is off
+    const usedSubs = filtered || !showE ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs
+    return { model: yearModel(kept, used, true), split: yearBreakdown(kept, used, true, usedSubs), all: yearModel(rowsIn.rows, rowsIn.all, true), kept }
+  }, [rowsIn, showE, showY, subs, filtered])
   const monthsCounted = year === thisYear ? new Date().getMonth() + 1 : 12
   const active = goals.filter(g => g.status === 'active')
   const shown = chart === 'flow' && !wide ? 'pie' : chart // the flow diagram needs a wide screen
-  const spendingWord = withBills ? 'all spending' : 'everyday spending'
+  const spendingWord = showE && showY ? 'spending' : showY ? 'yearly bills and annual fees' : 'everyday spending'
+  const toggleE = () => { if (showY) setShowE(!showE) } // one tile always stays on
+  const toggleY = () => { if (showE) setShowY(!showY) }
   const about = filtered ? ` tagged ${describeChoice(choice, tags)}` : ''
   const mixTotals = useMemo(() => data?.split.mix.map(m => m.cents.reduce((a, b) => a + b, 0)) ?? [], [data])
 
   if (error) return <p className="error">Could not load the year: {error}. Has the latest SQL migration been run?</p>
   if (!data) return <p className="muted center-text">Loading…</p>
-  const { model, split } = data
+  const { model, split, all, kept } = data
+  const both = showE && showY
+  // the two tiles on the right follow the pick
+  const per = showY && !showE ? { label: 'A month to put aside', value: Math.round(model.bills / 12) } : { label: both ? 'A month, all together' : 'Everyday per month', value: Math.round(model.total / monthsCounted) }
+  const kindsOf = (keys: string[]) => ({ day: kept.filter(r => !r.is_bill && keys.includes(r.category_id ?? 'none')).reduce((a, r) => a + r.total_cents, 0), yearly: kept.filter(r => r.is_bill && keys.includes(r.category_id ?? 'none')).reduce((a, r) => a + r.total_cents, 0) })
+  // what a category row opens into: its subcategories, or (with yearly bills on) its everyday spending and the bills and fees in it
+  const panelOf = (s: (typeof split.slices)[number]): { title: string; details: (Detail & { kind?: string })[] } | null => {
+    if (s.bySub) return { title: s.detailTitle, details: s.details }
+    if (!showY || s.group) return null
+    const k = kindsOf(s.keys); const list: { name: string; cents: number; kind?: string }[] = []
+    if (showE && k.day > 0) list.push({ name: 'Everyday spending', cents: k.day })
+    const named = s.keys.flatMap(key => items.get(key) ?? [])
+    if (named.length && named.reduce((a, x) => a + x.cents, 0) === k.yearly) list.push(...named); else if (k.yearly > 0) list.push({ name: 'Yearly bills and annual fees', cents: k.yearly })
+    if (!list.length || (list.length === 1 && list[0].name === 'Everyday spending')) return null
+    const pcts = list.map(x => Math.round((x.cents / s.cents) * 1000) / 10)
+    return { title: `What ${s.name} is made of`, details: list.map((x, i) => ({ name: x.name, kind: x.kind, cents: x.cents, pct: pcts[i], width: Math.round((x.cents / s.cents) * 100) })) }
+  }
   const shares = split.slices.map(s => `${s.name} ${s.pct.toFixed(1)}%`).join(', ')
 
   return (
@@ -89,21 +133,15 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
       <TagFilter tags={tags} choice={choice} onChange={setChoice} />
       <section className="card rv-hero-row">
         <div><p className="muted">Spent in {year}{about}</p>
-        <div className="hero">{euroWhole(model.total)}</div></div>
+        <div className="hero">{euroWhole(all.total)}</div></div>
         <div className="tiles">
-          <div className="tile"><span className="muted small">Everyday</span><b>{euroWhole(model.everyday)}</b></div>
-          <div className="tile"><span className="muted small">{filtered ? 'Yearly bills and annual fees with these tags' : 'Yearly bills'}</span><b>{euroWhole(model.bills)}</b></div>
-          <div className="tile"><span className="muted small">Everyday per month</span><b>{euroWhole(Math.round(model.everyday / monthsCounted))}</b></div>
-          <div className="tile"><span className="muted small">Busiest month</span><b>{model.topMonth ? `${MONTHS[model.topMonth.month - 1]} · ${euroWhole(model.topMonth.total)}` : '–'}</b></div>
+          <button type="button" className="tile pick" aria-pressed={showE} onClick={toggleE}><span className="muted small">Everyday{showE ? ' ✓' : ''}</span><b>{euroWhole(all.everyday)}</b></button>
+          <button type="button" className="tile pick" aria-pressed={showY} onClick={toggleY}><span className="muted small">{filtered ? 'Yearly bills and annual fees with these tags' : 'Yearly bills'}{showY ? ' ✓' : ''}</span><b>{euroWhole(all.bills)}</b></button>
+          <div className="tile"><span className="muted small">{per.label}</span><b>{euroWhole(per.value)}</b></div>
+          <div className="tile"><span className="muted small">{showY && !showE ? 'Heaviest month' : 'Busiest month'}</span><b>{model.topMonth ? `${MONTHS[model.topMonth.month - 1]} · ${euroWhole(model.topMonth.total)}` : '–'}</b></div>
         </div>
       </section>
-      <div className="bd-controls end">
-        <label className="bd-compare">
-          <span>Include yearly bills and annual fees</span>
-          <input type="checkbox" role="switch" checked={withBills} onChange={e => setWithBills(e.target.checked)} />
-        </label>
-      </div>
-      <p className="muted small">Monthly fees (like a subscription) are counted as Everyday, in the month they were charged. Yearly, half-yearly and quarterly bills and annual fees are {withBills ? 'counted in their categories below' : 'shown separately'}.{filtered ? ' While a tag is chosen, budgets, How the mix changed and Goals are hidden.' : ''}</p>
+      <p className="muted small">Monthly fees (like a subscription) are counted as Everyday, in the month they were charged. Yearly, half-yearly and quarterly bills and annual fees are {showY ? 'counted below, with the Yearly bills tile on' : 'kept apart: tap Yearly bills to see them'}.{filtered ? ' While a tag is chosen, budgets, How the mix changed and Goals are hidden.' : ''}</p>
 
       {filtered && allTime && <p className="bd-alltime">All time: <b>{euroTidy(allTime.total)}</b> in {allTime.n} {allTime.n === 1 ? 'expense' : 'expenses'}, yearly bills included</p>}
       <section className="card">
@@ -118,28 +156,30 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
               : <div className="rv-bars"><ShareBar slices={split.slices} label={`Share of the year's spending: ${shares}`} /><CategoryBars categories={model.categories} /></div>}
             <div className="rv-list">
             {split.slices.map(s => {
-              const isOpen = s.bySub && openCat === s.id
+              const panel = panelOf(s)
+              const isOpen = Boolean(panel) && openCat === s.id
+              const yearlyHere = both ? kindsOf(s.keys).yearly : 0
               const main = (
                 <>
                   <span className="bd-dot" style={{ background: s.color }} aria-hidden="true" />
-                  <span className="bd-main"><span className="bd-name">{s.emoji && `${s.emoji} `}{s.name}</span><span className="muted small">{euroTidy(Math.round(s.cents / monthsCounted))} a month</span></span>
+                  <span className="bd-main"><span className="bd-name">{s.emoji && `${s.emoji} `}{s.name}</span><span className="muted small">{euroTidy(Math.round(s.cents / monthsCounted))} a month{yearlyHere > 0 ? ` · includes ${euroTidy(yearlyHere)} of yearly bills` : ''}</span></span>
                   <span className="bd-nums"><b>{euroTidy(s.cents)}</b><span className="muted small">{s.pct.toFixed(1)}%</span></span>
-                  {s.bySub && <span className="bd-chev" aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : undefined }}>⌄</span>}
+                  {panel && <span className="bd-chev" aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : undefined }}>⌄</span>}
                 </>
               )
               return (
                 <div key={s.id} className="bd-item">
-                  {s.bySub
+                  {panel
                     ? <button className="bd-row" aria-expanded={isOpen} onClick={() => setOpenCat(isOpen ? null : s.id)}>{main}</button>
                     : <div className="bd-row static">{main}</div>}
-                  {isOpen && (
+                  {isOpen && panel && (
                     <div className="bd-panel" data-testid={`panel-${s.id}`}>
-                      <div className="bd-panel-title">{s.detailTitle}</div>
-                      {s.details.map(d => {
+                      <div className="bd-panel-title">{panel.title}</div>
+                      {panel.details.map(d => {
                         const dh = d.budget ? budgetHint(d.cents, d.budget, year < thisYear) : null // the yearly budget: twelve times the monthly one
                         return (
                           <div key={d.name} className="bd-detail">
-                            <span>{d.name}</span><b>{euroTidy(d.cents)}</b><span className="muted bd-share">{d.pct.toFixed(1)}%</span>
+                            <span>{d.name}{d.kind ? <span className="muted small"> {d.kind}</span> : null}</span><b>{euroTidy(d.cents)}</b><span className="muted bd-share">{d.pct.toFixed(1)}%</span>
                             <div className="bd-mini"><div className={dh?.state} style={dh ? { width: `${dh.pct}%` } : { width: `${d.width}%`, background: s.color }} /></div>
                             {dh && <span className={`bd-budget-text small ${dh.state}`} style={{ gridColumn: '1 / -1' }}>{dh.text}</span>}
                           </div>
@@ -152,7 +192,7 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
             })}
             </div>
             </div>
-            {split.separateBills > 0 ? <p className="muted small bd-apart">Yearly bills and annual fees{about} ({euroTidy(split.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p> : withBills ? <p className="muted small bd-apart">Yearly bills and annual fees{about} are included above.</p> : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} in {year}.</p>}
+            {!showY && all.bills > 0 ? <p className="muted small bd-apart">Yearly bills and annual fees{about} ({euroTidy(all.bills)}) are kept apart: tap the Yearly bills tile to see them. <Link to="/plan">See in Plan</Link></p> : filtered && !showY && <p className="muted small bd-apart">No yearly bills or annual fees{about} in {year}.</p>}
           </>
         )}
       </section>
@@ -161,7 +201,7 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
 
       {filtered && <TaggedExpenses from={`${year}-01-01`} to={`${year + 1}-01-01`} choice={choice} title={`Expenses${about}`} cats={cats} version={version} onChanged={() => setVersion(v => v + 1)} />}
       <div className="rv-pair">
-      {!filtered && split.total > 0 && (
+      {!filtered && showE && split.total > 0 && (
         <section className="card">
           <h2>How the mix changed</h2>
           <p className="muted small">Each column is one month, split by each category's share of that month's spending.</p>

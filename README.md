@@ -12,7 +12,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Built** | Phases 1 to 7 below |
 | **Live database** | Up to date through migration 022 (`supabase/migrations/`) |
-| **Tests** | 513 database checks, 285 unit tests, about 805 browser checks; GitHub runs all of them on every push |
+| **Tests** | 513 database checks, 285 unit tests, about 815 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## What is built, by phase
@@ -43,7 +43,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 
 ### Phase 6: Understanding spending ✅
 - **Home:** what is left to spend this month (with days left and a daily figure), then a tile per category, tightest first. Tap a tile for its details: budget left, comparison with last month, tags, and its expenses.
-- **Review** (parents): one period button opens a grid of months (each with its total) or the whole year, with arrows to step; pie, bars or flow chart in both Month and Year; budget hints and a comparison with last month in Month; goals in Year; in Year a switch counts yearly bills and annual fees in their categories; a wide two-column layout on big screens.
+- **Review** (parents): one period button opens a grid of months (each with its total) or the whole year, with arrows to step; pie, bars or flow chart in both Month and Year; budget hints and a comparison with last month in Month; goals in Year; in Year the Everyday and Yearly bills tiles are tapped on and off (one stays on): Everyday alone is the start, Yearly bills alone fills the charts with the bills and annual fees, both on adds them together; a wide two-column layout on big screens.
 - **Tag filter** on Month and Year: choose several tags to see only expenses that have all of them.
 
 ### Phase 7: Account, onboarding and quality ✅
