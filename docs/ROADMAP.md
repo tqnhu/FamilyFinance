@@ -62,6 +62,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 30 | A monthly bill changed to yearly removes its recorded payments (with a warning) | ✅ Done | Medium | S | none |
 | 31 | Review: one period picker (month grid or whole year); Year can include yearly bills and show Flow | ✅ Done | High | S–M | none |
 | 32 | Subcategories: an optional exclusive detail inside a category, each with a budget that fits inside the category's | ✅ Done | Medium–high | M | none |
+| 33 | Delete a bill (keeping its payments as annual fees or everyday spending, or deleting them too) | ✅ Done | Medium | S | none |
 
 ## 2. Done in the latest release
 
@@ -98,6 +99,8 @@ Plan → Bills now shows which bill is next.
 * **Bill cards** are ordered by what is due next, carry a coloured edge and a countdown chip, and the next unpaid date inside each card is tinted and bold. Far-off bills just say "Next due …".
 * **The Plan tab badge now counts bills, not due dates**, so it agrees with the list (a monthly bill that is months behind counts once, not as "9+").
 * **Tests.** 10 new unit tests and 30 browser checks (ordering, level boundaries at 0, 7, 8, 30 and 31 days, marking paid from the list, the badge agreeing with the list, monthly bills, already-paid dates, accessibility).
+
+**#33 Delete a bill ✅.** A bill can now be deleted from Edit bill (before, only ended). With recorded payments the person chooses: convert them (the bill goes, its payments stay as annual fees for yearly, half-yearly and quarterly bills, or as everyday spending for a monthly one, so no past month or year changes and they can be edited like any expense), or delete the payments with it; with none, one confirmation. Done by the database function `delete_bill` (migration 022), parents only.
 
 **#32 Subcategories ✅.** Decided: a subcategory is an exclusive detail inside one category (Electricity or Internet under Home & bills); tags stay the cross-cutting topics (a trip). An expense keeps its category and may have ONE subcategory of it (optional); bills and classification rules can carry one too, and a bill's payments inherit it. Budgets exist on the category AND on each subcategory, and the subcategory budgets can never add up to more than the category's (enforced by database triggers; the category budget cannot be lowered below them either). The category budget stays what Home and the tiles use. Review: a category row opens into its subcategories with their budget bars (Month) or yearly budgets (Year), plus a 'No subcategory' line; Flow's third level shows them; a category without subcategories in use keeps showing its tags. Archiving a subcategory frees its budget and keeps the expenses attached. The expenses CSV has a subcategory column and the categories CSV lists subcategories under their category. Bank import has a Subcategory choice per row (filled by a rule, reset when the row's category changes, remembered in the rule with the category). The category page has a single-choice Subcategory filter (All, each one with its amount, No subcategory; kept in the address as `&sub=` and while stepping months) that narrows the total, its budget bar (the subcategory's own budget) and the list; with All chosen the list is grouped by subcategory with a subtotal each. Not built: suggesting a subcategory from history (only a rule can set one).
 

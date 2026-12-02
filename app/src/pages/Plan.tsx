@@ -330,7 +330,25 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
   const { tags, create: createTag } = useTags()
   const [err, setErr] = useState('')
   const [warn, setWarn] = useState<{ n: number; total: number } | null>(null) // a monthly bill about to become yearly: its recorded payments would go
+  const [del, setDel] = useState<{ n: number; total: number } | null>(null) // the person asked to delete this bill: what happens to its payments
   const [busy, setBusy] = useState(false)
+
+  async function startDelete() {
+    if (!bill) return
+    setErr(''); setWarn(null)
+    const { data, error } = await supabase.from('bill_payments').select('id, expenses(amount_cents)').eq('bill_id', bill.id)
+    if (error) return setErr(error.message)
+    const n = data?.length ?? 0
+    if (n === 0) { if (confirm(`Delete "${bill.name}"? It has no recorded payments. This cannot be undone.`)) await finishDelete(true); return }
+    setDel({ n, total: (data ?? []).reduce((a, p) => a + Number((p.expenses as { amount_cents?: number } | null)?.amount_cents ?? 0), 0) })
+  }
+  async function finishDelete(keep: boolean) {
+    if (!bill) return
+    setBusy(true); setErr('')
+    const { error } = await supabase.rpc('delete_bill', { bill: bill.id, keep_payments: keep })
+    setBusy(false)
+    if (error) { setDel(null); setErr(error.message) } else onDone()
+  }
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -376,7 +394,17 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
             <button type="button" className="danger-btn" disabled={busy} onClick={() => void commit(parseEuro(amount) ?? 0, Number(day))}>{busy ? 'Removing…' : `Remove ${warn.n === 1 ? 'the payment' : `${warn.n} payments`} and change to yearly`}</button>
             <button type="button" disabled={busy} onClick={() => { setWarn(null); setTimes(12) }}>Keep it monthly</button>
           </div>
+        ) : del && bill ? (
+          <div className="warnbox" role="alertdialog" aria-labelledby="delete-warn">
+            <strong id="delete-warn">Delete "{bill.name}"?</strong>
+            <p className="small">{del.n === 1 ? 'One payment' : `${del.n} payments`} ({euro(del.total)} in total) {del.n === 1 ? 'was' : 'were'} recorded for this bill as expenses. What should happen to {del.n === 1 ? 'it' : 'them'}?</p>
+            <button type="button" className="primary" disabled={busy} onClick={() => void finishDelete(true)}>{busy ? 'Deleting…' : bill.times_per_year === 12 ? `Delete the bill, keep ${del.n === 1 ? 'the payment' : 'the payments'} as everyday spending` : `Convert to ${del.n === 1 ? 'an annual fee' : 'annual fees'}: delete the bill, keep ${del.n === 1 ? 'the payment' : 'the payments'}`}</button>
+            <p className="muted small">{bill.times_per_year === 12 ? 'They stay in the months they were paid, and can be edited like any expense.' : 'They stay in the years they were paid, still kept apart from monthly spending, and can be edited like any expense.'}</p>
+            <button type="button" className="danger-btn" disabled={busy} onClick={() => void finishDelete(false)}>Delete the bill and {del.n === 1 ? 'its payment' : `its ${del.n} payments`}</button>
+            <button type="button" disabled={busy} onClick={() => setDel(null)}>Keep the bill</button>
+          </div>
         ) : <button className="primary" disabled={busy}>Save</button>}
+        {bill && !warn && !del && <button type="button" className="link danger" onClick={() => void startDelete()}>Delete this bill</button>}
       </form>
     </Sheet>
   )

@@ -19,6 +19,7 @@ psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/annual_fee.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/classification_rules.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/tag_filter.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/subcategories.sql   # after bill_to_yearly.sql
+psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/delete_bill.sql   # after subcategories.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/join_family.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/profile.sql
 psql -v ON_ERROR_STOP=1 -q -d ff_test -f supabase/tests/privileges.sql
