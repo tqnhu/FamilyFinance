@@ -312,3 +312,5 @@ label.bd-compare { gap:12px; cursor:pointer }
 .row.subrow { padding-left:8px; min-height:44px; font-size:.92rem; align-items:center }
 button.addsub { margin:0 0 6px 8px; min-height:44px }
 .bd-mini > div.ok { background:var(--brand) } .bd-mini > div.near { background:var(--up) } .bd-mini > div.over { background:var(--over) }
+.subfilter { margin:12px 0 4px } .subfilter .chips { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px } .subfilter .chip { flex:none; white-space:nowrap }
+.grouphead { display:flex; justify-content:space-between; align-items:baseline; font-weight:700; font-size:.95rem; padding:12px 0 4px; border-top:1px solid var(--line) } .grouphead:first-of-type { border-top:0 }

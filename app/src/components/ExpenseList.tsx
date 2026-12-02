@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { euro, today as todayIso } from '../lib/money'
 import { NO_TAG, bulkMessage, chunk, usedTagIds, visibleExpenses } from '../lib/expense'
@@ -19,11 +19,13 @@ type Props = {
   onEdit: (x: Expense) => void
   /** Called after a bulk change so the screen reloads. */
   onChanged: () => void
+  /** Shows the list in groups (the subcategories of a category): each expense's group, the group names, and the order they go in. */
+  groups?: { of: (x: Expense) => string; label: (key: string) => string; order: string[] }
 }
 
 const PAGE = 30
 
-export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, onEdit, onChanged }: Props) {
+export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, onEdit, onChanged, groups }: Props) {
   const { tags, create: createTag, reload: reloadTags } = useTags()
   const [filter, setFilter] = useState('')
   const [showAll, setShowAll] = useState(false)
@@ -42,7 +44,12 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   // The filter survives stepping between months (a month with none of that tag just shows an empty list, with a "Show all" link).
   // It only resets if the tag itself is gone.
   const active = filter === '' || filter === NO_TAG || tags.some(t => t.id === filter) ? filter : ''
-  const shown = useMemo(() => visibleExpenses(expenses, active), [expenses, active])
+  const shown = useMemo(() => {
+    const list = visibleExpenses(expenses, active)
+    if (!groups) return list
+    const rank = (x: Expense) => { const i = groups.order.indexOf(groups.of(x)); return i < 0 ? groups.order.length : i }
+    return [...list].sort((a, b) => rank(a) - rank(b)) // a stable sort: newest first stays inside each group
+  }, [expenses, active, groups])
   const shownTotal = shown.reduce((s, x) => s + x.amount_cents, 0)
   const selectable = (x: Expense) => canEdit(x) && !x.bill_id // bill payments are changed on the Plan page
   const selectableShown = shown.filter(selectable)
@@ -142,13 +149,17 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
       {!selecting && shown.length > 0 && <p className="muted small">Tap an expense to fix a mistake.</p>}
       {shown.length === 0 && <p className="muted">{active === '' ? 'No expenses yet.' : 'Nothing here for this month.'}</p>}
 
-      {rows.map(x => {
+      {rows.map((x, i) => {
+        const g = groups?.of(x)
+        const head = groups && g !== undefined && (i === 0 || groups.of(rows[i - 1]) !== g)
         const can = selectable(x)
         const open = selecting ? (can ? () => toggle(x.id) : undefined) : (can ? () => onEdit(x) : undefined)
         const isPicked = picked.has(x.id)
         const label = `${x.note || catOf(x.category_id)?.name || 'expense'}, ${euro(x.amount_cents)}`
         return (
-          <div key={x.id} className={`row item ${open ? 'tappable' : ''} ${selecting && isPicked ? 'picked' : ''}`}
+          <Fragment key={x.id}>
+          {head && <div className="grouphead" role="heading" aria-level={3}><span>{groups!.label(g!)}</span><span className="muted">{euro(shown.filter(y => groups!.of(y) === g).reduce((a, y) => a + y.amount_cents, 0))}</span></div>}
+          <div className={`row item ${open ? 'tappable' : ''} ${selecting && isPicked ? 'picked' : ''}`}
             role={open ? (selecting ? 'checkbox' : 'button') : undefined} aria-checked={open && selecting ? isPicked : undefined} tabIndex={open ? 0 : undefined}
             aria-label={open ? (selecting ? `Select ${label}` : `Edit ${label}${x.receipt_path ? ', has a receipt photo' : ''}`) : undefined}
             onClick={open} onKeyDown={e => { if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open() } }}>
@@ -163,6 +174,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
             </div>
             <div className="right"><strong>{euro(x.amount_cents)}</strong>{open && !selecting && <span className="muted small"> ✎</span>}</div>
           </div>
+          </Fragment>
         )
       })}
       {!showAll && !selecting && shown.length > PAGE && <button className="link" onClick={() => setShowAll(true)}>Show all {shown.length}</button>}

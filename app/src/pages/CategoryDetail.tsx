@@ -11,6 +11,7 @@ import type { Category, Expense, Member } from '../lib/types'
 import AddExpense from './AddExpense'
 import Bar from '../components/Bar'
 import ExpenseList from '../components/ExpenseList'
+import { useSubcategories } from '../lib/subcategories'
 
 /** Every expense in one category for one month, opened from a category on Home. */
 export default function CategoryDetail({ categoryId }: { categoryId: string }) {
@@ -22,6 +23,8 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
   const viewed = parseMonthKey(key)!
   const prevStart = new Date(viewed.getFullYear(), viewed.getMonth() - 1, 1)
 
+  const { subs } = useSubcategories()
+  const sel = params.get('sub') ?? '' // '' = all of the category, a subcategory id, or 'none' (no subcategory)
   const [cats, setCats] = useState<Category[]>([])
   const [both, setBoth] = useState<Expense[]>([]) // this month and the one before, for the comparison
   const [people, setPeople] = useState<Member[]>([])
@@ -58,14 +61,27 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
   const startThis = monthStart(viewed), endThis = nextMonthStart(viewed)
   const thisMonth = both.filter(x => x.spent_on >= startThis && x.spent_on < endThis)
   const lastMonth = both.filter(x => x.spent_on < startThis)
-  const mine = categoryExpenses(thisMonth, categoryId)
+  const everyday = categoryExpenses(thisMonth, categoryId)
+  // the subcategory chips: this category's active ones, and any (archived too) that has spending this month
+  const chips = subs.filter(x => x.category_id === categoryId && (!x.archived || everyday.some(e => e.subcategory_id === x.id)))
+    .map(x => ({ id: x.id, name: x.archived ? `${x.name} (archived)` : x.name, budget: x.archived ? 0 : x.budget_cents, cents: sumCents(everyday.filter(e => e.subcategory_id === x.id)) }))
+    .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))
+  const noneCents = sumCents(everyday.filter(e => !e.subcategory_id))
+  const hasChips = chips.length > 0
+  const selValid = sel === 'none' || chips.some(c => c.id === sel) ? sel : '' // a subcategory that is gone, or from the address of another category, means all
+  const inSel = <T extends { subcategory_id?: string | null }>(xs: T[]) => (selValid === '' ? xs : selValid === 'none' ? xs.filter(x => !x.subcategory_id) : xs.filter(x => x.subcategory_id === selValid))
+  const selChip = chips.find(c => c.id === selValid)
+  const mine = inSel(everyday)
   const total = sumCents(mine)
   const monthTotal = sumCents(thisMonth.filter(x => !isSeparateBill(x)))
-  const before = sumCents(categoryExpenses(lastMonth, categoryId))
-  const yearlyBills = sumCents(separateBillsIn(thisMonth, categoryId))
+  const before = sumCents(inSel(categoryExpenses(lastMonth, categoryId)))
+  const yearlyBills = sumCents(inSel(separateBillsIn(thisMonth, categoryId)))
+  const budget = selValid === '' ? cat.budget_cents : selChip?.budget ?? 0 // a subcategory has its own budget; "No subcategory" has none
+  const groups = hasChips && selValid === '' ? { of: (x: Expense) => x.subcategory_id ?? '', label: (k: string) => (k ? chips.find(c => c.id === k)?.name ?? 'Subcategory' : 'No subcategory'), order: [...chips.map(c => c.id), ''] } : undefined
   const nameOf = (id: string) => people.find(p => p.user_id === id)?.display_name ?? '?'
   const canEdit = (x: Expense) => isParent || x.member_id === member?.user_id
-  const go = (delta: number) => setParams({ category: categoryId, month: shiftMonth(key, delta) }, { replace: true })
+  const go = (delta: number) => setParams({ category: categoryId, month: shiftMonth(key, delta), ...(sel ? { sub: sel } : {}) }, { replace: true })
+  const pick = (v: string) => setParams({ category: categoryId, month: key, ...(v ? { sub: v } : {}) }, { replace: true })
   const isCurrent = monthOffset(key) === 0
   const diff = total - before
 
@@ -79,13 +95,13 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
       </div>
 
       <section className="card">
-        <h2>{cat.emoji} {cat.name}{cat.archived ? ' (archived)' : ''}</h2>
+        <h2>{cat.emoji} {cat.name}{cat.archived ? ' (archived)' : ''}{selValid && <span className="muted" style={{ fontWeight: 400 }}> › {selValid === 'none' ? 'No subcategory' : selChip?.name}</span>}</h2>
         <div className="big">{euro(total)}</div>
         <p className="muted small">
           {mine.length} {mine.length === 1 ? 'expense' : 'expenses'}
           {monthTotal > 0 && total > 0 ? ` · ${Math.round((total / monthTotal) * 100)}% of ${isParent ? "the family's" : 'your'} spending this month` : ''}
         </p>
-        {isParent && cat.budget_cents > 0 && <Bar spent={total} budget={cat.budget_cents} label={`of ${euro(cat.budget_cents)} budget`} />}
+        {isParent && budget > 0 && <Bar spent={total} budget={budget} label={`of ${euro(budget)} ${selValid ? 'subcategory budget' : 'budget'}`} />}
         <p className="muted small">
           {before > 0
             ? `Last month: ${euro(before)} (${diff === 0 ? 'the same' : diff > 0 ? `${euro(diff)} more` : `${euro(-diff)} less`})`
@@ -94,7 +110,18 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
         {yearlyBills > 0 && <p className="muted small">Not counted: {euro(yearlyBills)} of yearly bills and annual fees in this category. Bills are on the Plan page; annual fees are in the list below.</p>}
       </section>
 
-      <ExpenseList expenses={thisMonth.filter(x => x.category_id === categoryId)} cats={cats} title="Expenses" nameOf={nameOf} canEdit={canEdit}
+      {hasChips && (
+        <div className="subfilter">
+          <div className="muted small" id="subfilter-label">Subcategory</div>
+          <div className="chips" role="radiogroup" aria-labelledby="subfilter-label">
+            <button type="button" role="radio" aria-checked={selValid === ''} className={`chip ${selValid === '' ? 'on' : ''}`} onClick={() => pick('')}>All <span className="small">{euro(sumCents(everyday))}</span></button>
+            {chips.map(c => <button type="button" role="radio" aria-checked={selValid === c.id} key={c.id} className={`chip ${selValid === c.id ? 'on' : ''}`} onClick={() => pick(c.id)}>{c.name} <span className="small">{euro(c.cents)}</span></button>)}
+            {(noneCents > 0 || selValid === 'none') && <button type="button" role="radio" aria-checked={selValid === 'none'} className={`chip ${selValid === 'none' ? 'on' : ''}`} onClick={() => pick('none')}>No subcategory <span className="small">{euro(noneCents)}</span></button>}
+          </div>
+        </div>
+      )}
+
+      <ExpenseList expenses={inSel(thisMonth.filter(x => x.category_id === categoryId))} groups={groups} cats={cats} title="Expenses" nameOf={nameOf} canEdit={canEdit}
         onEdit={setEditing} onChanged={() => void load()} />
 
       <button className="fab" aria-label={`Add expense to ${cat.name}`} onClick={() => setAdding(true)}>+</button>
