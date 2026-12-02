@@ -169,7 +169,7 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
   const catOf = t => pg.locator(`.imp-row:has-text("${t}") select`).evaluate(e => e.options[e.selectedIndex].text)
   ok((await catOf('Sportclub')).includes('Fun') && (await pg.locator('.imp-row:has-text("Sportclub") .imp-why').innerText()).includes('Your rule') && await pg.locator('.imp-row:has-text("Sportclub") label.imp-annual input').isChecked(), 'a rule sorts a row, and sets its annual-fee box')
   ok(!(await pg.locator('.imp-row:has-text("Sportclub") .imp-why').innerText()).includes('looks like'), 'no "looks like an annual fee" hint on a row the rule already decided')
-  ok(await pg.locator('label:has-text("Remember the categories I choose here") input').isChecked(), 'remembering your choices is on by default')
+  ok(await pg.locator('label:has-text("Remember the categories and subcategories I choose here") input').isChecked(), 'remembering your choices is on by default')
   await pg.locator('.imp-row:has-text("PAYPAL") select').selectOption({ label: '🚌 Transport' })
   await pg.locator('.imp-row:has-text("Albert") select').selectOption({ label: '🍕 Eating out' })
   await pg.click('button.primary:has-text("Import 3")'); await pg.waitForTimeout(1200)
@@ -183,7 +183,7 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
 
   s = await load({ rules }); pg = s.page
   await pg.locator('.imp-row:has-text("PAYPAL") select').selectOption({ label: '🚌 Transport' })
-  await pg.locator('label:has-text("Remember the categories I choose here") input').uncheck()
+  await pg.locator('label:has-text("Remember the categories and subcategories I choose here") input').uncheck()
   await pg.click('button.primary:has-text("Import 3")'); await pg.waitForTimeout(1000)
   ok(reqs(s, 'POST').length === 0 && expPosts(s).length === 3, 'with remembering switched off, nothing is saved as a rule')
   await s.b.close()
