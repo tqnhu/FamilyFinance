@@ -65,9 +65,10 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 33 | Delete a bill (keeping its payments as annual fees or everyday spending, or deleting them too) | ✅ Done | Medium | S | none |
 | 34 | Year review: the Everyday and Yearly bills tiles choose what the charts count (either or both) | ✅ Done | Medium–high | S–M | none |
 | 35 | Apply a new rule to earlier expenses (review, tick, apply, undo) | ✅ Done | Medium | S–M | none |
-| 36 | Wide screens (900 px and up): Home as a top band (left to spend, this month against last, days left) over tiles and a side column; Plan with Budgets and Bills side by side under one summary, a Year tab (twelve months of budgets and bills) and the import as a table. Phones unchanged | ✅ Done | Medium | M | none |
+| 36 | Wide screens (900 px and up): Home as a top band (left to spend, this month against last, a pie of where the month went) over tiles and a side column; Plan with Budgets and Bills side by side under one summary, a Year tab (twelve months of budgets and bills) and the import as a table. Phones unchanged | ✅ Done | Medium | M | none |
 | 37 | Category page on wide screens: summary beside a day-by-day chart (tap a day to list only that day), the list beside the subcategories with their budget bars. Phones unchanged | ✅ Done | Medium | M | none |
 | 38 | Review: Month Bars view with a bar per category (budget tick) beside the list, a Spending by day chart (tap a day to list it), and every chart (pie, bars, flow; Month and Year) clickable: a click opens that category's details, lights it up and dims the rest | ✅ Done | Medium | M | none |
+| 39 | Home: the month name is a picker (grid of months with totals, like Review's without the whole year); the wide band swaps Days left / About a day for a pie of the month's split | ✅ Done | Medium | S | none |
 
 ## 2. Done in the latest release
 
@@ -238,7 +239,7 @@ Shows where the money went and what share that is.
 * **Working with the data.** Edit and delete expenses, browse older months, receipt photos, CSV bank import with undo, tags with month, year and all-time totals, a Home tag filter and bulk tagging, category previews and detail pages, and where the money goes with shares as a pie, bars or a flow diagram.
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 394 database checks, 256 unit tests and about 630 browser checks, plus architecture and user-journey documents.
+* **Quality.** 513 database checks, 296 unit tests and about 870 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

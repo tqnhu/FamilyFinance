@@ -250,7 +250,7 @@ const heads = pg => pg.locator('main h2').allInnerTexts()
   await s.b.close()
 
   s = await open('/review', { expenses: data(), asKid: true }); pg = s.page
-  ok(new URL(pg.url()).pathname === '/' && await pg.locator('.periodbtn').count() === 0, 'children do not get the Review period picker (they are sent Home)')
+  ok(new URL(pg.url()).pathname === '/' && await pg.locator('.review-wide').count() === 0, 'children do not get the Review page (they are sent Home)')
   await s.b.close()
 
   s = await open('/review', { expenses: data() }); pg = s.page

@@ -14,6 +14,9 @@ import Bar from '../components/Bar'
 import GettingStarted from '../components/GettingStarted'
 import { categoryExpenses, latest, monthKey, monthOffset } from '../lib/category'
 import { compareMonths } from '../lib/compare'
+import { breakdown } from '../lib/breakdown'
+import PieChart from '../components/PieChart'
+import PeriodPicker from '../components/PeriodPicker'
 
 export default function Dashboard() {
   const { member } = useAuth()
@@ -75,15 +78,13 @@ export default function Dashboard() {
   const cmp = compareMonths(expenses, lastMonth, viewed, now)
   const cmpMax = Math.max(cmp.thisCents, cmp.lastCents, 1)
   const diff = cmp.thisCents - cmp.lastCents
+  const split = breakdown(expenses as unknown as Parameters<typeof breakdown>[0], null, cats, []) // this month's everyday spending by category, for the pie in the wide top band
 
   return (
     <>
       <div className="home-wide">
-      <div className="stepper">
-        <button aria-label="Previous month" onClick={() => setOffset(offset - 1)} disabled={offset <= -24}>‹</button>
-        <strong>{isCurrent ? 'This month' : monthLabel}</strong>
-        <button aria-label="Next month" onClick={() => setOffset(offset + 1)} disabled={isCurrent}>›</button>
-      </div>
+      <PeriodPicker monthsOnly period={{ kind: 'month', key: monthKey(viewed) }}
+        onChange={p => { if (p.kind === 'month') { const o = monthOffset(p.key); if (o !== null) setOffset(o) } }} />
 
       <div className="home-getting">{isCurrent && <GettingStarted onAddExpense={() => setAdding(true)} version={version} />}</div>
 
@@ -104,12 +105,12 @@ export default function Dashboard() {
             </div>
             <p className="muted small">{cmp.lastCents === 0 ? 'Nothing to compare with yet.' : diff === 0 ? 'The same as the month before.' : `${euroTidy(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the month before.`}</p>
           </div>
-          {isCurrent && (
-            <div className="band-extra band-days">
-              <div><span className="muted">Days left</span><strong>{daysLeft}</strong></div>
-              <div><span className="muted">About a day</span><strong>{left > 0 ? euroTidy(Math.floor(left / daysLeft)) : '–'}</strong></div>
-            </div>
-          )}
+          <div className="band-extra band-pie">
+            <p className="muted">{isCurrent ? 'Where this month went' : `Where ${monthLabel} went`}</p>
+            {split.total > 0
+              ? <PieChart slices={split.slices} label={`Pie chart of everyday spending ${isCurrent ? 'this month' : `in ${monthLabel}`}: ${split.slices.map(x => `${x.name} ${x.pct.toFixed(1)}%`).join(', ')}`} />
+              : <p className="muted small">Nothing spent yet.</p>}
+          </div>
         </section>
       ) : (
         <section className="card home-band">

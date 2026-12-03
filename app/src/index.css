@@ -319,7 +319,7 @@ button.tile.pick[aria-pressed=true] { border:2px solid var(--brand); background:
 .applylist { max-height:38vh; overflow:auto; margin:6px 0 10px }
 
 /* ---- Wide screens (900 px and up): Home and Plan use the width; below it nothing changes ---- */
-.home-wide, .home-wide > div:not(.stepper) { display:contents } /* a phone sees no wrappers at all */
+.home-wide, .home-wide > div:not(.stepper):not(.modal) { display:contents } /* a phone sees no wrappers at all */
 .band-extra { display:none }
 .cmp-bars { display:flex; gap:12px; align-items:flex-end; margin:6px 0 }
 .cmp-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center }
@@ -332,7 +332,7 @@ button.tile.pick[aria-pressed=true] { border:2px solid var(--brand); background:
   body:has(.home-wide, .plan-wide, .review-wide) .fab { right:max(24px, calc(50% - 560px + 24px)) }
 
   .home-wide { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:12px 24px; align-items:start }
-  .home-wide > div:not(.stepper):not(:empty) { display:block } .home-wide > div:empty { display:none }
+  .home-wide > div:not(.stepper):not(.modal):not(:empty) { display:block } .home-wide > div:empty { display:none }
   .home-wide .card { margin:0 } .home-wide section > h2 { margin-top:4px }
   .home-wide > .stepper { grid-column:1 / -1; grid-row:1; width:100%; max-width:420px; justify-self:center }
   .home-wide > .home-band { grid-column:1 / -1; grid-row:2 }
@@ -342,8 +342,8 @@ button.tile.pick[aria-pressed=true] { border:2px solid var(--brand); background:
   .leftcard { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:4px 32px; align-items:center }
   .leftcard > :not(.band-extra) { grid-column:1 }
   .leftcard > .band-compare { display:block; grid-column:2; grid-row:1 / span 5 }
-  .leftcard > .band-days { display:flex; flex-direction:column; gap:12px; grid-column:3; grid-row:1 / span 5 }
-  .band-days > div { display:flex; flex-direction:column } .band-days strong { font-size:1.4rem }
+  .leftcard > .band-extra { align-self:start }
+  .leftcard > .band-pie { display:block; grid-column:3; grid-row:1 / span 5 } .band-pie svg.pie { margin:0 auto }
   .home-wide .leftcard .big { font-size:3.25rem }
 }
 

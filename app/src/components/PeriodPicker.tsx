@@ -11,8 +11,8 @@ const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'O
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 export const periodLabel = (p: Period) => p.kind === 'year' ? `Whole year ${p.year}` : (() => { const d = parseMonthKey(p.key)!; return `${LONG[d.getMonth()]} ${d.getFullYear()}` })()
 
-/** Review's period: arrows to step, and one button that opens a grid of months (or the whole year) with what was spent in each. */
-export default function PeriodPicker({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
+/** The period button: arrows to step, and one button that opens a grid of months (or the whole year, unless `monthsOnly`) with what was spent in each. Review uses it with the year, Home without. */
+export default function PeriodPicker({ period, onChange, monthsOnly = false }: { period: Period; onChange: (p: Period) => void; monthsOnly?: boolean }) {
   const thisYear = new Date().getFullYear()
   const [open, setOpen] = useState(false)
   const initial = period.kind === 'year' ? period.year : parseMonthKey(period.key)!.getFullYear()
@@ -45,10 +45,10 @@ export default function PeriodPicker({ period, onChange }: { period: Period; onC
         <button aria-label={`Next ${noun}`} onClick={() => step(1)} disabled={!nextOk}>›</button>
       </div>
       {open && (
-        <Sheet title="Choose the period" onClose={() => setOpen(false)}>
-          <button type="button" className="periodyear" aria-pressed={period.kind === 'year' && period.year === year} onClick={() => { onChange({ kind: 'year', year }); setOpen(false) }}>
+        <Sheet title={monthsOnly ? 'Choose the month' : 'Choose the period'} onClose={() => setOpen(false)}>
+          {!monthsOnly && <button type="button" className="periodyear" aria-pressed={period.kind === 'year' && period.year === year} onClick={() => { onChange({ kind: 'year', year }); setOpen(false) }}>
             <span>Whole year {year}</span><span>{rows ? euroWhole(yearTotal) : ''}</span>
-          </button>
+          </button>}
           <div className="stepper">
             <button aria-label="Previous year in the picker" onClick={() => setYear(year - 1)} disabled={year <= thisYear - 10}>‹</button>
             <strong>{year}</strong>
