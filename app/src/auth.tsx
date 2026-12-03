@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import type { Member } from './lib/types'
 
-export type Family = { id: string; name: string }
+export type Family = { id: string; name: string; ai_help?: boolean }
 type Ctx = {
   session: Session | null; member: Member | null; family: Family | null; loading: boolean; refresh: () => Promise<void>
   /** True while someone who followed a reset-password email must choose a new password. */
@@ -24,7 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await supabase.from('members').select('*').eq('user_id', s.user.id).maybeSingle()
     setMember(data)
     if (!data) return setFamily(null)
-    const { data: fam } = await supabase.from('families').select('id, name').maybeSingle() // row-level security returns only your own family
+    const { data: fam } = await supabase.from('families').select('id, name, ai_help').maybeSingle() // row-level security returns only your own family
     setFamily(fam)
   }
 

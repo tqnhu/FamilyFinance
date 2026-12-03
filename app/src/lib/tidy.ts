@@ -8,7 +8,7 @@ type Source = Pick<Expense, 'id' | 'note' | 'amount_cents' | 'spent_on' | 'categ
 
 export type Candidate = {
   id: string; note: string; amount_cents: number; spent_on: string
-  categoryId: string; confidence: 'high' | 'medium'; source: 'rule' | 'history' | 'keyword'; why: string
+  categoryId: string; confidence: 'high' | 'medium'; source: 'rule' | 'history' | 'keyword' | 'ai'; why: string
   tagId: string | null        // set only when a rule names a tag the expense does not have yet (and it has room for one)
   annualFee: boolean          // set only when a rule says annual fee and the expense is not one yet
   prev: { category_id: string | null; annual_fee: boolean }
@@ -18,15 +18,16 @@ export type Candidate = {
  * `other` is the Other category: it is never suggested, and what the family filed there teaches nothing.
  * Returns the expenses that have a suggestion, newest first, and how many have none.
  */
-export function tidyCandidates(expenses: Source[], cats: Category[], other: string, history: History, rules: Rule[]): { rows: Candidate[]; none: number } {
+export function tidyCandidates(expenses: Source[], cats: Category[], other: string, history: History, rules: Rule[]): { rows: Candidate[]; none: number; left: Source[] } {
   const usable = cats.filter(c => c.id !== other)
   const usableRules = rules.filter(r => r.category_id !== other)
   const rows: Candidate[] = []
   let none = 0
+  const left: Source[] = [] // the ones nothing could place: what AI help can be asked about
   for (const e of expenses) {
     if (e.category_id !== other) continue
     const s = e.note ? classify(e.note, history, usable, { rules: usableRules, cents: e.amount_cents }) : null
-    if (!s) { none++; continue }
+    if (!s) { none++; left.push(e); continue }
     rows.push({
       id: e.id, note: e.note, amount_cents: e.amount_cents, spent_on: e.spent_on,
       categoryId: s.categoryId, confidence: s.confidence, source: s.source, why: s.why,
@@ -36,8 +37,14 @@ export function tidyCandidates(expenses: Source[], cats: Category[], other: stri
     })
   }
   rows.sort((a, b) => b.spent_on.localeCompare(a.spent_on))
-  return { rows, none }
+  return { rows, none, left }
 }
+
+/** A suggestion from AI help as a row to tick (only "high" starts ticked, the isOn rule on the screen). */
+export const aiCandidate = (e: Source, categoryId: string, confidence: 'high' | 'medium', why: string): Candidate => ({
+  id: e.id, note: e.note, amount_cents: e.amount_cents, spent_on: e.spent_on, categoryId, confidence, source: 'ai', why: why || 'Suggested by AI help.',
+  tagId: null, annualFee: false, prev: { category_id: e.category_id, annual_fee: Boolean(e.annual_fee) },
+})
 
 /** `addTag` / `removeTag` change the tags of the same expenses (a tag the rule added is taken off again on undo). */
 export type Batch = { patch: { category_id: string | null; annual_fee?: boolean }; ids: string[]; addTag?: string; removeTag?: string }

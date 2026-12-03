@@ -1,6 +1,6 @@
 # Database tests
 
-`jars.sql` (Phase 2), `goals.sql` (Phase 3) and `bills.sql` (Phase 4) and `edit_expenses.sql` (expense editing) and `receipts.sql` (receipt photos, import batches) `monthly_fees.sql`, `tags.sql`, `annual_fee.sql`, `classification_rules.sql` and `tag_filter.sql`, run in that order, then `join_family.sql` (joining a family) `profile.sql` (profile and family settings) and `privileges.sql` (who may call which function), the last two self-contained, check the money rules (who can do what, balances never go negative,
+`jars.sql` (Phase 2), `goals.sql` (Phase 3) and `bills.sql` (Phase 4) and `edit_expenses.sql` (expense editing) and `receipts.sql` (receipt photos, import batches) `monthly_fees.sql`, `tags.sql`, `annual_fee.sql`, `classification_rules.sql` and `tag_filter.sql`, run in that order, then `ai_help.sql` (the AI switch and daily limits), `join_family.sql` (joining a family) `profile.sql` (profile and family settings) and `privileges.sql` (who may call which function), the last two self-contained, check the money rules (who can do what, balances never go negative,
 allowance catch-up, family isolation) against a scratch Postgres database. It prints `PASS`/`FAIL` lines
 and stops at the first failure.
 

@@ -16,13 +16,14 @@ import { classify, patternFromNote } from '../lib/classify'
 import { useRules, useRuleActions } from '../lib/rules'
 import { activeSubs, useSubcategories } from '../lib/subcategories'
 import { useWide } from '../lib/media'
+import { askAi, AI_MAX_ROWS, type AiSuggestion } from '../lib/aiSuggest'
 
-type Edit = { selected?: boolean; cat?: string | null; annual?: boolean; sub?: string }
+type Edit = { selected?: boolean; cat?: string | null; annual?: boolean; sub?: string; ai?: boolean }
 type Past = { batch: string; count: number; total: number; first: string; last: string; created: string }
 const CHUNK = 200
 
 export default function ImportTab() {
-  const { member } = useAuth()
+  const { member, family } = useAuth()
   const wide = useWide()
   const [cats, setCats] = useState<Category[]>([])
   const [fileName, setFileName] = useState('')
@@ -40,6 +41,8 @@ export default function ImportTab() {
   const [tagIds, setTagIds] = useState<string[]>([])
   const [onlyUnsure, setOnlyUnsure] = useState(false)
   const [monthKey, setMonthKey] = useState('') // '' = each row keeps the date in the file; otherwise every row moves into this month
+  const [aiSug, setAiSug] = useState<Map<number, AiSuggestion>>(new Map()) // by row line: what the AI proposed (nothing is applied until accepted, except the sure ones, which start accepted)
+  const [ai, setAi] = useState<{ state: 'idle' | 'working' | 'done' | 'error'; message?: string; left?: number }>({ state: 'idle' })
   const [remember, setRemember] = useState(true) // turn the categories the person changes into rules
   const { rules, reload: reloadRules } = useRules()
   const { subs } = useSubcategories()
@@ -74,7 +77,7 @@ export default function ImportTab() {
 
   async function chooseFile(file: File | undefined) {
     if (!file) return
-    setMsg(''); setDone(null); setEdits({}); setMonthKey('')
+    setMsg(''); setDone(null); setEdits({}); setMonthKey(''); setAiSug(new Map()); setAi({ state: 'idle' })
     if (file.size > 5 * 1024 * 1024) return setMsg('That file is over 5 MB. Export a shorter period from your bank.')
     const t = parseCsv(decodeCsv(await file.arrayBuffer()))
     if (!t.headers.length || !t.rows.length) { setTable(null); return setMsg('No rows were found in that file. Is it a CSV export from your bank?') }
@@ -104,13 +107,16 @@ export default function ImportTab() {
       const e = edits[r.line] ?? {}
       const hint = looksAnnual(r.note) // the description says "annual", "yearly" and so on: ticked to start with, the person decides
       const chosen = e.cat !== undefined // the person has picked a category themselves
-      const cat = chosen ? e.cat : (sug?.categoryId ?? otherCat)
+      const baseNeeds = !chosen && (!sug || sug.confidence !== 'high')
+      const a = baseNeeds ? aiSug.get(r.line) : undefined // the AI only helps rows nothing else could place
+      const aiOn = Boolean(a) && (e.ai ?? a!.confidence === 'high') // sure ones start accepted; the others wait for a click
+      const cat = chosen ? e.cat : aiOn ? a!.categoryId : (sug?.categoryId ?? otherCat)
       // the subcategory: the person's pick, else the rule's (only while the category is the rule's). A pick that does not belong to the category is dropped.
-      const wanted = e.sub !== undefined ? e.sub : (!chosen && sug?.source === 'rule' ? sug.subcategoryId ?? '' : '')
+      const wanted = e.sub !== undefined ? e.sub : aiOn ? a!.subcategoryId ?? '' : (!chosen && sug?.source === 'rule' ? sug.subcategoryId ?? '' : '')
       const subId = wanted && subOk.get(wanted) === cat ? wanted : null
-      return { ...r, dup: dups[i], suggested: sug, cat, selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, subId, subPicked: e.sub !== undefined, chosen, needsYou: !chosen && (!sug || sug.confidence !== 'high') }
+      return { ...r, dup: dups[i], suggested: sug, cat, selected: e.selected ?? !dups[i], annual: e.annual ?? (sug?.annualFee ?? hint), hint: hint && !sug?.annualFee, tagId: sug?.tagId ?? null, subId, subPicked: e.sub !== undefined, chosen, ai: a ?? null, aiOn, aiTaken: e.ai === true, needsYou: baseNeeds && !aiOn }
     })
-  }, [moved, existing, history, cats, edits, otherCat, rules, subOk])
+  }, [moved, existing, history, cats, edits, otherCat, rules, subOk, aiSug])
 
   const chosen = rows.filter(r => r.selected)
   const sorted = rows.filter(r => !r.needsYou).length
@@ -120,6 +126,18 @@ export default function ImportTab() {
   const annualChosen = chosen.filter(r => r.annual)
   const annualTotal = annualChosen.reduce((s, r) => s + r.cents, 0)
   const setEdit = (line: number, e: Edit) => setEdits(prev => ({ ...prev, [line]: { ...prev[line], ...e } }))
+
+  const needHelp = rows.filter(r => r.needsYou && !r.chosen && r.note.trim())
+  const aiAvailable = Boolean(family?.ai_help) && member?.role === 'parent'
+  async function suggest() {
+    setAi({ state: 'working' })
+    const res = await askAi(needHelp.slice(0, AI_MAX_ROWS).map(r => ({ key: r.line, note: r.note, cents: r.cents, date: r.date })), cats, subs)
+    if (!res.ok) return setAi({ state: 'error', message: res.message })
+    setAiSug(res.found); setAi({ state: 'done', left: res.left })
+  }
+  const aiRows = rows.filter(r => r.ai)
+  const aiWaiting = aiRows.filter(r => !r.aiOn)
+  const acceptAll = () => setEdits(prev => { const n = { ...prev }; for (const r of aiRows) n[r.line] = { ...n[r.line], ai: true }; return n })
 
   async function doImport() {
     if (!member || !chosen.length || missing) return
@@ -155,7 +173,7 @@ export default function ImportTab() {
       for (const r of chosen) {
         const catPicked = r.chosen && r.cat && r.suggested?.categoryId !== r.cat
         const subPicked = r.subPicked && r.subId && r.subId !== (r.suggested?.subcategoryId ?? null)
-        if (!r.cat || !(catPicked || subPicked)) continue
+        if (!r.cat || !(catPicked || subPicked || r.aiTaken)) continue
         const p = r.suggested?.source === 'keyword' && r.suggested.matched ? r.suggested.matched : patternFromNote(r.note); if (!p || rules.some(x => x.pattern === p && x.min_cents === null && x.max_cents === null)) continue
         const now = { cat: r.cat, sub: r.subId }
         const before = seen.get(p)
@@ -177,6 +195,19 @@ export default function ImportTab() {
     void loadPast()
   }
 
+  const chipOf = (r: (typeof rows)[number]) => {
+    const [cls, label] = r.chosen ? ['mine', 'Your choice'] : r.aiOn ? ['ai', 'AI'] : r.suggested ? (r.suggested.source === 'history' ? ['learned', 'Learned'] : ['rule', 'Rule']) : ['unsure', 'Unsure']
+    return <span className={`chip-label ${cls}`}>{label}</span>
+  }
+  const nameOfCat = (id: string) => { const c = cats.find(x => x.id === id); return c ? `${c.emoji} ${c.name}` : '?' }
+  /** Under a row: why the AI chose it, and for a suggestion that is not accepted yet, what it proposed and a button. */
+  const aiLine = (r: (typeof rows)[number]) => r.ai && !r.chosen && (
+    <span className="ai-line">
+      <span className="muted small">{r.aiOn ? '' : `AI suggests ${nameOfCat(r.ai.categoryId)}${r.ai.subcategoryId ? ` › ${subs.find(x => x.id === r.ai!.subcategoryId)?.name ?? ''}` : ''} (${r.ai.confidence}). `}{r.ai.reason}</span>
+      {!r.aiOn && <button className="link small" onClick={() => setEdit(r.line, { ai: true })}>Accept</button>}
+      {r.aiOn && r.ai.confidence === 'high' && <button className="link small" onClick={() => setEdit(r.line, { ai: false })}>Not this</button>}
+    </span>
+  )
   const colName = (i: number) => (table?.headers[i] || `Column ${i + 1}`)
   const select = (label: string, value: number | null, set: (v: number | null) => void, optional = false) => (
     <label>{label}
@@ -248,6 +279,20 @@ export default function ImportTab() {
         const head = (
           <>
             <p className="sorted" role="status"><strong>{sorted} of {rows.length}</strong> sorted automatically{rows.length - sorted > 0 ? <>, <b>{rows.length - sorted} need you</b></> : ''}.</p>
+          {aiAvailable && needHelp.length > 0 && ai.state !== 'done' && (
+            <div className="ai-bar" role="group" aria-label="AI help">
+              <span><strong>✦ AI help</strong><span className="muted small"> {needHelp.length} {needHelp.length === 1 ? 'row needs' : 'rows need'} you. Only their description, amount and date are sent. Nothing is changed until you accept.</span></span>
+              <button className="ai-btn" disabled={ai.state === 'working'} onClick={() => void suggest()}>{ai.state === 'working' ? `Reading ${Math.min(needHelp.length, AI_MAX_ROWS)} rows…` : '✦ Suggest with AI'}</button>
+              {ai.state === 'error' && <span className="error small" role="alert">{ai.message}</span>}
+            </div>
+          )}
+          {aiAvailable && ai.state === 'done' && (
+            <div className="ai-bar" role="status">
+              <span><strong>✦ {aiRows.length} {aiRows.length === 1 ? 'suggestion' : 'suggestions'}</strong><span className="muted small"> {aiRows.length - aiWaiting.length} sure {aiRows.length - aiWaiting.length === 1 ? 'one is' : 'ones are'} already accepted, {aiWaiting.length} wait for you.{ai.left ? ` ${ai.left} left for you to choose.` : ''}</span></span>
+              {aiWaiting.length > 0 && <button className="ai-btn" onClick={acceptAll}>Accept all {aiRows.length}</button>}
+            </div>
+          )}
+          {family?.ai_help === false && member?.role === 'parent' && rows.length - sorted > 0 && <p className="muted small">AI help can suggest categories for the rows that need you. Parents can turn it on in Settings, Family.</p>}
           {rows.length - sorted > 0 && (
             <div className="seg small-seg" role="group" aria-label="Which rows to show">
               <button aria-pressed={!onlyUnsure} className={!onlyUnsure ? 'on' : ''} onClick={() => setOnlyUnsure(false)}>All {rows.length}</button>
@@ -288,7 +333,7 @@ export default function ImportTab() {
                 <div key={r.line} className={`imp-trow ${r.selected ? '' : 'off'}`}>
                   <input type="checkbox" checked={r.selected} aria-label={`Import ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { selected: e.target.checked })} />
                   <span className="imp-date">{r.date}{r.original !== r.date && <small className="muted"> was {r.original}</small>}</span>
-                  <span className="imp-note" title={r.note}>{r.note || '(no description)'}</span>
+                  <span className="imp-note" title={r.note}>{r.note || '(no description)'}{aiLine(r)}</span>
                   <strong className="num">{euro(r.cents)}</strong>
                   <select aria-label={`Category for ${r.note || 'row'}`} value={r.cat ?? ''} onChange={e => setEdit(r.line, { cat: e.target.value || null, sub: undefined })}>
                     <option value="">Choose…</option>
@@ -304,8 +349,8 @@ export default function ImportTab() {
                     <input type="checkbox" checked={r.annual} aria-label={`Annual fee: ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { annual: e.target.checked })} />
                     {r.hint && edits[r.line]?.annual === undefined && <span title="The description looks like a yearly fee">✨</span>}
                   </label>
-                  <span className="imp-status" title={r.chosen ? '' : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}>
-                    <span className={`chip-label ${r.chosen ? 'mine' : r.suggested ? (r.suggested.source === 'history' ? 'learned' : 'rule') : 'unsure'}`}>{r.chosen ? 'Your choice' : r.suggested ? (r.suggested.source === 'history' ? 'Learned' : 'Rule') : 'Unsure'}</span>
+                  <span className="imp-status" title={r.chosen ? '' : r.aiOn ? r.ai!.reason : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}>
+                    {chipOf(r)}
                     {r.dup && <span className="tag warn">duplicate</span>}
                   </span>
                 </div>
@@ -336,8 +381,9 @@ export default function ImportTab() {
                   <div className="imp-note">{r.note || '(no description)'}</div>
                   <div className="muted small">{r.original !== r.date ? describeShift(r.original, r.date) : r.date}{r.dup && <span className="tag warn">possible duplicate</span>}</div>
                   <span className="imp-why">
-                    <span className={`chip-label ${r.chosen ? 'mine' : r.suggested ? (r.suggested.source === 'history' ? 'learned' : 'rule') : 'unsure'}`}>{r.chosen ? 'Your choice' : r.suggested ? (r.suggested.source === 'history' ? 'Learned' : 'Rule') : 'Unsure'}</span>
-                    <span className="muted small">{r.chosen ? '' : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}</span>
+                    {chipOf(r)}
+                    <span className="muted small">{r.chosen || r.ai ? '' : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}</span>
+                    {aiLine(r)}
                   </span>
                   <label className="imp-annual">
                     <input type="checkbox" checked={r.annual} aria-label={`Annual fee: ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { annual: e.target.checked })} />

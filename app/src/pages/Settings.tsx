@@ -159,6 +159,8 @@ function FamilyTab() {
   const [codes, setCodes] = useState<{ parent_code: string; kid_code: string } | null>(null)
   const [copied, setCopied] = useState('')
   const [note, setNote] = useState('')
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiNote, setAiNote] = useState('')
   const isParent = member?.role === 'parent'
 
   useEffect(() => {
@@ -174,6 +176,12 @@ function FamilyTab() {
     if (error) return error.message
     const msg = saveNameMessage(data, 'family name'); if (msg) return msg
     await refresh(); return null
+  }
+  async function saveAiHelp(on: boolean) {
+    setAiBusy(true); setAiNote('')
+    const { error } = await supabase.rpc('set_ai_help', { enabled: on })
+    if (error) setAiNote(error.message); else await refresh()
+    setAiBusy(false)
   }
   async function copy(text: string, what: string) {
     try { await navigator.clipboard.writeText(text) }
@@ -213,6 +221,14 @@ function FamilyTab() {
           <div><dt>Currency</dt><dd>Euro (€)</dd></div>
           <div><dt>Language</dt><dd>English</dd></div>
         </dl>
+        {isParent && (
+          <label className="ai-switch">
+            <input type="checkbox" role="switch" checked={Boolean(family.ai_help)} disabled={aiBusy} onChange={e => void saveAiHelp(e.target.checked)} />
+            <span><strong>AI help for categories</strong>
+              <span className="muted small"> Adds a “Suggest with AI” button to a bank import and to Tidy up Other. Only the description, amount and date of rows nothing else could place are sent, never names, account numbers or photos. It only suggests: you accept. Off unless you turn it on.</span>
+              {aiNote && <span className="error small" role="alert"> {aiNote}</span>}</span>
+          </label>
+        )}
         {!isParent && <p className="muted small">Only parents can change the family's settings.</p>}
       </section>
 

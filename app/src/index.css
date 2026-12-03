@@ -437,3 +437,15 @@ button.sbar-row:hover { background:var(--bg) } button.sbar-row.on { background:v
 .searchgroup { display:flex; justify-content:space-between; align-items:baseline; width:100%; background:none; border:0; padding:6px 0; margin:0; text-align:left; font:inherit; color:inherit }
 .searchsum { background:color-mix(in srgb, var(--brand) 10%, var(--card)); border-color:var(--brand) }
 .header-search { margin-left:auto; text-decoration:none; font-size:1.2rem; padding:6px 10px }
+
+/* AI help */
+.chip-label.ai { background:#efeafb; color:#4b2fa0 }
+@media (prefers-color-scheme: dark) { .chip-label.ai { background:#2a2150; color:#c9b9f5 } }
+.ai-bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; justify-content:space-between; margin:8px 0; padding:10px 12px; border:1px solid #6d4fc2; border-radius:12px; background:color-mix(in srgb, #6d4fc2 9%, var(--card)) }
+.ai-bar > span:first-child { flex:1 1 220px }
+.ai-btn { width:auto; margin:0; background:#6d4fc2; border-color:#6d4fc2; color:#fff; padding:10px 16px }
+.ai-btn:disabled { opacity:.6 }
+.ai-line { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; margin-top:2px; color:#4b2fa0 } .ai-line .muted { color:inherit; opacity:.85 }
+@media (prefers-color-scheme: dark) { .ai-line { color:#c9b9f5 } }
+.ai-switch { display:flex; gap:10px; align-items:flex-start; margin-top:12px; padding-top:12px; border-top:1px solid var(--line) } .ai-switch input { width:auto; margin-top:4px }
+.ai-switch > span > span { display:block }
