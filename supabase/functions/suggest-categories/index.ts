@@ -42,11 +42,15 @@ Deno.serve(async req => {
       }),
       signal: AbortSignal.timeout(45000),
     })
-    if (!r.ok) return reply(502, { error: 'ai_failed', message: 'The AI service did not answer. Try again in a moment.' })
+    if (!r.ok) {
+      console.error('anthropic', r.status, (await r.text().catch(() => '')).slice(0, 400)) // visible in the function logs; never sent to the browser
+      return reply(502, { error: 'ai_failed', message: 'The AI service did not answer. Try again in a moment.' })
+    }
     const out = await r.json()
     const tool = (out.content ?? []).find((c: { type: string }) => c.type === 'tool_use')
     return reply(200, { suggestions: sanitize(tool?.input, input.rows, input.cats) })
-  } catch {
+  } catch (e) {
+    console.error('anthropic fetch failed', String(e))
     return reply(504, { error: 'ai_failed', message: 'The AI service took too long. Try again in a moment.' })
   }
 })
