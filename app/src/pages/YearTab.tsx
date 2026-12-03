@@ -126,6 +126,14 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
     const pcts = list.map(x => Math.round((x.cents / s.cents) * 1000) / 10)
     return { title: `What ${s.name} is made of`, details: list.map((x, i) => ({ name: x.name, kind: x.kind, cents: x.cents, pct: pcts[i], width: Math.round((x.cents / s.cents) * 100) })) }
   }
+  // a click on a chart opens the same details as a click on that category's row (when it has any), and brings the row into view on a phone
+  const pickCategory = (id: string) => {
+    const s = split.slices.find(x => x.id === id)
+    if (!s || !panelOf(s)) return
+    setOpenCat(openCat === id ? null : id)
+    if (!wide2) requestAnimationFrame(() => document.getElementById(`bd-${id}`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+  }
+  const chosenId = openCat ?? undefined
   const shares = split.slices.map(s => `${s.name} ${s.pct.toFixed(1)}%`).join(', ')
 
   return (
@@ -151,9 +159,9 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
             <ChartToggle value={shown} onChange={setChart} flow={wide} />
             <div className={`rv-where ${shown}`}>
             {shown === 'pie'
-              ? <PieChart slices={split.slices} label={`Pie chart of ${spendingWord} in ${year}: ${shares}`} />
-              : shown === 'flow' ? <FlowChart slices={split.slices} total={split.total} title={`${spendingWord} in ${year}`} />
-              : <div className="rv-bars"><ShareBar slices={split.slices} label={`Share of the year's spending: ${shares}`} /><CategoryBars categories={model.categories} /></div>}
+              ? <PieChart slices={split.slices} label={`Pie chart of ${spendingWord} in ${year}: ${shares}`} onPick={pickCategory} activeId={chosenId} />
+              : shown === 'flow' ? <FlowChart slices={split.slices} total={split.total} title={`${spendingWord} in ${year}`} onPick={pickCategory} activeId={chosenId} />
+              : <div className="rv-bars"><ShareBar slices={split.slices} label={`Share of the year's spending: ${shares}`} onPick={pickCategory} activeId={chosenId} /><CategoryBars categories={model.categories} /></div>}
             <div className="rv-list">
             {split.slices.map(s => {
               const panel = panelOf(s)
@@ -168,7 +176,7 @@ export default function YearTab({ year, tags, choice, setChoice }: { year: numbe
                 </>
               )
               return (
-                <div key={s.id} className="bd-item">
+                <div key={s.id} id={`bd-${s.id}`} className="bd-item">
                   {panel
                     ? <button className="bd-row" aria-expanded={isOpen} onClick={() => setOpenCat(isOpen ? null : s.id)}>{main}</button>
                     : <div className="bd-row static">{main}</div>}

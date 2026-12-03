@@ -3,7 +3,7 @@ import { euroTidy } from '../lib/money'
 import type { Slice } from '../lib/breakdown'
 
 /** All spending flowing into its categories. Heights are drawn to scale; the list below the chart has the same numbers. */
-export default function FlowChart({ slices, total, title, pickedId }: { slices: Slice[]; total: number; title: string; pickedId?: string }) {
+export default function FlowChart({ slices, total, title, pickedId, onPick, activeId }: { slices: Slice[]; total: number; title: string; pickedId?: string; onPick?: (id: string) => void; activeId?: string }) {
   // With a picked category the diagram has a third level (what that category is made of) and uses the width of a wide screen.
   const picked = pickedId ? slices.find(s => s.id === pickedId) : undefined
   const detail = picked && picked.details.some(d => d.cents > 0) ? { id: picked.id, items: picked.details.filter(d => d.cents > 0).map(d => ({ id: `${picked.id}/${d.name}`, name: d.name, color: picked.color, cents: d.cents, pct: d.pct })) } : undefined
@@ -14,12 +14,15 @@ export default function FlowChart({ slices, total, title, pickedId }: { slices: 
   const label = `${title}: ${euroTidy(total)} flowing into ${slices.map(s => `${s.name} ${euroTidy(s.cents)}`).join(', ')}${parts}`
   const pctText = (p: number) => (picked?.group || picked?.bySub ? `${p.toFixed(1)}%` : `${Math.round(p)}%`)
   return (
-    <svg className="flow" viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={label}>
+    <svg className="flow" viewBox={`0 0 ${f.width} ${f.height}`} role={onPick ? 'group' : 'img'} aria-label={label}>
       {f.ribbons.map(r => <path key={r.id} d={r.d} fill={r.color} fillOpacity={0.28} />)}
       <rect x={f.leftX} y={f.left.y} width={f.leftW} height={f.left.h} className="flow-total" />
       {f.nodes.map(n => (
-        <g key={n.id}>
+        <g key={n.id} className={`${onPick ? 'flow-pickable' : ''} ${activeId && activeId !== n.id ? 'dim' : ''}`}
+          {...(onPick ? { role: 'button', tabIndex: 0, 'aria-pressed': (activeId ?? pickedId) === n.id, 'aria-label': `${n.name} ${euroTidy(n.cents)}`,
+            onClick: () => onPick(n.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(n.id) } } } : {})}>
           <rect x={f.rightX} y={n.y} width={f.rightW} height={Math.max(n.h, 2)} fill={n.color} />
+          {onPick && <rect x={f.rightX} y={Math.min(n.y, n.labelY - 18)} width={f.rightW + 170} height={Math.max(n.h, 36)} fill="transparent" />}
           <text x={f.rightX + f.rightW + 10} y={n.labelY - 3} className="flow-name">{n.name}</text>
           <text x={f.rightX + f.rightW + 10} y={n.labelY + 14} className="flow-val">{euroTidy(n.cents)} · {n.pct.toFixed(1)}%</text>
         </g>

@@ -404,3 +404,20 @@ button.subrow-pick.on { border:2px solid var(--brand); background:color-mix(in s
   .cat-body > .subrows { display:flex; flex-direction:column; gap:8px; grid-column:2; grid-row:1; margin:0 }
   .cat-body > .subfilter { display:none }
 }
+
+/* Review: the charts are clickable, and a clicked category lights up while the others dim */
+.bd-bar > button.bd-seg { padding:0; min-height:0; border:0; border-radius:0; height:100%; min-width:3px; cursor:pointer }
+.bd-bar > button.bd-seg.dim, .sbar-row.dim, .pie-slice.dim, .flow-pickable.dim, g.dim { opacity:.4 }
+.bd-bar > button.bd-seg:focus-visible, .sbar-row:focus-visible { outline:2px solid var(--fg); outline-offset:2px }
+.bd-bar > button.bd-seg.on { outline:3px solid var(--fg); outline-offset:-3px }
+.pie-slice.pick { cursor:pointer } .pie-slice.pick:focus-visible { outline:none; stroke:var(--fg); stroke-width:3 } .pie-slice.pick.on { stroke:var(--fg); stroke-width:3 }
+.flow-pickable { cursor:pointer } .flow-pickable:focus-visible { outline:2px solid var(--fg) }
+.sbars { display:flex; flex-direction:column; gap:4px; margin:12px 0 4px }
+button.sbar-row { display:grid; grid-template-columns:minmax(80px,140px) minmax(0,1fr) 72px; align-items:center; gap:10px; width:100%; min-height:36px; padding:4px 6px; border:0; border-radius:8px; background:none; text-align:left; color:var(--fg) }
+button.sbar-row:hover { background:var(--bg) } button.sbar-row.on { background:var(--bg); outline:2px solid var(--brand) }
+.sbar-name { font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sbar-track { position:relative; display:block; height:16px; border-radius:5px; background:var(--line) }
+.sbar-fill { position:absolute; left:0; top:0; height:16px; border-radius:5px; min-width:2px }
+.sbar-tick { position:absolute; top:-3px; width:2px; height:22px; background:var(--fg); opacity:.65 }
+.sbar-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; font-size:.9rem }
+.sbar-note { margin:4px 6px 0 }

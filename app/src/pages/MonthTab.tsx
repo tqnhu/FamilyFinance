@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { WITH_TAGS, withTags } from '../lib/expenseTags'
-import { euroTidy } from '../lib/money'
-import { parseMonthKey } from '../lib/category'
+import { euro, euroTidy } from '../lib/money'
+import { parseMonthKey, spendByDay } from '../lib/category'
+import { isSeparateBill } from '../lib/expense'
 import { breakdown, monthWindows, splitForComparison, type Breakdown as B } from '../lib/breakdown'
 import { budgetHint } from '../lib/budget'
 import { useChart } from '../lib/chartChoice'
@@ -18,6 +19,8 @@ import FlowChart from '../components/FlowChart'
 import PieChart from '../components/PieChart'
 import ShareBar from '../components/ShareBar'
 import ChartToggle from '../components/ChartToggle'
+import SliceBars from '../components/SliceBars'
+import DayChart from '../components/DayChart'
 
 type Row = Pick<Expense, 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
 
@@ -34,6 +37,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const [tagList, setTagList] = useState<{ id: string; name: string }[]>([])
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0) // bumped after an expense is corrected, to read again
+  const [dayPick, setDayPick] = useState<{ key: string; day: number } | null>(null) // a day picked in the chart of the month (kept per month)
   const [allTime, setAllTime] = useState<{ total: number; n: number } | null>(null)
   const wide = useWide()
   const { subs } = useSubcategories()
@@ -87,6 +91,20 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const caption = w.current ? `Everyday spending${about}, 1 to ${w.lastDay} ${monthName(viewed)}` : `Everyday spending${about} in ${monthName(viewed)}`
   const pickedId = model ? (model.slices.find(s => s.id === open)?.id ?? model.slices[0]?.id) : undefined
   const pickedSlice = model?.slices.find(s => s.id === pickedId)
+  const chosenId = typeof open === 'string' ? open : undefined // the category the user picked: the charts light it up and dim the rest
+  const pickCategory = (id: string) => { // a click on a chart does what a click on that category's row does
+    setOpen(flowing ? id : chosenId === id ? null : id)
+    if (!wide2) requestAnimationFrame(() => document.getElementById(`bd-${id}`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+  }
+  const budgetOfSlice = (s: { categoryId: string | null }) => (filtered || !s.categoryId ? 0 : cats.find(c => c.id === s.categoryId)?.budget_cents ?? 0)
+  // the days of the month, for the chart under the pie: everyday spending only, like the figure at the top
+  const daysIn = new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0).getDate()
+  const monthRows = useMemo(() => (rows ? filterByTags(splitForComparison(rows, key).cur, choice).filter(x => !isSeparateBill(x)) : []), [rows, key, choiceKey])
+  const perDay = spendByDay(monthRows, daysIn)
+  const dayNow = dayPick?.key === key && perDay[dayPick.day - 1] > 0 ? dayPick.day : null
+  const dayDate = (d: number) => new Date(viewed.getFullYear(), viewed.getMonth(), d).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
+  const busiest = perDay.reduce((best, c, i) => (c > perDay[best] ? i : best), 0)
+  const dayItems = dayNow ? (monthRows as unknown as Expense[]).filter(x => Number(x.spent_on.slice(8, 10)) === dayNow) : []
   const shares = (m: B) => m.slices.map(s => `${s.name} ${s.pct.toFixed(1)}%`).join(', ')
 
   return (
@@ -114,9 +132,14 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             )}
             {filtered && allTime && <p className="bd-alltime">All time: <b>{euroTidy(allTime.total)}</b> in {allTime.n} {allTime.n === 1 ? 'expense' : 'expenses'}, yearly bills included</p>}
             <ChartToggle value={shown} onChange={setChart} flow={wide} />
-            {shown === 'pie' && <PieChart slices={model.slices} label={`Pie chart of ${caption.toLowerCase()}: ${shares(model)}`} />}
-            {shown === 'bars' && <ShareBar slices={model.slices} label={`Share of spending: ${shares(model)}`} />}
-            {shown === 'flow' && <FlowChart slices={model.slices} total={model.total} title={caption} pickedId={flowing ? pickedId : undefined} />}
+            {shown === 'pie' && <PieChart slices={model.slices} label={`Pie chart of ${caption.toLowerCase()}: ${shares(model)}`} onPick={pickCategory} activeId={chosenId} />}
+            {shown === 'bars' && (
+              <>
+                <ShareBar slices={model.slices} label={`Share of spending: ${shares(model)}`} onPick={pickCategory} activeId={chosenId} />
+                <SliceBars slices={model.slices} budgetOf={budgetOfSlice} onPick={pickCategory} activeId={chosenId} />
+              </>
+            )}
+            {shown === 'flow' && <FlowChart slices={model.slices} total={model.total} title={caption} pickedId={flowing ? pickedId : undefined} onPick={pickCategory} activeId={flowing ? undefined : chosenId} />}
             {model.separateBills > 0 ? (
               <p className="muted small bd-apart">Yearly bills and annual fees{about} {w.current ? 'this month' : 'that month'} ({euroTidy(model.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p>
             ) : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} {w.current ? 'this month' : 'that month'}.</p>}
@@ -129,7 +152,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
               const budget = s.categoryId ? cats.find(c => c.id === s.categoryId)?.budget_cents ?? 0 : 0
               const hint = budgetHint(s.cents, budget, !w.current)
               return (
-                <div key={s.id} className="bd-item">
+                <div key={s.id} id={`bd-${s.id}`} className="bd-item">
                   <button className={`bd-row ${flowing && pickedId === s.id ? 'picked' : ''}`} {...(flowing ? { 'aria-pressed': pickedId === s.id } : { 'aria-expanded': isOpen })} onClick={() => setOpen(flowing ? s.id : isOpen ? null : s.id)}>
                     <span className="bd-dot" style={{ background: s.color }} aria-hidden="true" />
                     <span className="bd-main">
@@ -166,6 +189,21 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             {flowing && pickedSlice?.categoryId && <Link className="bd-link" to={`/review?category=${pickedSlice.categoryId}&month=${key}`}>See all expenses in {pickedSlice.name} ›</Link>}
           </section>
         </div>
+          <section className="card">
+            <div className="row"><h2>Spending by day</h2><span className="muted small">{perDay[busiest] > 0 ? `Busiest day: ${dayDate(busiest + 1)}, ${euro(perDay[busiest])}` : ''}</span></div>
+            <DayChart cents={perDay} month={viewed} picked={dayNow} onPick={d => setDayPick(d ? { key, day: d } : null)} />
+            {dayNow && (
+              <>
+                <p className="muted small"><strong>{dayDate(dayNow)}: {euro(perDay[dayNow - 1])}</strong> · {dayItems.length} {dayItems.length === 1 ? 'expense' : 'expenses'}. Tap the day again to clear it.</p>
+                {dayItems.map(x => (
+                  <div key={x.id} className="row item">
+                    <div className="grow">{x.note || cats.find(c => c.id === x.category_id)?.name || 'No category'}<div className="muted small">{cats.find(c => c.id === x.category_id)?.name ?? 'No category'}</div></div>
+                    <div className="right"><strong>{euro(x.amount_cents)}</strong></div>
+                  </div>
+                ))}
+              </>
+            )}
+          </section>
           {filtered && <TaggedExpenses from={w.start} to={w.end} choice={choice} title={`Expenses${about}`} cats={cats} version={version} onChanged={() => setVersion(v => v + 1)} />}
           <p className="muted small">{filtered ? 'Budgets cover all spending, so their hints are hidden while a tag is chosen. ' : ''}{compare ? `The comparison uses ${w.current ? `the same days of ${prevLong}` : `all of ${prevLong}`}. ` : ''}Monthly fees count as everyday spending in the month charged.{filtered ? '' : " Budgets are today's budgets."}</p>
         </>
