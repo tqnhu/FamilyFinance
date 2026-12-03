@@ -148,6 +148,24 @@ const lastThrough = 213000 + (cut >= prevDays ? 99900 : 0)
   ok(await pg.locator('.py-col').count() === 0, 'a Year address on a phone falls back to Budgets')
   await s.b.close()
 
+  /* ===== category page, wide ===== */
+  s = await open(`/review?category=g&month=${ym(0)}`, { expenses: data().concat([x('g4', 'g', 5000, day(0, 2))]), bills, width: 1280 }); pg = s.page
+  await pg.waitForSelector('.daybars')
+  ok(await pg.locator('.cat-days').isVisible() && await pg.locator('.daybar:not(.none)').count() === 2, 'wide category page: a day chart with one bar for each day that has spending')
+  const top = await box(pg, '.cat-sum'), days = await box(pg, '.cat-days')
+  ok(days.x > top.x + top.width - 5 && Math.abs(days.y - top.y) < 120, 'the summary sits beside the chart')
+  ok(/Busiest day/.test(await text(pg, '.cat-days [role=status]')) && /€720\.00/.test(await text(pg, '.cat-days [role=status]')), 'it names the busiest day: ' + await text(pg, '.cat-days [role=status]'))
+  await pg.locator('.daybar:not(.none)').nth(1).click()
+  ok(/1 of 4 expenses shown/.test(await text(pg, '.cat-list')), 'tapping a day lists only that day: ' + (await text(pg, '.cat-list')).slice(0, 90))
+  await pg.getByRole('button', { name: 'Show the whole month' }).click()
+  ok(!/expenses shown/.test(await text(pg, '.cat-list')), 'Show the whole month lets go of the day')
+  ok(!s.errors.length, 'category page: no console errors: ' + s.errors.join('|'))
+  await pg.screenshot({ path: `${S}/ui/wide-category.png`, fullPage: true })
+  await s.b.close()
+  s = await open(`/review?category=g&month=${ym(0)}`, { expenses: data(), bills }); pg = s.page; await pg.waitForSelector('.cat-sum')
+  ok(!(await pg.locator('.cat-days').isVisible()), 'phone category page: no day chart')
+  await s.b.close()
+
   /* the phone import list is unchanged */
   s = await open('/plan?tab=import', { expenses: [], bills }); pg = s.page; await pg.waitForSelector('input[type=file]', { state: 'attached' })
   await pg.locator('input[type=file]').setInputFiles({ name: 'bank.csv', mimeType: 'text/csv', buffer: Buffer.from(`Date,Description,Amount\n01/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()},Shop 1,-10.00\n`) })

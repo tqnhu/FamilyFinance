@@ -66,6 +66,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 34 | Year review: the Everyday and Yearly bills tiles choose what the charts count (either or both) | ✅ Done | Medium–high | S–M | none |
 | 35 | Apply a new rule to earlier expenses (review, tick, apply, undo) | ✅ Done | Medium | S–M | none |
 | 36 | Wide screens (900 px and up): Home as a top band (left to spend, this month against last, days left) over tiles and a side column; Plan with Budgets and Bills side by side under one summary, a Year tab (twelve months of budgets and bills) and the import as a table. Phones unchanged | ✅ Done | Medium | M | none |
+| 37 | Category page on wide screens: summary beside a day-by-day chart (tap a day to list only that day), the list beside the subcategories with their budget bars. Phones unchanged | ✅ Done | Medium | M | none |
 
 ## 2. Done in the latest release
 

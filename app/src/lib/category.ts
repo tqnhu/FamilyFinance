@@ -48,3 +48,13 @@ export const sumCents = (list: Pick<Expense, 'amount_cents'>[]) => list.reduce((
 /** Yearly and other non-monthly bill payments, and annual fees, filed under a category (kept out of the numbers above). */
 export const separateBillsIn = <T extends Pick<Expense, 'category_id' | 'bill_id' | 'monthly_fee' | 'annual_fee'>>(all: T[], categoryId: string): T[] =>
   all.filter(x => x.category_id === categoryId && isSeparateBill(x))
+
+/** What was spent on each day of a month: index 0 is the 1st. Rows from another month are ignored by their day number only, so pass one month's rows. */
+export function spendByDay(list: Pick<Expense, 'amount_cents' | 'spent_on'>[], daysInMonth: number): number[] {
+  const out = Array<number>(daysInMonth).fill(0)
+  for (const x of list) {
+    const d = Number(x.spent_on.slice(8, 10))
+    if (d >= 1 && d <= daysInMonth) out[d - 1] += x.amount_cents
+  }
+  return out
+}

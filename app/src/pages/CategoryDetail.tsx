@@ -4,13 +4,14 @@ import { supabase } from '../lib/supabase'
 import { WITH_TAGS, withTags } from '../lib/expenseTags'
 import { useAuth } from '../auth'
 import { euro, monthStart, nextMonthStart } from '../lib/money'
-import { categoryExpenses, monthKey, monthOffset, parseMonthKey, separateBillsIn, shiftMonth, sumCents } from '../lib/category'
+import { categoryExpenses, monthKey, monthOffset, parseMonthKey, separateBillsIn, shiftMonth, spendByDay, sumCents } from '../lib/category'
 import { isSeparateBill } from '../lib/expense'
 import { isoDate } from '../lib/bills'
 import type { Category, Expense, Member } from '../lib/types'
 import AddExpense from './AddExpense'
 import Bar from '../components/Bar'
 import ExpenseList from '../components/ExpenseList'
+import DayChart from '../components/DayChart'
 import { useSubcategories } from '../lib/subcategories'
 
 /** Every expense in one category for one month, opened from a category on Home. */
@@ -30,6 +31,8 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
   const [people, setPeople] = useState<Member[]>([])
   const [editing, setEditing] = useState<Expense | null>(null)
   const [adding, setAdding] = useState(false)
+  const [dayPick, setDayPick] = useState<{ key: string; day: number } | null>(null) // a day picked on the wide screen's chart: it belongs to the month it was picked in
+  const day = dayPick?.key === key ? dayPick.day : null
   const [loaded, setLoaded] = useState(false)
   const [error, setError] = useState('')
 
@@ -85,8 +88,33 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
   const isCurrent = monthOffset(key) === 0
   const diff = total - before
 
+  const daysIn = new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0).getDate()
+  const perDay = spendByDay(mine, daysIn)
+  const listed = inSel(thisMonth.filter(x => x.category_id === categoryId))
+  const shown = day === null ? listed : listed.filter(x => Number(x.spent_on.slice(8, 10)) === day)
+  const dayName = (d: number) => new Date(viewed.getFullYear(), viewed.getMonth(), d).toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long' })
+  const busiest = perDay.reduce((best, c, i) => (c > perDay[best] ? i : best), 0)
+  const sums = (
+    <section className="card cat-sum">
+      <h2>{cat.emoji} {cat.name}{cat.archived ? ' (archived)' : ''}{selValid && <span className="muted" style={{ fontWeight: 400 }}> › {selValid === 'none' ? 'No subcategory' : selChip?.name}</span>}</h2>
+      <div className="big">{euro(total)}</div>
+      <p className="muted small">
+        {mine.length} {mine.length === 1 ? 'expense' : 'expenses'}
+        {monthTotal > 0 && total > 0 ? ` · ${Math.round((total / monthTotal) * 100)}% of ${isParent ? "the family's" : 'your'} spending this month` : ''}
+      </p>
+      {isParent && budget > 0 && <Bar spent={total} budget={budget} label={`of ${euro(budget)} ${selValid ? 'subcategory budget' : 'budget'}`} />}
+      <p className="muted small">
+        {before > 0
+          ? `Last month: ${euro(before)} (${diff === 0 ? 'the same' : diff > 0 ? `${euro(diff)} more` : `${euro(-diff)} less`})`
+          : total > 0 ? 'Nothing in this category last month.' : ''}
+      </p>
+      {yearlyBills > 0 && <p className="muted small">Not counted: {euro(yearlyBills)} of yearly bills and annual fees in this category. Bills are on the Plan page; annual fees are in the list below.</p>}
+    </section>
+  )
+
   return (
     <>
+      <div className="cat-wide">
       {back}
       <div className="stepper">
         <button aria-label="Previous month" onClick={() => go(-1)} disabled={monthOffset(shiftMonth(key, -1)) === null /* too far back */}>‹</button>
@@ -94,22 +122,20 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
         <button aria-label="Next month" onClick={() => go(1)} disabled={isCurrent}>›</button>
       </div>
 
-      <section className="card">
-        <h2>{cat.emoji} {cat.name}{cat.archived ? ' (archived)' : ''}{selValid && <span className="muted" style={{ fontWeight: 400 }}> › {selValid === 'none' ? 'No subcategory' : selChip?.name}</span>}</h2>
-        <div className="big">{euro(total)}</div>
-        <p className="muted small">
-          {mine.length} {mine.length === 1 ? 'expense' : 'expenses'}
-          {monthTotal > 0 && total > 0 ? ` · ${Math.round((total / monthTotal) * 100)}% of ${isParent ? "the family's" : 'your'} spending this month` : ''}
-        </p>
-        {isParent && budget > 0 && <Bar spent={total} budget={budget} label={`of ${euro(budget)} ${selValid ? 'subcategory budget' : 'budget'}`} />}
-        <p className="muted small">
-          {before > 0
-            ? `Last month: ${euro(before)} (${diff === 0 ? 'the same' : diff > 0 ? `${euro(diff)} more` : `${euro(-diff)} less`})`
-            : total > 0 ? 'Nothing in this category last month.' : ''}
-        </p>
-        {yearlyBills > 0 && <p className="muted small">Not counted: {euro(yearlyBills)} of yearly bills and annual fees in this category. Bills are on the Plan page; annual fees are in the list below.</p>}
-      </section>
+      <div className="cat-top">
+        {sums}
+        <section className="cat-days" aria-label="Spending by day">
+          <div className="row"><strong>Spending by day</strong><span className="muted small">tap a day to list only that day</span></div>
+          {total > 0 ? (
+            <>
+              <DayChart cents={perDay} month={viewed} picked={day} onPick={d => setDayPick(d === null ? null : { key, day: d })} />
+              <p className="muted small" role="status">{day !== null ? <><strong>{dayName(day)}</strong>: {euro(perDay[day - 1])}</> : <>Busiest day: <strong>{dayName(busiest + 1)}</strong> ({euro(perDay[busiest])})</>}</p>
+            </>
+          ) : <p className="muted small">Nothing to show for this month yet.</p>}
+        </section>
+      </div>
 
+      <div className="cat-body">
       {hasChips && (
         <div className="subfilter">
           <div className="muted small" id="subfilter-label">Subcategory</div>
@@ -120,9 +146,25 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
           </div>
         </div>
       )}
+      {hasChips && (
+        <section className="card subrows" aria-label="Subcategory">
+          <strong>Subcategory</strong>
+          {([{ id: '', name: 'All', cents: sumCents(everyday), budget: cat.budget_cents }, ...chips, ...(noneCents > 0 || selValid === 'none' ? [{ id: 'none', name: 'No subcategory', cents: noneCents, budget: 0 }] : [])]).map(c => (
+            <button key={c.id || 'all'} type="button" className={`subrow-pick ${selValid === c.id ? 'on' : ''}`} aria-pressed={selValid === c.id} onClick={() => pick(c.id)}>
+              <span className="row"><strong>{c.name}</strong><span className="small muted">{c.budget > 0 ? `${euro(c.cents)} of ${euro(c.budget)}` : `${euro(c.cents)} · no budget`}</span></span>
+              {isParent && c.budget > 0 && <Bar spent={c.cents} budget={c.budget} compact />}
+            </button>
+          ))}
+        </section>
+      )}
 
-      <ExpenseList expenses={inSel(thisMonth.filter(x => x.category_id === categoryId))} groups={groups} cats={cats} title="Expenses" nameOf={nameOf} canEdit={canEdit}
-        onEdit={setEditing} onChanged={() => void load()} />
+      <div className="cat-list">
+        {day !== null && <p className="muted small" role="status">{shown.length} of {listed.length} {listed.length === 1 ? 'expense' : 'expenses'} shown, for {dayName(day)}. <button type="button" className="link" onClick={() => setDayPick(null)}>Show the whole month</button></p>}
+        <ExpenseList expenses={shown} groups={groups} cats={cats} title="Expenses" nameOf={nameOf} canEdit={canEdit}
+          onEdit={setEditing} onChanged={() => void load()} />
+      </div>
+      </div>
+      </div>
 
       <button className="fab" aria-label={`Add expense to ${cat.name}`} onClick={() => setAdding(true)}>+</button>
       {adding && <AddExpense cats={cats.filter(c => !c.archived)} defaultCategory={categoryId} defaultDate={key === monthKey(new Date()) ? undefined : isoDate(new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0))} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}

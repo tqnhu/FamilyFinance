@@ -265,7 +265,7 @@ describe('bulkMessage', () => {
   })
 })
 
-import { categoryExpenses, latest, monthKey, monthOffset, newestFirst, parseMonthKey, separateBillsIn, shiftMonth, sumCents } from './category'
+import { categoryExpenses, latest, monthKey, monthOffset, newestFirst, parseMonthKey, separateBillsIn, shiftMonth, spendByDay, sumCents } from './category'
 describe('month keys', () => {
   it('formats and parses', () => {
     expect(monthKey(new Date(2026, 10, 5))).toBe('2026-11'); expect(monthKey(new Date(2026, 0, 31))).toBe('2026-01')
@@ -1160,5 +1160,12 @@ describe('wide Plan: the twelve months', () => {
     expect(m).toHaveLength(12)
     expect(m[0].key).toBe('2026-12'); expect(m[11].key).toBe('2027-11')
     expect(m.map(x => x.billsCents)).toEqual([0, 5000, 62000, 0, 5000, 0, 0, 5000, 0, 0, 5000, 0]) // Water every 3 months from January; Car in February
+  })
+})
+
+describe('category page: spending by day', () => {
+  it('adds each day up, index 0 being the 1st, and ignores days outside the month', () => {
+    const r = spendByDay([{ spent_on: '2026-11-01', amount_cents: 100 }, { spent_on: '2026-11-01', amount_cents: 50 }, { spent_on: '2026-11-30', amount_cents: 7 }, { spent_on: '2026-11-31', amount_cents: 9 }], 30)
+    expect(r).toHaveLength(30); expect(r[0]).toBe(150); expect(r[29]).toBe(7); expect(r.reduce((a, b) => a + b, 0)).toBe(157)
   })
 })
