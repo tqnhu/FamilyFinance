@@ -1,15 +1,112 @@
 # Browser tests
 
-End-to-end checks that drive the real app in Chromium with a **stubbed Supabase** (no network, no real data):
-adding and editing expenses, receipt photos, CSV import, monthly fees, joining a family, tags, the Home filter/bulk tagging, the category preview and detail pages, forgot-password, the account menu, profile and family settings, the getting-started checklist and tab badges, the highlighted upcoming bills in Plan, the Review tabs (Month with pie, bars, flow and budget hints; Year with goals; the wide two-column layout), marking annual fees (import review, expense form, totals), automatic classification (suggestions on the expense form and in the import), the family's rules (Plan → Rules, Remember this choice, import), and Tidy up Other (preview, move, undo).
-Wide screens (`wide-screen.cjs`: Home's top band and columns, Plan's side-by-side Budgets and Bills, the Year tab and the import table at 1280 px, and the phone layouts unchanged at 390 px) are covered too. Review's clickable charts, the Month bar per category and Spending by day (`review-click.cjs`) are covered too. Subcategories (`subcategories.cjs` and `subcategories-import.cjs`: Plan budgets with the cap, the optional picker on Add and Edit expense, Month, Year and Flow) are covered too. Deleting a bill (`delete-bill.cjs`) and applying a new rule to earlier expenses (`apply-rule.cjs`) are covered too. Changing a bill from monthly to yearly (the warning, Keep it monthly, no warning when nothing is recorded or for other changes) is covered too. The data export (CSV downloads, paging, formula-safe cells, a child's limits) is covered too. They check what is sent to the database and what appears on screen. About 630 checks.
+These scripts open the real app in Chromium and click through it like a person would.
+Nothing is sent to the real database: the network is **stubbed**, so a run needs no internet and touches no real data.
+
+```mermaid
+flowchart LR
+    T["📜 Test script<br/>(e2e/*.cjs)"] -->|clicks, types| B["🌐 Chromium"]
+    B -->|loads| A["⚛️ The app<br/>(dev server, port 5173)"]
+    A -->|asks for data| S["🎭 Stub<br/>pretends to be Supabase"]
+    S -->|made-up family, expenses, bills| A
+    T -.->|reads what was sent and what is on screen| S
+    T -->|PASS / FAIL lines| R["✅ Result"]
+```
+
+Each check does one of two things:
+
+| It looks at | Example |
+|---|---|
+| **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
+| **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
+
+**About 870 checks in 25 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+
+---
+
+## Run them
 
 ```bash
-# once: Playwright must be installed (the cloud session has it; elsewhere: npm i -g playwright && npx playwright install chromium) and Pillow (pip install Pillow)
-app/e2e/run-all.sh /tmp/ff-e2e      # starts the dev server if needed, runs every script (one retry each), prints ok / FAIL
-# one script on its own: start `npm run dev -- --port 5173` in app/, then
+# once: Playwright (the cloud session has it; elsewhere: npm i -g playwright && npx playwright install chromium) and Pillow (pip install Pillow)
+
+# everything: starts the dev server if needed, runs every script, retries a script once if it times out
+app/e2e/run-all.sh /tmp/ff-e2e
+
+# one script: start `npm run dev -- --port 5173` in app/, then
 NODE_PATH=$(npm root -g) node app/e2e/tags.cjs /tmp/ff-e2e
 ```
 
-GitHub runs all of this on every push (`.github/workflows/tests.yml`). Each script prints `PASS:` / `FAIL:` lines and exits non-zero on a failure. Screenshots are written to `$OUT/ui/`.
-The stub answers for the Supabase project in `app/.env`; it never contacts it.
+* The result of `run-all.sh` is one line per script: `ok   tags (34 checks)` or `FAIL tags` with the first failing lines.
+* Screenshots are saved in `/tmp/ff-e2e/ui/` (the folder you passed, then `ui/`).
+* GitHub runs the same thing on every push: `.github/workflows/tests.yml`.
+* The stub answers for the project in `app/.env` but never contacts it.
+
+---
+
+## What is covered
+
+The number is how many checks the script has.
+
+### 🧾 Expenses and importing
+
+| Script | Checks | What it covers |
+|---|---:|---|
+| `edit-expenses` | 24 | Adding and editing an expense, fixing a mistake |
+| `receipts-import` | 59 | Receipt photos, CSV import, the import review |
+| `classify` | 30 | Automatic category suggestions on the form and in the import |
+| `rules` | 45 | The family's rules: Plan → Rules, "Remember this choice", used by the import |
+| `apply-rule` | 21 | Applying a new rule to earlier expenses (review, tick, apply, undo) |
+| `tidy` | 26 | Tidy up *Other*: preview, move, undo |
+| `move-month` | 21 | Moving expenses to another month |
+| `move-month-import` | 7 | The same, from the import |
+| `annual-fee` | 34 | Marking annual fees: import review, form, totals |
+| `monthly-fees` | 21 | Monthly fees counted as everyday spending |
+| `tags` | 34 | Tags on expenses |
+| `home-tags` | 39 | The tag filter on Home and bulk tagging |
+| `subcategories` | 55 | Plan budgets with the cap, the picker on Add and Edit, Month, Year and Flow |
+| `subcategories-import` | 12 | Subcategories in the import |
+
+### 📅 Plan and bills
+
+| Script | Checks | What it covers |
+|---|---:|---|
+| `plan-upcoming-bills` | 30 | Upcoming bills highlighted in Plan |
+| `delete-bill` | 15 | Deleting a bill |
+| `bill-to-yearly` | 13 | Changing a bill from monthly to yearly: the warning, *Keep it monthly*, no warning when nothing is recorded |
+
+### 📊 Review and Home
+
+| Script | Checks | What it covers |
+|---|---:|---|
+| `review` | 126 | Month (pie, bars, flow, budget hints), Year (goals), the wide two-column layout, the period picker |
+| `review-click` | 29 | Clicking a chart opens that category; the bar per category; Spending by day |
+| `category-details` | 46 | The category preview on Home and the category detail page |
+| `getting-started-badges` | 50 | The getting-started checklist and the tab badges |
+| `wide-screen` | 33 | Wide layouts at 1280 px (Home band, Plan side by side, Year tab, import table) and the phone layouts unchanged at 390 px |
+
+### 👪 Account and data
+
+| Script | Checks | What it covers |
+|---|---:|---|
+| `account-settings` | 74 | The account menu, profile, family settings, forgot-password |
+| `join-family` | 12 | Joining a family |
+| `export-data` | 15 | CSV export: downloads, paging, formula-safe cells, a child's limits |
+
+`etshim.cjs` is not a test: it is a helper the scripts share (it fakes the way expenses carry their tags).
+
+---
+
+## How a script is built
+
+Every script starts the same way:
+
+1. **Open a page** with a made-up logged-in user (a parent, sometimes a child).
+2. **Feed the stub** the data for the case: categories, expenses, bills, tags.
+3. **Click and look.** `ok(condition, 'what should be true')` records a PASS or FAIL.
+4. **Check the log.** The stub keeps a list of every request, so a script can say "nothing was written" or "exactly one insert, with these values".
+
+Things to know when writing one:
+
+* The stub **ignores many query filters**, so a test that needs a screen to be empty should give it no data at all (`expenses: []`) instead of relying on a filter.
+* The dev server stops between sessions: restart it with `npm run dev -- --port 5173` if a script cannot reach `localhost:5173`.
+* Keep scripts independent: each one opens its own browser and does not rely on another having run.
