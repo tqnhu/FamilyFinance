@@ -20,7 +20,7 @@ Each check does one of two things:
 | **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
 | **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
 
-**About 955 checks in 27 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+**About 972 checks in 27 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
 
 ---
 
@@ -56,7 +56,7 @@ The number is how many checks the script has.
 | `classify` | 30 | Automatic category suggestions on the form and in the import |
 | `rules` | 45 | The family's rules: Plan → Rules, "Remember this choice", used by the import |
 | `apply-rule` | 21 | Applying a new rule to earlier expenses (review, tick, apply, undo) |
-| `tidy` | 26 | Tidy up *Other*: preview, move, undo |
+| `tidy` | 43 | Tidy up *Other*: preview, move, undo, pick category/subcategory, skip, make a rule |
 | `move-month` | 21 | Moving expenses to another month |
 | `move-month-import` | 7 | The same, from the import |
 | `annual-fee` | 34 | Marking annual fees: import review, form, totals |

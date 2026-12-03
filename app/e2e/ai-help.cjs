@@ -136,11 +136,11 @@ const catOf = (pg, t) => pg.locator(`.imp-row:has-text("${t}") select`).first().
   ok(await pg.locator('.ai-bar').count() === 0, 'Tidy up, AI off: no button')
   await s.b.close()
   s = await openTidy({ ai: true }); pg = s.page
-  ok(await pg.locator('.tidy-row').count() === 1 && (await pg.locator('.ai-bar').innerText()).includes('these 3'), 'Tidy up, AI on: the rules place 1; the button offers the other 3')
+  ok(await pg.locator('.tidy-row').count() === 4 && await pg.locator('.tidy-row .chip-label.unsure').count() === 3 && (await pg.locator('.ai-bar').innerText()).includes('these 3'), 'Tidy up, AI on: the rules place 1; the button offers the other 3')
   await pg.click('button:has-text("Suggest with AI")'); await pg.waitForTimeout(900)
   const tc = aiCalls(s)
   ok(tc.length === 1 && tc[0].body.rows.length === 3 && !tc[0].body.categories.some(c => c.name === 'Other'), 'one request for the 3 rows, and Other is not offered as a choice')
-  ok(await pg.locator('.tidy-row').count() === 3, 'two AI suggestions join the list (3 rows now)')
+  ok(await pg.locator('.tidy-row .chip-label.ai').count() === 2 && await pg.locator('.tidy-row .chip-label.unsure').count() === 1, 'two AI suggestions fill in their rows (the third stays without one)')
   const row = t => pg.locator(`.tidy-row:has-text("${t}")`)
   ok((await row('PHO').innerText()).includes('AI') && await row('PHO').locator('input').isChecked() && !(await row('TOYBOX').locator('input').isChecked()), 'the sure one is ticked, the maybe is only offered')
   ok((await row('PHO').innerText()).includes('AI: A Vietnamese restaurant.'), 'with the AI\'s reason')

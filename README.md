@@ -7,7 +7,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Live database** | Up to date through migration 023 (`supabase/migrations/`) |
-| **Tests** | 533 database checks, 311 unit tests, about 955 browser checks; GitHub runs all of them on every push |
+| **Tests** | 533 database checks, 317 unit tests, about 972 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## Documents
@@ -41,7 +41,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Categories:** add, rename, archive; a monthly budget each.
 - **Subcategories:** an exclusive detail inside a category (Electricity or Internet under Home & bills), optional on every expense, bill and rule, with their own budgets that never add up to more than the category's. Parents can make one on the spot.
 - **Tags:** up to 5 per expense (trips, projects), a default tag on a bill or a whole import; bulk tag or untag from Home.
-- **Automatic categories:** suggestions from your own history, family rules and a European starter list; "Remember this choice"; Tidy up *Other* with undo; a new rule can be applied to earlier expenses (review, tick, apply, undo).
+- **Automatic categories:** suggestions from your own history, family rules and a European starter list; "Remember this choice"; Tidy up *Other* with undo (every expense in Other is listed; pick the category and subcategory yourself, skip one for now, skip a shop for good on this device, or make a rule from the ⋯ menu); a new rule can be applied to earlier expenses (review, tick, apply, undo).
 - **Bills** (Plan): insurance and similar, with due dates, mark paid, monthly set-aside and reminders. Monthly bills count as normal spending; yearly ones are kept apart. Changing a bill from monthly to yearly warns first and removes its recorded payments; deleting a bill keeps or deletes its payments (your choice).
 
 ### Home

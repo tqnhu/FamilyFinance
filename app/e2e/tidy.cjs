@@ -53,7 +53,7 @@ async function open(path, o = {}) {
       for (const r of u.searchParams.getAll('spent_on')) { const [op, ...v] = r.split('.'); const val = v.join('.'); rows = rows.filter(e => op === 'gte' ? e.spent_on >= val : op === 'lt' ? e.spent_on < val : true) }
       return json(withEt([...rows].sort((a, c) => c.spent_on.localeCompare(a.spent_on))))
     }
-    const map = { categories: cats, members: [P, KID], bills: [], bill_payments: [], tags: TAGS }
+    const map = { subcategories: st.subs || [], categories: cats, members: [P, KID], bills: [], bill_payments: [], tags: TAGS }
     let rows = map[tb] || []; const uid = u.searchParams.get('user_id'); if (tb === 'members' && uid) rows = rows.filter(r => 'eq.' + r.user_id === uid)
     return json(single ? (rows[0] ?? null) : rows)
   })
@@ -76,7 +76,8 @@ const open2 = async o => { const x = await open('/plan?tab=rules', opts(o)); awa
   ok(head.includes('5 expenses are in Other') && head.includes('suggestion for 4') && head.includes('Nothing changes until you do'), 'the summary counts what is in Other (the bill payment is not) and what has a suggestion: ' + head)
   ok(head.includes('1 has no suggestion') && head.includes('Settings, Configuration'), 'and says how many have none and what to do')
   const rowOf = t => pg.locator(`.tidy-row:has-text("${t}")`)
-  ok((await pg.locator('.tidy-row').count()) === 4, 'four rows are listed')
+  ok((await pg.locator('.tidy-row').count()) === 5, 'all five are listed, the one with no suggestion too')
+  ok((await rowOf('Qwerty').innerText()).includes('No suggestion') && await rowOf('Qwerty').locator('input').isDisabled(), 'the one without a suggestion has no category yet and cannot be ticked')
   ok(await rowOf('Lidl Berlin').locator('input').isChecked() && await rowOf('Netflix').locator('input').isChecked() && await rowOf('Sportclub').locator('input').isChecked(), 'the sure ones (starter and your rules) are ticked to start with')
   ok(!(await rowOf('Kramer').locator('input').isChecked()) && (await rowOf('Kramer').innerText()).toLowerCase().includes('maybe'), 'a weaker, history-based one is only offered: unticked and labelled maybe')
   ok((await rowOf('Lidl Berlin').innerText()).includes('Groceries') && (await rowOf('Sportclub').innerText()).includes('as an annual fee') && (await rowOf('Sportclub').innerText()).includes('Your rule'), 'each row says where it would go and why')
@@ -100,13 +101,58 @@ const open2 = async o => { const x = await open('/plan?tab=rules', opts(o)); awa
   ok(JSON.stringify(b.find(x => x.ids.includes('e3')).body) === '{"category_id":"f","annual_fee":true}' && s.log.some(l => l.k === 'POST' && l.tb === 'expense_tags' && JSON.stringify(l.body) === '[{"expense_id":"e3","tag_id":"t1"}]'), 'the rule\'s annual-fee flag is applied to its expense and its tag is added: ' + JSON.stringify(b.find(x => x.ids.includes('e3')).body))
   ok(!b.some(x => x.ids.includes('e4') || x.ids.includes('e5') || x.ids.includes('e7') || x.ids.includes('e6')), 'only the ticked expenses were touched (not the unticked, the unknown, the bill payment or the one already in Groceries)')
   ok((await txt(pg, '.attention')).includes('Moved 3 expenses out of Other') && (await txt(pg, '.attention')).includes('Undo'), 'a result card offers Undo: ' + await txt(pg, '.attention'))
-  ok(await pg.locator('.tidy-row').count() === 1 && (await pg.locator('.tidy-row').innerText()).includes('Kramer'), 'the moved ones leave the list, the maybe one is still there')
+  ok(await pg.locator('.tidy-row').count() === 2 && (await pg.locator('.tidy-row').first().innerText()).includes('Kramer'), 'the moved ones leave the list, the maybe one and the unplaced one are still there')
   ok(s.st.expenses.find(x => x.id === 'e3').annual_fee === true && s.st.expenses.find(x => x.id === 'e1').category_id === 'g', 'and they really changed')
   await pg.click('button:has-text("Undo this move")'); await pg.waitForTimeout(900)
   const back = bulks(s).slice(3)
   ok(back.length === 2 && back.find(x => x.ids.includes('e1')).ids.includes('e2') && JSON.stringify(back.find(x => x.ids.includes('e3')).body) === '{"category_id":"o","annual_fee":false}' && s.log.some(l => l.k === 'DELETE' && l.tb === 'expense_tags' && decodeURIComponent(l.q).includes('expense_id=in.(e3)') && l.q.includes('tag_id=eq.t1')) && JSON.stringify(back.find(x => x.ids.includes('e1')).body) === '{"category_id":"o"}', 'undo puts back exactly what was changed: ' + JSON.stringify(back.map(x => x.body)))
   ok(s.st.expenses.filter(x => x.category_id === 'o' && !x.bill_id).length === 5 && s.st.expenses.find(x => x.id === 'e3').annual_fee === false, 'all five are in Other again, with no annual flag (and the tag the rule added is taken off again)')
-  ok((await txt(pg, '.attention')).includes('Put back') && await pg.locator('.tidy-row').count() === 4, 'the screen says so and shows the suggestions again')
+  ok((await txt(pg, '.attention')).includes('Put back') && await pg.locator('.tidy-row').count() === 5, 'the screen says so and shows the suggestions again')
+  ok(s.errors.length === 0, 'no page errors: ' + s.errors.join(' | '))
+  await s.b.close()
+
+
+  /* ===== A: pick the category (and subcategory) yourself ===== */
+  const SUBS = [{ id: 's1', category_id: 'g', name: 'Supermarket', budget_cents: 0, archived: false }, { id: 's2', category_id: 'g', name: 'Bakery', budget_cents: 0, archived: false }]
+  s = await open2({ subs: SUBS }); pg = s.page
+  const rw = t => pg.locator(`.tidy-row:has-text("${t}")`)
+  await rw('Qwerty').getByLabel('Category for Qwerty Holdings').selectOption('t')
+  ok(await rw('Qwerty').locator('input[type=checkbox]').isChecked() && (await rw('Qwerty').locator('.chip-label').textContent()).includes('Your choice'), 'choosing a category ticks the row and marks it as your choice')
+  ok(await pg.locator('button.primary:has-text("Move 4 expenses")').count() === 1, 'and the button counts it')
+  await rw('Lidl Berlin').getByLabel('Subcategory for Lidl Berlin').selectOption('s2')
+  await rw('Qwerty').getByLabel('Category for Qwerty Holdings').selectOption('g')
+  ok(await rw('Qwerty').getByLabel('Subcategory for Qwerty Holdings').count() === 1, 'a category with subcategories offers them')
+  await rw('Qwerty').getByLabel('Subcategory for Qwerty Holdings').selectOption('s1')
+  await pg.getByRole('button', { name: 'Select none' }).click()
+  await rw('Qwerty').locator('input[type=checkbox]').check(); await rw('Lidl Berlin').locator('input[type=checkbox]').check()
+  await pg.click('button.primary:has-text("Move 2 expenses")'); await pg.waitForTimeout(900)
+  const sb = bulks(s)
+  ok(sb.some(x => x.ids.join() === 'e5' && x.body.category_id === 'g' && x.body.subcategory_id === 's1') && sb.some(x => x.ids.join() === 'e1' && x.body.category_id === 'g' && x.body.subcategory_id === 's2'), 'category and subcategory are sent together: ' + JSON.stringify(sb.map(x => [x.ids, x.body])))
+  await pg.click('button:has-text("Undo this move")'); await pg.waitForTimeout(900)
+  ok(bulks(s).slice(sb.length).some(x => x.ids.includes('e5') && x.body.category_id === 'o' && x.body.subcategory_id === null), 'undo clears the subcategory again: ' + JSON.stringify(bulks(s).slice(sb.length).map(x => x.body)))
+  await s.b.close()
+
+  /* ===== B: skip, skip for good, make a rule ===== */
+  s = await open2(); pg = s.page
+  const menuOf = async t => { await pg.getByRole('button', { name: `More for ${t}` }).click() }
+  await menuOf('Qwerty Holdings')
+  ok(await pg.locator('[role=menu] [role=menuitem]').allInnerTexts().then(a => a.join('|')) === 'Skip for now|Skip this shop for good|Make a rule…', 'the ⋯ menu offers the three choices')
+  await pg.getByRole('menuitem', { name: 'Skip for now' }).click()
+  ok(await pg.locator('.tidy-row').count() === 4 && await pg.locator('.tidy-row:has-text("Qwerty")').count() === 0, 'Skip for now hides the row')
+  ok(await pg.locator('button.primary:has-text("Move 3 expenses")').count() === 1 && s.log.every(l => l.k !== 'BULK'), 'and sends nothing')
+  await menuOf('Lidl Berlin'); await pg.getByRole('menuitem', { name: 'Skip this shop for good' }).click()
+  ok(await pg.locator('.tidy-row:has-text("Lidl")').count() === 0 && (await txt(pg, 'section:has-text("Skipped for good")')).includes('Skipped for good (1)'), 'Skip for good hides it and lists it in the card')
+  ok((await pg.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith('ff-tidy-skip:')).map(([, v]) => v).join())).includes('lidl'), 'and remembers it on this device')
+  await pg.reload(); await pg.waitForTimeout(1100); await pg.locator('button:has-text("Tidy up Other")').click(); await pg.waitForSelector('.tidy-row')
+  ok(await pg.locator('.tidy-row:has-text("Lidl")').count() === 0 && await pg.locator('.tidy-row:has-text("Qwerty")').count() === 1, 'after leaving and coming back the shop stays hidden; the one skipped for now is back')
+  await pg.getByRole('button', { name: 'Show' }).click(); await pg.getByRole('button', { name: 'Bring back Lidl Berlin' }).click()
+  ok(await pg.locator('.tidy-row:has-text("Lidl")').count() === 1, 'Bring back puts it in the list again')
+  ok(await pg.locator('section:has-text("Skipped for good")').count() === 0, 'and the card goes away when it is empty')
+  await menuOf('Qwerty Holdings'); await pg.getByRole('menuitem', { name: 'Make a rule…' }).click()
+  await pg.locator('.sheet select').first().selectOption('f'); await pg.getByRole('button', { name: 'Save rule' }).click(); await pg.waitForTimeout(900)
+  const rp = s.log.find(l => l.k === 'POST' && l.tb === 'classification_rules')
+  ok(rp && rp.body.category_id === 'f' && rp.body.pattern.length > 0 && !rp.body.tag_id, 'Make a rule saves a rule for that shop: ' + JSON.stringify(rp && rp.body))
+  ok(await pg.locator('.sheet').count() === 0, 'and closes the sheet')
   ok(s.errors.length === 0, 'no page errors: ' + s.errors.join(' | '))
   await s.b.close()
 
