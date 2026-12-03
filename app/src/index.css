@@ -317,3 +317,64 @@ button.addsub { margin:0 0 6px 8px; min-height:44px }
 button.tile.pick { width:100%; box-sizing:border-box; justify-content:flex-start; text-align:left; cursor:pointer; font:inherit; color:var(--fg) } button.tile.pick:focus-visible { outline:3px solid color-mix(in srgb, var(--brand) 45%, transparent); outline-offset:2px }
 button.tile.pick[aria-pressed=true] { border:2px solid var(--brand); background:color-mix(in srgb, var(--brand) 15%, var(--card)) }
 .applylist { max-height:38vh; overflow:auto; margin:6px 0 10px }
+
+/* ---- Wide screens (900 px and up): Home and Plan use the width; below it nothing changes ---- */
+.home-wide, .home-wide > div:not(.stepper) { display:contents } /* a phone sees no wrappers at all */
+.band-extra { display:none }
+.cmp-bars { display:flex; gap:12px; align-items:flex-end; margin:6px 0 }
+.cmp-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; text-align:center }
+.cmp-bar { width:100%; border-radius:4px } .cmp-bar.was { background:var(--line) } .cmp-bar.now { background:var(--brand) }
+@media (min-width: 900px) {
+  main:has(.home-wide), main:has(.plan-wide) { max-width:1120px; padding-left:24px; padding-right:24px }
+  body:has(.home-wide) header, body:has(.plan-wide) header { max-width:1120px; padding-left:24px; padding-right:24px }
+  /* the tab bar and the add button line up with the content instead of spreading across the window */
+  body:has(.home-wide, .plan-wide, .review-wide) .tabs { left:50%; right:auto; transform:translateX(-50%); width:min(1120px, calc(100% - 48px)); border:1px solid var(--line); border-bottom:0; border-radius:12px 12px 0 0 }
+  body:has(.home-wide, .plan-wide, .review-wide) .fab { right:max(24px, calc(50% - 560px + 24px)) }
+
+  .home-wide { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:12px 24px; align-items:start }
+  .home-wide > div:not(.stepper):not(:empty) { display:block } .home-wide > div:empty { display:none }
+  .home-wide .card { margin:0 } .home-wide section > h2 { margin-top:4px }
+  .home-wide > .stepper { grid-column:1 / -1; grid-row:1; width:100%; max-width:420px; justify-self:center }
+  .home-wide > .home-band { grid-column:1 / -1; grid-row:2 }
+  .home-wide > .home-tiles { grid-column:1; grid-row:3 / span 3 }
+  .home-wide > .home-due { grid-column:2; grid-row:3 } .home-wide > .home-recent { grid-column:2; grid-row:4 } .home-wide > .home-getting { grid-column:2; grid-row:5 }
+  .home-wide .tiles { grid-template-columns:repeat(4, minmax(0,1fr)); margin:8px 0 0 }
+  .leftcard { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:4px 32px; align-items:center }
+  .leftcard > :not(.band-extra) { grid-column:1 }
+  .leftcard > .band-compare { display:block; grid-column:2; grid-row:1 / span 5 }
+  .leftcard > .band-days { display:flex; flex-direction:column; gap:12px; grid-column:3; grid-row:1 / span 5 }
+  .band-days > div { display:flex; flex-direction:column } .band-days strong { font-size:1.4rem }
+  .home-wide .leftcard .big { font-size:3.25rem }
+}
+
+/* Plan on a wide screen: one summary line, Budgets and Bills side by side, the Year tab, the import table */
+.plan-banner { display:none }
+@media (min-width: 900px) {
+  .plan-wide > .seg { max-width:480px; margin-bottom:12px }
+  .plan-banner { display:flex; align-items:center; gap:20px; background:var(--brand); color:#fff; border-radius:14px; padding:12px 20px; margin:0 0 12px; font-variant-numeric:tabular-nums }
+  .plan-banner > div { display:flex; flex-direction:column } .plan-banner span { font-size:.8rem; opacity:.9 } .plan-banner strong { font-size:1.4rem }
+  .plan-banner b { font-size:1.4rem } .plan-banner-year { margin-left:auto; text-align:right }
+  .plan-cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 24px; align-items:start }
+  .plan-wide .card { margin:0 0 12px }
+  .plan-cols .tiles { grid-template-columns:repeat(2, minmax(0,1fr)) }
+}
+.py-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap } .py-head h2 { margin:4px 0 }
+.py-legend { font-size:.8rem; color:var(--muted); display:flex; align-items:center; gap:6px } .py-legend i { display:inline-block; width:10px; height:10px; border-radius:2px }
+.py-day { background:var(--brand); display:block } .py-bill { background:#d97706; display:block } i.py-day, i.py-bill { margin-left:8px }
+.py-chart { position:relative; display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:10px; align-items:end; border-bottom:1px solid var(--line); margin-top:8px }
+.py-col { display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; height:100% } .py-col .py-bill { border-radius:3px 3px 0 0 }
+.py-total { font-size:.75rem; color:var(--muted); text-align:center; font-variant-numeric:tabular-nums; padding-bottom:2px }
+.py-line { position:absolute; left:0; right:0; border-top:2px dashed var(--fg); opacity:.45; pointer-events:none }
+.py-months { display:grid; grid-template-columns:repeat(12, minmax(0,1fr)); gap:10px; text-align:center; font-size:.75rem; color:var(--muted); padding-top:4px }
+.py-tiles { grid-template-columns:repeat(4, minmax(0,1fr)) } .py-sum { border-color:var(--brand) }
+
+/* Import on a wide screen: the rows as a table, the summary and the choices beside it */
+@media (min-width: 900px) {
+  .imp-wide { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:12px 24px; align-items:start } .imp-wide .card { margin:0 }
+  .imp-aside { position:sticky; top:12px; display:flex; flex-direction:column; gap:12px }
+  .imp-trow { display:grid; grid-template-columns:24px 92px minmax(120px,1fr) 76px 124px 104px 52px 88px; gap:8px; align-items:center; padding:8px 0; border-top:1px solid var(--line); content-visibility:auto; contain-intrinsic-size:auto 48px }
+  .imp-trow.off { opacity:.5 } .imp-trow input[type=checkbox] { width:20px; height:20px; margin:0 } .imp-trow select { padding:6px; font-size:.85rem; width:100%; margin:0 }
+  .imp-thead { font-size:.75rem; color:var(--muted); border-top:0; border-bottom:1px solid var(--line); content-visibility:visible }
+  .imp-trow .num, .imp-thead .num { text-align:right; font-variant-numeric:tabular-nums } .imp-trow .imp-note { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .imp-trow label.imp-annual { margin:0; justify-content:center } .imp-status { display:flex; flex-wrap:wrap; gap:2px 6px; align-items:center }
+}

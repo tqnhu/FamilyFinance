@@ -10,6 +10,8 @@ import { pieLayout } from './pie'
 import { NO_TAG_CHOICE, describeChoice, filterByTags, splitChoice, toggleChoice } from './tagfilter'
 import { budgetHint } from './budget'
 import { readChart } from './chartChoice'
+import { compareMonths, everydayThrough, ordinal } from './compare'
+import { planYear } from './yearPlan'
 import { breakdown, monthWindows, splitForComparison, tenths, yearBreakdown } from './breakdown'
 import { flowLayout } from './flow'
 
@@ -1128,5 +1130,35 @@ describe('applying a new rule to earlier expenses', () => {
     const a = applyRuleBatches(t), u = undoRuleBatches(t)
     expect(a.map(b => [b.patch, b.ids, b.addTag])).toEqual([[{ category_id: 'h', subcategory_id: 'se' }, ['e4'], undefined], [{ category_id: 'h', subcategory_id: 'se' }, ['e1'], 't1']])
     expect(u.map(b => [b.patch, b.ids, b.removeTag])).toEqual([[{ category_id: 'h', subcategory_id: null }, ['e4'], undefined], [{ category_id: 'x', subcategory_id: null }, ['e1'], 't1']])
+  })
+})
+
+describe('wide Home: this month against last month', () => {
+  const x = (spent_on: string, amount_cents: number, o: Record<string, unknown> = {}) => ({ spent_on, amount_cents, bill_id: null, monthly_fee: false, annual_fee: false, ...o })
+  it('counts everyday spending up to the given day, leaving yearly bills and annual fees out', () => {
+    const rows = [x('2026-11-02', 1000), x('2026-11-03', 500), x('2026-11-04', 900), x('2026-11-03', 7000, { bill_id: 'b' }), x('2026-11-03', 300, { annual_fee: true }), x('2026-11-03', 200, { bill_id: 'b', monthly_fee: true })]
+    expect(everydayThrough(rows, 3)).toBe(1700) // a monthly fee counts, a yearly bill and an annual fee do not, and the 4th is after the cut
+    expect(everydayThrough(rows, 31)).toBe(2600)
+  })
+  it('compares the current month with the same days of the month before', () => {
+    const c = compareMonths([x('2026-12-01', 4000)], [x('2026-11-02', 3000), x('2026-11-20', 9000)], new Date(2026, 11, 1), new Date(2026, 11, 3))
+    expect(c).toMatchObject({ current: true, day: 3, thisCents: 4000, lastCents: 3000, thisLabel: 'Dec so far', lastLabel: 'Nov, to the 3rd' })
+  })
+  it('compares whole months for a finished month', () => {
+    const c = compareMonths([x('2026-10-30', 100)], [x('2026-09-29', 50)], new Date(2026, 9, 1), new Date(2026, 11, 3))
+    expect(c).toMatchObject({ current: false, thisCents: 100, lastCents: 50, thisLabel: 'Oct', lastLabel: 'Sept' })
+  })
+  it('writes ordinals', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th'])
+  })
+})
+
+describe('wide Plan: the twelve months', () => {
+  const bill = (name: string, cents: number, times: 1 | 2 | 4 | 12, month: number, o: Record<string, unknown> = {}) => ({ id: name, name, category_id: null, amount_cents: cents, times_per_year: times, due_month: month, due_day: 10, archived: false, created_at: '2020-01-01T00:00:00Z', ...o }) as Bill
+  it('puts each yearly bill in the month it falls due, crossing into next year, and leaves monthly and ended bills out', () => {
+    const m = planYear([bill('Car', 62000, 1, 2), bill('Water', 5000, 4, 1), bill('Stream', 1299, 12, 1), bill('Old', 9999, 1, 5, { archived: true })], 100000, new Date(2026, 11, 1))
+    expect(m).toHaveLength(12)
+    expect(m[0].key).toBe('2026-12'); expect(m[11].key).toBe('2027-11')
+    expect(m.map(x => x.billsCents)).toEqual([0, 5000, 62000, 0, 5000, 0, 0, 5000, 0, 0, 5000, 0]) // Water every 3 months from January; Car in February
   })
 })

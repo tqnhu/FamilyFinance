@@ -11,26 +11,72 @@ import TagPicker from '../components/TagPicker'
 import { useTags } from '../lib/tags'
 import SubcategoryPicker from '../components/SubcategoryPicker'
 import { budgetProblem, plannedCents, roomCents, useSubcategories, type Subcategory } from '../lib/subcategories'
+import { useWide } from '../lib/media'
+import PlanYear from '../components/PlanYear'
 
-type Tab = 'budgets' | 'bills' | 'import'
+type Tab = 'budgets' | 'bills' | 'import' | 'year'
+type BillsData = ReturnType<typeof useBills>
 
 export default function Plan() {
   const [params, setParams] = useSearchParams()
   if (params.get('tab') === 'rules') return <Navigate to="/settings?tab=config" replace /> // the rules moved to Settings → Configuration
   if (params.get('tab') === 'family') return <Navigate to="/settings?tab=family" replace /> // invite codes moved to Settings
-  const tab = (params.get('tab') as Tab) || 'budgets'
-  const go = (t: Tab) => setParams(t === 'budgets' ? {} : { tab: t })
+  return <PlanBody tab={(params.get('tab') as Tab) || 'budgets'} setTab={t => setParams(t === 'budgets' ? {} : { tab: t })} />
+}
+
+/** The Plan screen once the old addresses have been redirected. On a wide screen Budgets and Bills sit side by side under one summary, and a Year tab shows the twelve months. */
+function PlanBody({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+  const wide = useWide()
+  const data = useBills() // shared by the summary, the budgets and the bills, so a change in one updates the others
+  const [monthly, setMonthly] = useState(0)
+  if (wide) {
+    const shown = tab === 'import' || tab === 'year' ? tab : 'plan'
+    return (
+      <div className="plan-wide">
+        <div className="seg" role="tablist">
+          {([['plan', 'Budgets and bills'], ['year', 'Year'], ['import', 'Import']] as const).map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={shown === id} className={shown === id ? 'on' : ''} onClick={() => setTab(id === 'plan' ? 'budgets' : id)}>{label}</button>
+          ))}
+        </div>
+        {shown === 'plan' && (
+          <>
+            <PlanBanner bills={data.bills} monthly={monthly} />
+            <div className="plan-cols">
+              <div className="plan-col"><BudgetsTab bills={data.bills} bare onMonthly={setMonthly} /></div>
+              <div className="plan-col"><BillsTab data={data} /></div>
+            </div>
+          </>
+        )}
+        {shown === 'year' && <PlanYear bills={data.bills} />}
+        {shown === 'import' && <ImportTab />}
+      </div>
+    )
+  }
+  const narrow: Tab = tab === 'year' ? 'budgets' : tab // the Year tab only exists on a wide screen
   return (
     <>
       <div className="seg" role="tablist">
         {([['budgets', 'Budgets'], ['bills', 'Bills'], ['import', 'Import']] as const).map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => go(id)}>{label}</button>
+          <button key={id} role="tab" aria-selected={narrow === id} className={narrow === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      {tab === 'budgets' && <BudgetsTab />}
-      {tab === 'bills' && <BillsTab />}
-      {tab === 'import' && <ImportTab />}
+      {narrow === 'budgets' && <BudgetsTab bills={data.bills} />}
+      {narrow === 'bills' && <BillsTab data={data} />}
+      {narrow === 'import' && <ImportTab />}
     </>
+  )
+}
+
+/** One line for the whole plan: what the everyday budgets and the bills put aside add up to, a month and a year. */
+function PlanBanner({ bills, monthly }: { bills: Bill[]; monthly: number }) {
+  const setAside = bills.filter(b => !b.archived && !isMonthlyBill(b)).reduce((s, b) => s + monthlySetAside(b), 0)
+  return (
+    <section className="plan-banner" aria-label="Your plan, a month">
+      <div><span>Everyday budgets</span><strong>{euro(monthly)}</strong></div><b aria-hidden>+</b>
+      <div><span>Bills to put aside</span><strong>{euro(setAside)}</strong></div><b aria-hidden>=</b>
+      <div><span>To plan for, a month</span><strong>{euro(monthly + setAside)}</strong></div>
+      <div className="plan-banner-year"><span>A year</span><strong>{euroWhole((monthly + setAside) * 12)}</strong></div>
+    </section>
   )
 }
 
@@ -39,9 +85,8 @@ const dupMsg = (code?: string, fallback = '') => (code === '23505' ? 'You alread
 
 /* ---------------- Budgets ---------------- */
 
-function BudgetsTab() {
+function BudgetsTab({ bills, bare, onMonthly }: { bills: Bill[]; bare?: boolean; onMonthly?: (cents: number) => void }) {
   const { member } = useAuth()
-  const { bills } = useBills()
   const [cats, setCats] = useState<Category[]>([])
   const [sheet, setSheet] = useState<Category | 'new' | null>(null)
   const [showOld, setShowOld] = useState(false)
@@ -55,6 +100,7 @@ function BudgetsTab() {
   const active = cats.filter(c => !c.archived), old = cats.filter(c => c.archived)
   const monthly = active.reduce((s, c) => s + c.budget_cents, 0)
   const setAside = bills.filter(b => !b.archived && !isMonthlyBill(b)).reduce((s, b) => s + monthlySetAside(b), 0) // monthly fees are already inside the everyday budgets
+  useEffect(() => { onMonthly?.(monthly) }, [monthly, onMonthly])
 
   async function setBudget(c: Category, value: string) {
     const n = Number(value.replace(',', '.'))
@@ -68,13 +114,13 @@ function BudgetsTab() {
 
   return (
     <>
-      <section className="card">
+      {!bare && <section className="card">
         <h2>Your plan</h2>
         <div className="row"><span>Everyday budgets</span><strong>{euro(monthly)} / month</strong></div>
         <div className="row"><span>Bills to put aside (not monthly)</span><strong>{euro(setAside)} / month</strong></div>
         <div className="row item"><span>Total to plan for</span><strong>{euro(monthly + setAside)} / month</strong></div>
         <p className="muted small">That is {euroWhole((monthly + setAside) * 12)} a year. Monthly fees count in the budgets below, in their category. Yearly, half-yearly and quarterly bills are kept apart so one big payment does not wreck a month.</p>
-      </section>
+      </section>}
 
       <section className="card">
         <h2>Monthly budget per category</h2>
@@ -195,9 +241,9 @@ function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: 
 
 /* ---------------- Yearly bills ---------------- */
 
-function BillsTab() {
+function BillsTab({ data }: { data: BillsData }) {
   const { member } = useAuth()
-  const { bills, payments, loading, error, reload } = useBills()
+  const { bills, payments, loading, error, reload } = data
   const [cats, setCats] = useState<Category[]>([])
   const [edit, setEdit] = useState<Bill | 'new' | null>(null)
   const [pay, setPay] = useState<Due | null>(null)

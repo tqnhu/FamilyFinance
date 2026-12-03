@@ -13,12 +13,14 @@ import ExpenseList from '../components/ExpenseList'
 import Bar from '../components/Bar'
 import GettingStarted from '../components/GettingStarted'
 import { categoryExpenses, latest, monthKey, monthOffset } from '../lib/category'
+import { compareMonths } from '../lib/compare'
 
 export default function Dashboard() {
   const { member } = useAuth()
   const [cats, setCats] = useState<Category[]>([])
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [people, setPeople] = useState<Member[]>([])
+  const [lastMonth, setLastMonth] = useState<Expense[]>([])
   const [adding, setAdding] = useState(false)
   const [version, setVersion] = useState(0) // bumped after each load so the checklist re-checks what is done
   const [editing, setEditing] = useState<Expense | null>(null)
@@ -37,6 +39,12 @@ export default function Dashboard() {
       supabase.from('members').select('*'),
     ])
     setCats(c.data ?? []); setExpenses(withTags(e.data) as unknown as Expense[]); setPeople(m.data ?? []); setVersion(v => v + 1)
+    // the month before, for the comparison in the wide top band (parents only: it sits next to "left to spend")
+    if (isParent) {
+      const before = new Date(viewed.getFullYear(), viewed.getMonth() - 1, 1)
+      const p = await supabase.from('expenses').select('amount_cents, spent_on, bill_id, monthly_fee, annual_fee').gte('spent_on', monthStart(before)).lt('spent_on', nextMonthStart(before))
+      setLastMonth((p.data ?? []) as Expense[])
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offset])
   useEffect(() => { void load() }, [load])
@@ -64,35 +72,56 @@ export default function Dashboard() {
   const monthLabel = viewed.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })
   const lastDayOfViewed = isoDate(new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0))
 
+  const cmp = compareMonths(expenses, lastMonth, viewed, now)
+  const cmpMax = Math.max(cmp.thisCents, cmp.lastCents, 1)
+  const diff = cmp.thisCents - cmp.lastCents
+
   return (
     <>
+      <div className="home-wide">
       <div className="stepper">
         <button aria-label="Previous month" onClick={() => setOffset(offset - 1)} disabled={offset <= -24}>‹</button>
         <strong>{isCurrent ? 'This month' : monthLabel}</strong>
         <button aria-label="Next month" onClick={() => setOffset(offset + 1)} disabled={isCurrent}>›</button>
       </div>
 
-      {isCurrent && <GettingStarted onAddExpense={() => setAdding(true)} version={version} />}
+      <div className="home-getting">{isCurrent && <GettingStarted onAddExpense={() => setAdding(true)} version={version} />}</div>
 
       {isParent && budget > 0 ? (
-        <section className="card leftcard">
+        <section className="card leftcard home-band">
           <p className="muted">{isCurrent ? 'Left to spend this month' : `Left of the budget in ${monthLabel}`}</p>
           <div className="big">{left >= 0 ? euroTidy(left) : `${euroTidy(-left)} over`}</div>
           <Bar spent={total} budget={budget}
             label={`${euroTidy(total)} spent of ${euroTidy(budget)}${isCurrent ? ` · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left${left > 0 ? ` · about ${euroTidy(Math.floor(left / daysLeft))} a day` : ''}` : ''}`} />
           {billsPaid > 0 && <p className="muted small">Not counted: {euro(billsPaid)} of yearly bills and annual fees {isCurrent ? 'this month' : 'that month'}.</p>}
+          {/* the rest of the wide top band: hidden on a phone, where only the figure above shows */}
+          <div className="band-extra band-compare" role="group" aria-label="This month against last month">
+            <p className="muted">{isCurrent ? 'This month against last month' : `${monthLabel} against the month before`}</p>
+            <div className="cmp-bars">
+              {([[cmp.lastLabel, cmp.lastCents, 'was'], [cmp.thisLabel, cmp.thisCents, 'now']] as const).map(([label, cents, kind]) => (
+                <div key={kind} className="cmp-col"><div className={`cmp-bar ${kind}`} style={{ height: `${Math.max(3, Math.round(cents / cmpMax * 64))}px` }} /><strong>{euroTidy(cents)}</strong><span className="muted small">{label}</span></div>
+              ))}
+            </div>
+            <p className="muted small">{cmp.lastCents === 0 ? 'Nothing to compare with yet.' : diff === 0 ? 'The same as the month before.' : `${euroTidy(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the month before.`}</p>
+          </div>
+          {isCurrent && (
+            <div className="band-extra band-days">
+              <div><span className="muted">Days left</span><strong>{daysLeft}</strong></div>
+              <div><span className="muted">About a day</span><strong>{left > 0 ? euroTidy(Math.floor(left / daysLeft)) : '–'}</strong></div>
+            </div>
+          )}
         </section>
       ) : (
-        <section className="card">
+        <section className="card home-band">
           <p className="muted">{isParent ? 'Family spending' : 'Your spending'} {isCurrent ? 'this month' : `in ${monthLabel}`}</p>
           <div className="big">{euro(total)}</div>
           {billsPaid > 0 && <p className="muted small">Not counted: {euro(billsPaid)} of yearly bills and annual fees {isCurrent ? 'this month' : 'that month'}.</p>}
         </section>
       )}
 
-      {isParent && isCurrent && <DueSoon />}
+      <div className="home-due">{isParent && isCurrent && <DueSoon />}</div>
 
-      <section>
+      <section className="home-tiles">
         <h2>By category</h2>
         {tiles.length > 0 && <p className="muted small">{isParent ? 'Tightest first. ' : ''}Tap one to see its details.</p>}
         <div className="tiles">
@@ -127,8 +156,9 @@ export default function Dashboard() {
         {!everyday.length && <p className="muted">No expenses {isCurrent ? 'yet this month' : 'in this month'}.</p>}
       </section>
 
-      <ExpenseList expenses={expenses} cats={cats} title={isCurrent ? 'Recent' : 'Expenses'} nameOf={nameOf} canEdit={canEdit}
-        onEdit={setEditing} onChanged={() => void load()} />
+      <div className="home-recent"><ExpenseList expenses={expenses} cats={cats} title={isCurrent ? 'Recent' : 'Expenses'} nameOf={nameOf} canEdit={canEdit}
+        onEdit={setEditing} onChanged={() => void load()} /></div>
+      </div>
 
       <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>+</button>
       {adding && <AddExpense cats={cats.filter(c => !c.archived)} defaultDate={isCurrent ? undefined : lastDayOfViewed} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}

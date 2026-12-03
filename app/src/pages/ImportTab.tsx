@@ -15,6 +15,7 @@ import { MAX_TAGS } from '../lib/expenseTags'
 import { classify, patternFromNote } from '../lib/classify'
 import { useRules, useRuleActions } from '../lib/rules'
 import { activeSubs, useSubcategories } from '../lib/subcategories'
+import { useWide } from '../lib/media'
 
 type Edit = { selected?: boolean; cat?: string | null; annual?: boolean; sub?: string }
 type Past = { batch: string; count: number; total: number; first: string; last: string; created: string }
@@ -22,6 +23,7 @@ const CHUNK = 200
 
 export default function ImportTab() {
   const { member } = useAuth()
+  const wide = useWide()
   const [cats, setCats] = useState<Category[]>([])
   const [fileName, setFileName] = useState('')
   const [table, setTable] = useState<Table | null>(null)
@@ -242,10 +244,10 @@ export default function ImportTab() {
         </section>
       )}
 
-      {rows.length > 0 && (
-        <section className="card">
-          <h2>Review</h2>
-          <p className="sorted" role="status"><strong>{sorted} of {rows.length}</strong> sorted automatically{rows.length - sorted > 0 ? <>, <b>{rows.length - sorted} need you</b></> : ''}.</p>
+      {rows.length > 0 && (() => {
+        const head = (
+          <>
+            <p className="sorted" role="status"><strong>{sorted} of {rows.length}</strong> sorted automatically{rows.length - sorted > 0 ? <>, <b>{rows.length - sorted} need you</b></> : ''}.</p>
           {rows.length - sorted > 0 && (
             <div className="seg small-seg" role="group" aria-label="Which rows to show">
               <button aria-pressed={!onlyUnsure} className={!onlyUnsure ? 'on' : ''} onClick={() => setOnlyUnsure(false)}>All {rows.length}</button>
@@ -256,6 +258,76 @@ export default function ImportTab() {
             <button onClick={() => setEdits(Object.fromEntries(rows.map(r => [r.line, { ...edits[r.line], selected: true }])))}>Select all</button>
             <button onClick={() => setEdits(Object.fromEntries(rows.map(r => [r.line, { ...edits[r.line], selected: false }])))}>Select none</button>
           </div>
+          </>
+        )
+        const foot = (
+          <>
+          <TagsPicker tags={tags} value={tagIds} onChange={setTagIds} onCreate={createTag} label="Tag all these expenses (optional, up to 5), e.g. a holiday statement" />
+          <label className="annual-opt">
+            <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+            <span>Remember the categories and subcategories I choose here<small className="muted"> Only for descriptions where I change the suggestion. You can review them in Settings, Configuration.</small></span>
+          </label>
+          {annualChosen.length > 0 && (
+            <p className="muted small" role="status">{annualChosen.length} marked as {annualChosen.length === 1 ? 'an annual fee' : 'annual fees'} ({euro(annualTotal)}): kept out of monthly spending, budgets and the breakdown. You can change this later by editing the expense.</p>
+          )}
+          {missing > 0 && <p className="error">{missing} selected {missing === 1 ? 'expense needs' : 'expenses need'} a category.</p>}
+          <button className="primary" disabled={busy || !chosen.length || missing > 0} onClick={doImport}>
+            {busy ? 'Importing…' : `Import ${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} (${euro(total)})${monthKey ? ` into ${monthName(monthKey).split(' ')[0]}` : ''}`}
+          </button>
+          <p className="muted small">The next import gets smarter: categories you choose now are remembered for similar descriptions.</p>
+          </>
+        )
+        const dupCount = rows.filter(r => r.dup).length
+        return wide ? (
+          <div className="imp-wide">
+            <section className="card imp-table" aria-label="Rows to import">
+              <h2>{fileName || 'Review'}</h2>
+              {head}
+              <div className="imp-trow imp-thead" aria-hidden><span /><span>Date</span><span>Description</span><span className="num">Amount</span><span>Category</span><span>Subcategory</span><span>Annual</span><span>Status</span></div>
+              {shownRows.map(r => (
+                <div key={r.line} className={`imp-trow ${r.selected ? '' : 'off'}`}>
+                  <input type="checkbox" checked={r.selected} aria-label={`Import ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { selected: e.target.checked })} />
+                  <span className="imp-date">{r.date}{r.original !== r.date && <small className="muted"> was {r.original}</small>}</span>
+                  <span className="imp-note" title={r.note}>{r.note || '(no description)'}</span>
+                  <strong className="num">{euro(r.cents)}</strong>
+                  <select aria-label={`Category for ${r.note || 'row'}`} value={r.cat ?? ''} onChange={e => setEdit(r.line, { cat: e.target.value || null, sub: undefined })}>
+                    <option value="">Choose…</option>
+                    {activeCats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
+                  </select>
+                  {activeSubs(subs, r.cat).length > 0 ? (
+                    <select aria-label={`Subcategory for ${r.note || 'row'}`} value={r.subId ?? ''} onChange={e => setEdit(r.line, { sub: e.target.value })}>
+                      <option value="">None</option>
+                      {activeSubs(subs, r.cat).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                    </select>
+                  ) : <span className="muted" aria-hidden>–</span>}
+                  <label className="imp-annual">
+                    <input type="checkbox" checked={r.annual} aria-label={`Annual fee: ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { annual: e.target.checked })} />
+                    {r.hint && edits[r.line]?.annual === undefined && <span title="The description looks like a yearly fee">✨</span>}
+                  </label>
+                  <span className="imp-status" title={r.chosen ? '' : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}>
+                    <span className={`chip-label ${r.chosen ? 'mine' : r.suggested ? (r.suggested.source === 'history' ? 'learned' : 'rule') : 'unsure'}`}>{r.chosen ? 'Your choice' : r.suggested ? (r.suggested.source === 'history' ? 'Learned' : 'Rule') : 'Unsure'}</span>
+                    {r.dup && <span className="tag warn">duplicate</span>}
+                  </span>
+                </div>
+              ))}
+            </section>
+            <aside className="imp-aside">
+              <section className="card">
+                <h2>Summary</h2>
+                <div className="row"><span>Rows in the file</span><strong>{rows.length}</strong></div>
+                <div className="row"><span>Will be imported</span><strong>{chosen.length}</strong></div>
+                <div className="row muted"><span>Possible duplicates</span><span>{dupCount}</span></div>
+                <div className="row item"><span>Total</span><strong>{euro(total)}</strong></div>
+              </section>
+              <section className="card">
+                {foot}
+              </section>
+            </aside>
+          </div>
+        ) : (
+          <section className="card">
+            <h2>Review</h2>
+            {head}
           <div className="imp-list">
             {shownRows.map(r => (
               <div key={r.line} className={`imp-row ${r.selected ? '' : 'off'}`}>
@@ -288,21 +360,10 @@ export default function ImportTab() {
               </div>
             ))}
           </div>
-          <TagsPicker tags={tags} value={tagIds} onChange={setTagIds} onCreate={createTag} label="Tag all these expenses (optional, up to 5), e.g. a holiday statement" />
-          <label className="annual-opt">
-            <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
-            <span>Remember the categories and subcategories I choose here<small className="muted"> Only for descriptions where I change the suggestion. You can review them in Settings, Configuration.</small></span>
-          </label>
-          {annualChosen.length > 0 && (
-            <p className="muted small" role="status">{annualChosen.length} marked as {annualChosen.length === 1 ? 'an annual fee' : 'annual fees'} ({euro(annualTotal)}): kept out of monthly spending, budgets and the breakdown. You can change this later by editing the expense.</p>
-          )}
-          {missing > 0 && <p className="error">{missing} selected {missing === 1 ? 'expense needs' : 'expenses need'} a category.</p>}
-          <button className="primary" disabled={busy || !chosen.length || missing > 0} onClick={doImport}>
-            {busy ? 'Importing…' : `Import ${chosen.length} ${chosen.length === 1 ? 'expense' : 'expenses'} (${euro(total)})${monthKey ? ` into ${monthName(monthKey).split(' ')[0]}` : ''}`}
-          </button>
-          <p className="muted small">The next import gets smarter: categories you choose now are remembered for similar descriptions.</p>
-        </section>
-      )}
+            {foot}
+          </section>
+        )
+      })()}
 
       {past.length > 0 && (
         <section className="card">
