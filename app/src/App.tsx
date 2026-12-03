@@ -9,6 +9,7 @@ import Plan from './pages/Plan'
 import Jars from './pages/Jars'
 import Goals from './pages/Goals'
 import Review from './pages/Review'
+import SearchAll from './pages/SearchAll'
 import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
 import UserMenu from './components/UserMenu'
@@ -40,12 +41,14 @@ function Frame() {
       <header>
         <UserMenu />
         {family && <span className="muted small header-family">{family.name}</span>}
+        <NavLink to="/search" className="header-search" aria-label="Search all months" title="Search all months">⌕</NavLink>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/jars" element={<Jars />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/search" element={<SearchAll />} />
           <Route path="/review" element={<Review />} />
           <Route path="/settings" element={<Settings />} />
           {member.role === 'parent' && <Route path="/plan" element={<Plan />} />}

@@ -20,7 +20,7 @@ Each check does one of two things:
 | **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
 | **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
 
-**About 870 checks in 25 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+**About 915 checks in 26 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
 
 ---
 
@@ -80,6 +80,7 @@ The number is how many checks the script has.
 |---|---:|---|
 | `review` | 126 | Month (pie, bars, flow, budget hints), Year (goals), the wide two-column layout, the period picker |
 | `review-click` | 29 | Clicking a chart opens that category; the bar per category; Spending by day |
+| `search` | 43 | Search by note or amount: Home box, the all-months page, Review Month, phone and child |
 | `category-details` | 46 | The category preview on Home and the category detail page |
 | `getting-started-badges` | 50 | The getting-started checklist and the tab badges |
 | `wide-screen` | 33 | Wide layouts at 1280 px (Home band, Plan side by side, Year tab, import table) and the phone layouts unchanged at 390 px |

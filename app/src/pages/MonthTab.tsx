@@ -12,6 +12,8 @@ import { useSubcategories } from '../lib/subcategories'
 import { useWide } from '../lib/useWide'
 import type { Category, Expense } from '../lib/types'
 import type { Tag } from '../lib/tags'
+import { filterBySearch } from '../lib/search'
+import SearchToggle from '../components/SearchToggle'
 import { describeChoice, filterByTags, splitChoice } from '../lib/tagfilter'
 import TagFilter from '../components/TagFilter'
 import TaggedExpenses from '../components/TaggedExpenses'
@@ -22,7 +24,7 @@ import ChartToggle from '../components/ChartToggle'
 import SliceBars from '../components/SliceBars'
 import DayChart from '../components/DayChart'
 
-type Row = Pick<Expense, 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
+type Row = Pick<Expense, 'note' | 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>
 
 const monthName = (d: Date, style: 'long' | 'short' = 'long') => d.toLocaleDateString('en-IE', { month: style })
 const deltaText = (d: number, vs: string) => `${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${d === 0 ? 'same' : euroTidy(Math.abs(d))} vs ${vs}`
@@ -30,6 +32,7 @@ const deltaText = (d: number, vs: string) => `${d > 0 ? '▲' : d < 0 ? '▼' : 
 /** Review → Month: where one month's money went, compared with the month before. Opens on the current month. */
 export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { monthKey: string; tags: Tag[]; choice: string[]; setChoice: (c: string[]) => void }) {
   const [compare, setCompare] = useState(true)
+  const [query, setQuery] = useState('') // the search box (notes and amounts); kept when the month changes
   const [open, setOpen] = useState<string | null | undefined>(undefined) // undefined = the first row, until the user chooses
   const [chart, setChart] = useChart()
   const [rows, setRows] = useState<Row[] | null>(null)
@@ -65,29 +68,31 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, version])
 
-  const filtered = choice.length > 0
+  const searching = query.trim() !== ''
+  const filtered = choice.length > 0 || searching
   const choiceKey = choice.join(',')
   useEffect(() => { // what carries the chosen tags over all time, so a trip that spans months has its grand total
-    if (!filtered) return setAllTime(null)
+    if (choice.length === 0 || searching) return setAllTime(null)
     let alive = true
     const { ids, untagged } = splitChoice(choice)
     void supabase.rpc('tags_total', { tag_ids: ids, include_untagged: untagged }).then(r => { const x = (r.data as { total_cents: number; n: number }[] | null)?.[0]; if (alive && !r.error && x) setAllTime({ total: Number(x.total_cents), n: Number(x.n) }) })
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choiceKey, version])
+  }, [choiceKey, version, searching])
 
   const model: B | null = useMemo(() => {
     if (!rows) return null
     const { cur, prev } = splitForComparison(rows, key)
     // while a tag is chosen the budgets are left out: a budget covers all spending, not one tag
-    return breakdown(filterByTags(cur, choice), compare ? filterByTags(prev, choice) : null, filtered ? cats.map(c => ({ ...c, budget_cents: 0 })) : cats, tagList, filtered ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs)
+    const pick = (r: Row[]) => filterBySearch(filterByTags(r, choice), query)
+    return breakdown(pick(cur), compare ? pick(prev) : null, filtered ? cats.map(c => ({ ...c, budget_cents: 0 })) : cats, tagList, filtered ? subs.map(x => ({ ...x, budget_cents: 0 })) : subs)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, cats, tagList, subs, key, compare, choiceKey])
+  }, [rows, cats, tagList, subs, key, compare, choiceKey, query])
 
   const prevDate = new Date(viewed.getFullYear(), viewed.getMonth() - 1, 1)
   const prevName = monthName(prevDate, 'short'), prevLong = monthName(prevDate)
   const monthLabel = viewed.toLocaleDateString('en-IE', { month: 'long', year: 'numeric' })
-  const about = filtered ? ` tagged ${describeChoice(choice, tags)}` : ''
+  const about = (choice.length > 0 ? ` tagged ${describeChoice(choice, tags)}` : '') + (searching ? ` matching “${query.trim()}”` : '')
   const caption = w.current ? `Everyday spending${about}, 1 to ${w.lastDay} ${monthName(viewed)}` : `Everyday spending${about} in ${monthName(viewed)}`
   const pickedId = model ? (model.slices.find(s => s.id === open)?.id ?? model.slices[0]?.id) : undefined
   const pickedSlice = model?.slices.find(s => s.id === pickedId)
@@ -99,7 +104,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const budgetOfSlice = (s: { categoryId: string | null }) => (filtered || !s.categoryId ? 0 : cats.find(c => c.id === s.categoryId)?.budget_cents ?? 0)
   // the days of the month, for the chart under the pie: everyday spending only, like the figure at the top
   const daysIn = new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0).getDate()
-  const monthRows = useMemo(() => (rows ? filterByTags(splitForComparison(rows, key).cur, choice).filter(x => !isSeparateBill(x)) : []), [rows, key, choiceKey])
+  const monthRows = useMemo(() => (rows ? filterBySearch(filterByTags(splitForComparison(rows, key).cur, choice), query).filter(x => !isSeparateBill(x)) : []), [rows, key, choiceKey, query])
   const perDay = spendByDay(monthRows, daysIn)
   const dayNow = dayPick?.key === key && perDay[dayPick.day - 1] > 0 ? dayPick.day : null
   const dayDate = (d: number) => new Date(viewed.getFullYear(), viewed.getMonth(), d).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -109,7 +114,11 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
 
   return (
     <>
-      <TagFilter tags={tags} choice={choice} onChange={setChoice} />
+      <div className="tagrow">
+        <TagFilter tags={tags} choice={choice} onChange={setChoice} />
+        <SearchToggle onQuery={setQuery} />
+      </div>
+      {searching && <p className="searchinfo" role="status"><span>Filter on · {monthRows.length} {monthRows.length === 1 ? 'expense' : 'expenses'}. Budgets are hidden while a filter is on.</span><Link className="link small" to={`/search?q=${encodeURIComponent(query.trim())}`}>All months ›</Link></p>}
       <div className="bd-controls end">
         <label className="bd-compare">
           <span>Compare with {prevLong}</span>
@@ -204,7 +213,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
               </>
             )}
           </section>
-          {filtered && <TaggedExpenses from={w.start} to={w.end} choice={choice} title={`Expenses${about}`} cats={cats} version={version} onChanged={() => setVersion(v => v + 1)} />}
+          {choice.length > 0 && <TaggedExpenses from={w.start} to={w.end} choice={choice} title={`Expenses${about}`} cats={cats} version={version} onChanged={() => setVersion(v => v + 1)} />}
           <p className="muted small">{filtered ? 'Budgets cover all spending, so their hints are hidden while a tag is chosen. ' : ''}{compare ? `The comparison uses ${w.current ? `the same days of ${prevLong}` : `all of ${prevLong}`}. ` : ''}Monthly fees count as everyday spending in the month charged.{filtered ? '' : " Budgets are today's budgets."}</p>
         </>
       )}

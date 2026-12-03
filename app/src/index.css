@@ -421,3 +421,19 @@ button.sbar-row:hover { background:var(--bg) } button.sbar-row.on { background:v
 .sbar-tick { position:absolute; top:-3px; width:2px; height:22px; background:var(--fg); opacity:.65 }
 .sbar-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; font-size:.9rem }
 .sbar-note { margin:4px 6px 0 }
+
+/* Search: a magnifier button that grows into a box, next to the title of a list */
+.titlerow { display:flex; align-items:center; gap:10px; margin-bottom:4px } .titlerow h2 { margin:0 }
+.searchbtn { width:38px; height:38px; padding:0; margin:0; flex:0 0 auto; border-radius:10px; font-size:1.15rem; line-height:1; display:inline-flex; align-items:center; justify-content:center }
+.searchbox { flex:1; min-width:0; display:flex; align-items:center; gap:8px; border:2px solid var(--brand); border-radius:12px; padding:0 8px 0 12px; height:38px; background:var(--card) }
+.searchbox input { flex:1; min-width:0; border:0; outline:0; background:transparent; padding:0; margin:0; height:100%; font:inherit; color:inherit }
+.searchbox .link { padding:4px 8px; margin:0; width:auto }
+.searchinfo { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0 2px; font-size:.9rem; color:var(--brand); font-weight:600 }
+.searchinfo .link { font-weight:400 }
+.searchall { display:block; margin-top:8px; padding-top:10px; border-top:1px solid var(--line); font-weight:600; font-size:.9rem }
+.searchpage .searchbox { height:46px } .searchpage-filters { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; align-items:center } .searchpage-filters select { width:auto; margin:0 }
+.searchpage mark, .row mark { background:#fff0a8; color:inherit; border-radius:3px; padding:0 1px }
+.tagrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px } .tagrow > .tagfilter { flex:1; min-width:0 } .tagrow > .searchbox { flex:1 1 100% } .tagrow > .searchbtn { margin-left:auto }
+.searchgroup { display:flex; justify-content:space-between; align-items:baseline; width:100%; background:none; border:0; padding:6px 0; margin:0; text-align:left; font:inherit; color:inherit }
+.searchsum { background:color-mix(in srgb, var(--brand) 10%, var(--card)); border-color:var(--brand) }
+.header-search { margin-left:auto; text-decoration:none; font-size:1.2rem; padding:6px 10px }

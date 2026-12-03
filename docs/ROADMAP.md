@@ -69,6 +69,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 37 | Category page on wide screens: summary beside a day-by-day chart (tap a day to list only that day), the list beside the subcategories with their budget bars. Phones unchanged | ✅ Done | Medium | M | none |
 | 38 | Review: Month Bars view with a bar per category (budget tick) beside the list, a Spending by day chart (tap a day to list it), and every chart (pie, bars, flow; Month and Year) clickable: a click opens that category's details, lights it up and dims the rest | ✅ Done | Medium | M | none |
 | 39 | Home: the month name is a picker (grid of months with totals, like Review's without the whole year); the wide band swaps Days left / About a day for a pie of the month's split | ✅ Done | Medium | S | none |
+| 40 | Search by note or amount: a magnifier next to the Home list title and the Review Month tag row (grows into a box), plus an all-months search page | ✅ Done | High | M | #38 (done) |
 
 ## 2. Done in the latest release
 
@@ -239,7 +240,7 @@ Shows where the money went and what share that is.
 * **Working with the data.** Edit and delete expenses, browse older months, receipt photos, CSV bank import with undo, tags with month, year and all-time totals, a Home tag filter and bulk tagging, category previews and detail pages, and where the money goes with shares as a pie, bars or a flow diagram.
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 513 database checks, 296 unit tests and about 870 browser checks, plus architecture and user-journey documents.
+* **Quality.** 513 database checks, 303 unit tests and about 915 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

@@ -1,4 +1,7 @@
 import { Fragment, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { filterBySearch } from '../lib/search'
+import SearchToggle from './SearchToggle'
 import { supabase } from '../lib/supabase'
 import { euro, today as todayIso } from '../lib/money'
 import { NO_TAG, bulkMessage, chunk, usedTagIds, visibleExpenses } from '../lib/expense'
@@ -28,6 +31,8 @@ const PAGE = 30
 export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, onEdit, onChanged, groups }: Props) {
   const { tags, create: createTag, reload: reloadTags } = useTags()
   const [filter, setFilter] = useState('')
+  const [boxKey, setBoxKey] = useState(0) // changing it empties and closes the search box
+  const [query, setQuery] = useState('') // the search box: kept when stepping between months
   const [showAll, setShowAll] = useState(false)
   const [selecting, setSelecting] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -45,11 +50,11 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   // It only resets if the tag itself is gone.
   const active = filter === '' || filter === NO_TAG || tags.some(t => t.id === filter) ? filter : ''
   const shown = useMemo(() => {
-    const list = visibleExpenses(expenses, active)
+    const list = filterBySearch(visibleExpenses(expenses, active), query)
     if (!groups) return list
     const rank = (x: Expense) => { const i = groups.order.indexOf(groups.of(x)); return i < 0 ? groups.order.length : i }
     return [...list].sort((a, b) => rank(a) - rank(b)) // a stable sort: newest first stays inside each group
-  }, [expenses, active, groups])
+  }, [expenses, active, groups, query])
   const shownTotal = shown.reduce((s, x) => s + x.amount_cents, 0)
   const selectable = (x: Expense) => canEdit(x) && !x.bill_id // bill payments are changed on the Plan page
   const selectableShown = shown.filter(selectable)
@@ -112,7 +117,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
 
   return (
     <section className="card">
-      <h2>{title}</h2>
+      <div className="titlerow"><h2>{title}</h2>{!groups && <SearchToggle key={boxKey} onQuery={q => { setQuery(q); setShowAll(false); setPicked(new Set()) }} />}</div>
 
       {(tags.length > 0 || selectableShown.length > 0) && (
         <div className="listbar">
@@ -133,6 +138,11 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
 
       {status && <p className="status" role="status">{status} {undo.length > 0 && <button className="link small" onClick={() => void undoMove()}>Undo</button>} <button className="link small" onClick={() => { setStatus(''); setUndo([]) }}>dismiss</button></p>}
 
+      {query.trim() !== '' && (
+        <p className="searchinfo" role="status"><span>{shown.length} {shown.length === 1 ? 'expense' : 'expenses'} · {euro(shownTotal)}</span>
+          <button className="link small" onClick={() => { setQuery(''); setBoxKey(k => k + 1) }}>Clear</button></p>
+      )}
+
       {active !== '' && (
         <p className="muted small">
           {active === NO_TAG ? 'Without a tag' : `#${tagName(active) ?? ''}`}: <strong>{shown.length} {shown.length === 1 ? 'expense' : 'expenses'} · {euro(shownTotal)}</strong>
@@ -147,7 +157,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
         </div>
       )}
       {!selecting && shown.length > 0 && <p className="muted small">Tap an expense to fix a mistake.</p>}
-      {shown.length === 0 && <p className="muted">{active === '' ? 'No expenses yet.' : 'Nothing here for this month.'}</p>}
+      {shown.length === 0 && <p className="muted">{query.trim() !== '' ? `Nothing matches “${query.trim()}” this month.` : active === '' ? 'No expenses yet.' : 'Nothing here for this month.'}</p>}
 
       {rows.map((x, i) => {
         const g = groups?.of(x)
@@ -177,6 +187,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
           </Fragment>
         )
       })}
+      {query.trim() !== '' && !groups && <Link className="searchall" to={`/search?q=${encodeURIComponent(query.trim())}`}>Search all months for “{query.trim()}” ›</Link>}
       {!showAll && !selecting && shown.length > PAGE && <button className="link" onClick={() => setShowAll(true)}>Show all {shown.length}</button>}
 
       {selecting && (
