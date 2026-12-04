@@ -22,6 +22,11 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 
 ## What it does
 
+### Look and learning
+- **Quiet garden:** a calm, nature-coloured look in light and dark, with Lora and Nunito Sans bundled in the app.
+- **A growing plant:** on Home it shows whether the month’s spending keeps pace with the days; on Goals and a child’s Jars it grows with the savings and blooms when the goal is full.
+- **Short notes, never questions:** a weekly money note on Home, *Good to know* for children, what a category has left after saving an expense, and *What changed* on Review, Month. The general notes live in `app/src/lib/learning.ts`.
+
 ### Family and accounts
 - Family login (email or username), parent and child roles, forgiving invite codes.
 - Forgot-password by email. A menu on your name: My profile, Family settings, Configuration (tags and rules, parents only).
@@ -45,7 +50,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Bills** (Plan): insurance and similar, with due dates, mark paid, monthly set-aside and reminders. Monthly bills count as normal spending; yearly ones are kept apart. Changing a bill from monthly to yearly warns first and removes its recorded payments; deleting a bill keeps or deletes its payments (your choice).
 
 ### Home
-- A month picker (the month name opens a grid of months with their totals), what is left to spend with days left and a daily figure, then a tile per category, tightest first. Tap a tile for budget left, comparison with last month, tags and its expenses.
+- A month picker (the month name opens a grid of months with their totals), what is left to spend with days left and a daily figure, then the categories, tightest first (one list on a phone, tiles on wide screens). Tap one for budget left, comparison with last month, tags and its expenses.
 - **Search:** a magnifier next to the list title grows into a box. Type words from the note, or amounts: `12.50`, `>20`, `<5`, `10-50`.
 - On screens 900 px and wider: a top band (left to spend, this month against last, a pie of where it went), tiles four across, and Bills coming up, Recent and Get started in a side column.
 

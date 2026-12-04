@@ -12,6 +12,7 @@ import Review from './pages/Review'
 import SearchAll from './pages/SearchAll'
 import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
+import Icon from './components/Icon'
 import UserMenu from './components/UserMenu'
 import { badgeText, useBadges } from './lib/badges'
 import { useTrackScreens } from './lib/usage'
@@ -41,7 +42,7 @@ function Frame() {
       <header>
         <UserMenu />
         {family && <span className="muted small header-family">{family.name}</span>}
-        <NavLink to="/search" className="header-search" aria-label="Search all months" title="Search all months">⌕</NavLink>
+        <NavLink to="/search" className="header-search" aria-label="Search all months" title="Search all months"><Icon name="search" /></NavLink>
       </header>
       <main>
         <Routes>
@@ -56,11 +57,11 @@ function Frame() {
         </Routes>
       </main>
       <nav className="tabs">
-        <NavLink to="/" end><span>🏠</span>Home</NavLink>
-        <NavLink to="/jars"><span className="tabicon">🫙<Badge n={badges.jars} what={member.role === 'parent' ? 'waiting' : 'new answers'} /></span>Jars</NavLink>
-        <NavLink to="/goals"><span>🎯</span>Goals</NavLink>
-        {member.role === 'parent' && <NavLink to="/review"><span>📊</span>Review</NavLink>}
-        {member.role === 'parent' && <NavLink to="/plan"><span className="tabicon">📋<Badge n={badges.plan} what="bills due" /></span>Plan</NavLink>}
+        <NavLink to="/" end><span className="tabicon"><Icon name="home" /></span>Home</NavLink>
+        <NavLink to="/jars"><span className="tabicon"><Icon name="jar" /><Badge n={badges.jars} what={member.role === 'parent' ? 'waiting' : 'new answers'} /></span>Jars</NavLink>
+        <NavLink to="/goals"><span className="tabicon"><Icon name="goal" /></span>Goals</NavLink>
+        {member.role === 'parent' && <NavLink to="/review"><span className="tabicon"><Icon name="review" /></span>Review</NavLink>}
+        {member.role === 'parent' && <NavLink to="/plan"><span className="tabicon"><Icon name="plan" /><Badge n={badges.plan} what="bills due" /></span>Plan</NavLink>}
       </nav>
     </>
   )

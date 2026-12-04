@@ -84,7 +84,8 @@ The number is how many checks the script has.
 | `search` | 43 | Search by note or amount: Home box, the all-months page, Review Month, phone and child |
 | `category-details` | 46 | The category preview on Home and the category detail page |
 | `getting-started-badges` | 50 | The getting-started checklist and the tab badges |
-| `wide-screen` | 33 | Wide layouts at 1280 px (Home band, Plan side by side, Year tab, import table) and the phone layouts unchanged at 390 px |
+| `garden` | 16 | The growing plant, the notes (none asks a question), left after saving, What changed, a child’s garden, the tabs fitting a phone |
+| `wide-screen` | 41 | Wide layouts at 1280 px (Home band, Plan side by side, Year tab, import table) and the phone layouts at 390 px |
 
 ### 👪 Account and data
 

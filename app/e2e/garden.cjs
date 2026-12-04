@@ -1,0 +1,122 @@
+const { chromium } = require('playwright')
+const { withEt, flat, tagsOf } = require('./etshim.cjs')
+const S = process.argv[2]
+const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
+const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7), Y = now.getFullYear()
+const goYear = async pg => { await pg.locator('.periodbtn').click(); await pg.getByRole('button', { name: /^Whole year/ }).click() }
+const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
+const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia' }
+const C = (id, name, emoji = '•') => ({ id, name, emoji, budget_cents: 0, archived: false })
+const B = (c, cents) => ({ ...c, budget_cents: cents })
+const baseCats = [B(C('g', 'Groceries', '🛒'), 100000), B(C('t', 'Transport', '🚌'), 60000), B(C('k', 'Kids', '🧸'), 60000), B(C('e', 'Eating out', '🍕'), 30000), C('l', 'Leisure', '🎮')]
+const tags = [{ id: 't1', name: 'Weekly shop', archived: false }, { id: 't2', name: 'Party', archived: false }]
+const results = []; let failed = false
+const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
+const day = (m, d) => `${ym(m)}-${String(d).padStart(2, '0')}`
+const prevDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
+const cut = Math.min(now.getDate(), prevDays) // last month counts up to this day
+
+async function open(path, o = {}) {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: o.width ?? 390, height: 1500 } })
+  const log = [], errors = []; const page = await ctx.newPage()
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', async m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to load resource/.test(m.text())) errors.push(m.text() + ' ' + (await Promise.all(m.args().map(a => a.jsonValue().catch(() => '')))).slice(1).join(' ').replace(/\s+/g, ' ').slice(0, 400)) })
+  const sess = { access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, user: { id: o.asKid ? 'k1' : 'p1', email: 'a@b.c', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: now.toISOString() } }
+  await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)])
+  const st = { expenses: [], cats: baseCats, summary: [], ...o }
+  await page.route(SB + '/**', async route => {
+    const rq = route.request(), u = new URL(rq.url()), p = u.pathname, m = rq.method()
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+    const json = (x, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: cors, body: JSON.stringify(x) })
+    if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (p.startsWith('/rest/v1/rpc/')) {
+      const n = p.split('/').pop(), body = rq.postData() ? JSON.parse(rq.postData()) : {}; log.push({ k: 'rpc', n, body })
+      if (n === 'year_summary') return json(st.summary)
+      if (n === 'year_summary_by_tag') return json(st.tagSummary || [])
+      if (n === 'expenses_with_tags') {
+        const need = body.tag_ids || []
+        return json(st.expenses.filter(x => x.spent_on >= body.from_d && x.spent_on < body.to_d && (need.length ? need.every(t => tagsOf(x).includes(t)) : body.include_untagged && !tagsOf(x).length)))
+      }
+      if (n === 'tags_total') return json([{ total_cents: 249000, n: 38 }])
+      return json(n === 'settle_allowance' ? 0 : n === 'child_stats' ? { streak: 0, best_streak: 0, badges: [] } : [])
+    }
+    if (!p.startsWith('/rest/v1/')) return json({})
+    const tb = p.split('/').pop(), single = (rq.headers()['accept'] || '').includes('vnd.pgrst.object')
+    if (m !== 'GET') return json([])
+    if (tb === 'expenses') {
+      const wantFee = u.searchParams.get('annual_fee') === 'eq.true'
+      log.push({ k: 'GET', tb, q: u.search })
+      let rows = st.expenses; for (const r of u.searchParams.getAll('spent_on')) { const [op, ...v] = r.split('.'); const val = v.join('.'); rows = rows.filter(x => op === 'gte' ? x.spent_on >= val : op === 'lt' ? x.spent_on < val : true) }
+      const want = (u.searchParams.get('expense_tags.tag_id') || '').replace(/^in\.\(|\)$/g, '').split(',').filter(Boolean)
+      if (want.length) rows = rows.filter(x => tagsOf(x).some(t => want.includes(t)))
+      if (u.searchParams.get('expense_tags') === 'is.null') rows = rows.filter(x => !tagsOf(x).length)
+      if (wantFee) rows = rows.filter(x => x.annual_fee); return json(withEt(rows))
+    }
+    if (tb === 'expense_tags') { const ids = (decodeURIComponent(u.search).match(/expense_id=in\.\(([^)]*)\)/) || [])[1]; const all = flat(st.expenses); return json(ids ? all.filter(r => ids.split(',').includes(r.expense_id)) : all) }
+    const map = { categories: st.cats, members: o.asKid ? [KID, P] : [P, KID], bills: st.bills || [], bill_payments: [], tags, goals: st.goals || [], goal_contributions: st.contribs || [] }
+    let rows = map[tb] || []; const uid = u.searchParams.get('user_id'); if (tb === 'members' && uid) rows = rows.filter(r => 'eq.' + r.user_id === uid)
+    return json(single ? (rows[0] ?? null) : rows)
+  })
+  await page.goto('http://localhost:5173' + path); await page.waitForTimeout(1100)
+  return { b, page, log, errors, st }
+}
+const x = (id, cat, cents, spent_on, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: cents, note: id, spent_on, bill_id: null, monthly_fee: false, tag_id: null, ...o })
+// This month (€2,260): Groceries 720 (540 weekly shop, 100 party, 80 untagged), Transport 480, Kids 410, Eating out 360, Leisure 290.
+// Last month (same days): Groceries 660, Transport 515, Kids 370, Eating out 275, Leisure 310.
+const data = () => [
+  x('g1', 'g', 54000, day(0, 1), { tag_id: 't1' }), x('g2', 'g', 10000, day(0, 1), { tag_id: 't2' }), x('g3', 'g', 8000, day(0, 1)),
+  x('t1', 't', 45000, day(0, 1)), x('t2', 't', 3000, day(0, 1), { bill_id: 'b1', monthly_fee: true }), // a monthly fee counts
+  x('k1', 'k', 41000, day(0, 1)), x('e1', 'e', 36000, day(0, 1)), x('l1', 'l', 29000, day(0, 1)),
+  x('yr', 't', 118000, day(0, 1), { bill_id: 'b2' }), // a yearly bill: kept apart
+  x('og', 'g', 66000, day(-1, 1)), x('ot', 't', 51500, day(-1, 1)), x('ok', 'k', 37000, day(-1, 1)), x('oe', 'e', 27500, day(-1, 1)), x('ol', 'l', 31000, day(-1, 1)),
+  x('twoago', 'g', 100000, day(-2, 1)), // the month before last: what a finished month is compared with
+  x('late', 'g', 99900, day(-1, prevDays)), // the last day of last month: only counted when this month has got that far
+]
+const text = async (pg, sel) => (await pg.locator(sel).first().innerText()).replace(/\s+/g, ' ')
+const heads = pg => pg.locator('main h2').allInnerTexts()
+
+const eur = c => '€' + (c / 100).toLocaleString('en-IE', { maximumFractionDigits: 0 })
+const bill = (id, name, cents, times, month) => ({ id, name, category_id: 't', amount_cents: cents, times_per_year: times, due_month: month, due_day: 10, archived: false, created_at: '2020-01-01T00:00:00Z', tag_id: null, subcategory_id: null })
+const inTwo = ((now.getMonth() + 2) % 12) + 1 // a yearly bill due two months from now: inside the twelve months the Year tab shows
+const bills = [bill('b1', 'Car insurance', 62000, 1, inTwo), bill('b2', 'Streaming', 1299, 12, 1)]
+const box = async (pg, sel) => pg.locator(sel).first().boundingBox()
+const lastThrough = 213000 + (cut >= prevDays ? 99900 : 0)
+
+;(async () => {
+  const goals = [{ id: 'gl', name: 'New skateboard', emoji: '🛹', target_cents: 4000, status: 'active', deadline: null, created_at: '2026-01-01' }]
+  const contribs = [{ id: 'c1', goal_id: 'gl', member_id: 'k1', amount_cents: 2400, created_at: new Date().toISOString() }]
+  const noQuestion = async (pg, sel) => !(await pg.locator(sel).allInnerTexts()).join(' ').includes('?')
+
+  /* Home: the plant, a money note, the Add expense button, and what is left after saving */
+  let s = await open('/', { expenses: data() }), pg = s.page; await pg.waitForSelector('.tile')
+  ok(await pg.locator('h1:text-is("Our month")').count() === 1, 'Home is titled Our month')
+  ok(await pg.locator('.leftcard svg.plant[role=img]').count() === 1, 'a plant stands beside what is left to spend')
+  ok((await text(pg, '.learn-note')).includes('Money note') && await noQuestion(pg, '.learn-note'), 'Home shows a money note, with no question')
+  ok((await text(pg, '.fab')).includes('Add expense'), 'the round button says Add expense')
+  ok(await pg.locator('nav.tabs svg').count() === 5, 'the tabs use line icons')
+  ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('nav.tabs a')].every(a => a.getBoundingClientRect().right <= innerWidth)), 'all five tabs fit on a phone')
+  await pg.click('.fab'); await pg.fill('.sheet input[inputmode=decimal]', '24.80'); await pg.click('.sheet .chip:has-text("Groceries")'); await pg.waitForTimeout(600)
+  ok((await text(pg, '.sheet .learn-note')).includes('€255 left of €1,000'), 'the form says what Groceries has left after saving: ' + await text(pg, '.sheet .learn-note'))
+  await pg.fill('.sheet input[inputmode=decimal]', '400'); await pg.waitForTimeout(300)
+  ok((await text(pg, '.sheet .learn-note')).includes('€120 over the €1,000 budget'), 'and says how far over when it would not fit')
+  await pg.click('.sheet .chip:has-text("Leisure")'); await pg.waitForTimeout(300)
+  ok(await pg.locator('.sheet .learn-note').count() === 0, 'a category without a budget has no such line')
+  ok(!s.errors.length, 'no console errors: ' + s.errors.join('|')); await s.b.close()
+
+  /* Review: what changed, in plain sentences */
+  s = await open('/review', { expenses: data() }); pg = s.page; await pg.waitForSelector('.learn-note')
+  ok((await text(pg, '.learn-note')).includes('What changed') && /than in \w+ so far/.test(await text(pg, '.learn-note')) && await noQuestion(pg, '.learn-note'), 'Review says what changed: ' + await text(pg, '.learn-note'))
+  await pg.locator('input[role=switch]').click(); await pg.waitForTimeout(300)
+  ok(await pg.locator('.learn-note').count() === 0, 'it goes away when the comparison is off')
+  await s.b.close()
+
+  /* Goals and a child's garden */
+  s = await open('/goals', { goals, contribs }); pg = s.page; await pg.waitForSelector('svg.plant')
+  ok(await pg.locator('svg.plant[aria-label="Picture of a young plant"]').count() === 1, 'a goal 60% full shows a young plant')
+  await s.b.close()
+  s = await open('/jars', { asKid: true, goals, contribs }); pg = s.page; await pg.waitForSelector('svg.plant')
+  ok((await text(pg, 'main')).includes('The plant blooms when the goal is full.') && (await text(pg, 'main')).includes('Good to know'), 'a child sees the goal plant and a note on Jars')
+  ok(await noQuestion(pg, '.learn-note'), 'the child note asks nothing')
+  ok(!s.errors.length, 'no console errors: ' + s.errors.join('|')); await s.b.close()
+
+  console.log(results.join('\n')); process.exit(failed ? 1 : 0)
+})()

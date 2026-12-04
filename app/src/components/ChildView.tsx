@@ -5,6 +5,9 @@ import { JARS, zero, type JarData } from '../lib/jars'
 import type { Jar } from '../lib/types'
 import Sheet from './Sheet'
 import Badges from './Badges'
+import NoteCard from './NoteCard'
+import GardenGoal from './GardenGoal'
+import { CHILD_NOTES, noteOfWeek } from '../lib/learning'
 
 const STATUS = { pending: '⏳ Waiting', approved: '✅ Yes!', declined: '❌ Not now', cancelled: '↩️ Cancelled' }
 
@@ -26,7 +29,6 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
       <div className="jars">
         {JARS.map(j => (
           <div key={j.id} className={`jar ${j.id}`}>
-            <div className="jar-emoji">{j.emoji}</div>
             <div className="jar-amt">{euro(bal[j.id])}</div>
             <div className="jar-name">{j.label}</div>
           </div>
@@ -35,6 +37,8 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
       {al && al.weekly_cents > 0 && (
         <p className="muted small center-text">Weekly allowance {euro(al.weekly_cents)} · next payday {al.next_pay_on}</p>
       )}
+      {!asParent && <GardenGoal />}
+      {!asParent && <NoteCard {...noteOfWeek(CHILD_NOTES)} />}
       {!asParent && (
         <div className="actions">
           <button className="primary big-btn" onClick={() => setSheet('ask')}>🛒 Ask to buy something</button>

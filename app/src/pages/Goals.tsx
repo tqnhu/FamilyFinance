@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth'
 import { euro, parseEuro } from '../lib/money'
 import { estimate, neededPerWeek, useGoals, type Contribution, type Goal } from '../lib/goals'
+import Plant from '../components/Plant'
+import { goalStage } from '../lib/learning'
 import Sheet from '../components/Sheet'
 
 const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -35,6 +37,7 @@ export default function Goals() {
     <>
       {isParent && <button className="primary" onClick={() => setSheet({ kind: 'new' })}>＋ New family goal</button>}
       {!active.length && <section className="card"><h2>No goals yet</h2><p className="muted">{isParent ? 'Create a goal everyone can save towards: a holiday, a game console, an emergency fund.' : 'Ask a parent to start a family goal, then you can add money from your Save jar.'}</p></section>}
+      {active.length > 0 && <p className="muted small center-text">Each plant blooms when its goal is full.</p>}
       {active.map(g => (
         <GoalCard key={g.id} goal={g} contribs={contribs.filter(c => c.goal_id === g.id)} names={names}
           onAdd={() => setSheet({ kind: 'add', goal: g })} onCancel={isParent ? () => cancel(g) : undefined} isParent={isParent} />
@@ -71,6 +74,7 @@ function GoalCard({ goal, contribs, names, onAdd, onCancel, isParent }:
   return (
     <section className="card">
       <div className="row"><h2>{goal.emoji} {goal.name}</h2><strong>{pct}%</strong></div>
+      <div className="goal-plant"><Plant stage={goalStage(raised, goal.target_cents)} size={96} /></div>
       <div className="bar big"><div className="fill ok" style={{ width: `${pct}%` }} /></div>
       <div className="row"><span>{euro(raised)} saved</span><span className="muted">goal {euro(goal.target_cents)}</span></div>
       {byPerson.length > 0 && <p className="small muted">Team: {byPerson.map(([id, c]) => `${names[id] ?? '?'} ${euro(c)}`).join(' · ')}</p>}

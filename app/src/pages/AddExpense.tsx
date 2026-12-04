@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth'
-import { euro, parseEuro, today } from '../lib/money'
+import { euro, monthStart, nextMonthStart, parseEuro, today } from '../lib/money'
 import type { Category, Expense } from '../lib/types'
-import { changes } from '../lib/expense'
+import { changes, isSeparateBill } from '../lib/expense'
 import { compressToJpeg } from '../lib/image'
 import { receiptUrl, removeReceipt, uploadReceipt } from '../lib/receipts'
 import { useTags } from '../lib/tags'
@@ -14,6 +14,8 @@ import { MAX_TAGS, saveTags, tagDiff } from '../lib/expenseTags'
 import { classify, patternFromNote, type Suggestion } from '../lib/classify'
 import { useHistory } from '../lib/useHistory'
 import { useRules, useRuleActions } from '../lib/rules'
+import NoteCard from '../components/NoteCard'
+import { leftAfter } from '../lib/learning'
 import MoveMonthSheet from '../components/MoveMonthSheet'
 import { monthName, monthOfDate } from '../lib/moveMonth'
 
@@ -78,6 +80,23 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   const pattern = !editing && picked && isParent && auto && cat && auto.categoryId !== cat ? (auto.source === 'keyword' && auto.matched ? auto.matched : patternFromNote(note)) : null // a known shop is remembered by its name alone, not with its town
   const promptKey = pattern ? `${pattern}|${cat}` : ''
   const chosenCat = cats.find(c => c.id === cat)
+  // what the chosen category has left for the month once this is saved (new everyday expenses, parents only: budgets are theirs)
+  const month = date.slice(0, 7)
+  const budget = !editing && isParent && !annual ? chosenCat?.budget_cents ?? 0 : 0
+  const [spent, setSpent] = useState<{ key: string; cents: number } | null>(null)
+  const spentKey = budget > 0 && month ? `${cat}|${month}` : ''
+  useEffect(() => {
+    if (!spentKey) return
+    const [id, m] = spentKey.split('|')
+    const first = new Date(`${m}-01T12:00:00`)
+    let live = true
+    void supabase.from('expenses').select('amount_cents, category_id, spent_on, bill_id, monthly_fee, annual_fee')
+      .eq('category_id', id).gte('spent_on', monthStart(first)).lt('spent_on', nextMonthStart(first))
+      .then(({ data }) => {
+        if (live && data) setSpent({ key: spentKey, cents: (data as Expense[]).filter(r => r.category_id === id && r.spent_on.startsWith(m) && !isSeparateBill(r)).reduce((s, r) => s + r.amount_cents, 0) })
+      })
+    return () => { live = false }
+  }, [spentKey])
   async function remember() {
     if (!pattern || !cat) return
     setRememberErr('')
@@ -232,6 +251,9 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
             <span className="small">{auto.why}{auto.confidence === 'high' ? ' Pick another category if this is wrong.' : ''}</span>
             {auto.confidence !== 'high' && <button type="button" className="chip" onClick={() => { setPicked(true); setCat(suggestedCat.id) }}>Use {suggestedCat.name}</button>}
           </div>
+        )}
+        {chosenCat && spentKey && spent?.key === spentKey && centsNow !== undefined && centsNow > 0 && (
+          <NoteCard title={`${chosenCat.name} after saving`} text={leftAfter(budget, spent.cents, centsNow)} />
         )}
         <TagsPicker tags={tags} value={tagIds} onChange={v => { tagTouched.current = true; setTagIds(v) }} onCreate={createTag} />
         <label className="annual-opt">

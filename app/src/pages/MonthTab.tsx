@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import NoteCard from '../components/NoteCard'
+import { whatChanged } from '../lib/learning'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { WITH_TAGS, withTags } from '../lib/expenseTags'
@@ -110,6 +112,8 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const dayDate = (d: number) => new Date(viewed.getFullYear(), viewed.getMonth(), d).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })
   const busiest = perDay.reduce((best, c, i) => (c > perDay[best] ? i : best), 0)
   const dayItems = dayNow ? (monthRows as unknown as Expense[]).filter(x => Number(x.spent_on.slice(8, 10)) === dayNow) : []
+  const parts = rows && compare && !filtered && !searching ? splitForComparison(rows, key) : null
+  const changed = parts ? whatChanged(parts.cur, parts.prev, cats, prevLong, w.current) : null
   const shares = (m: B) => m.slices.map(s => `${s.name} ${s.pct.toFixed(1)}%`).join(', ')
 
   return (
@@ -130,6 +134,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
         <section className="card"><h2>Nothing to show yet</h2><p className="muted">{filtered ? `No everyday spending${about} is recorded for ${monthLabel}.` : `No everyday spending is recorded for ${monthLabel}. Add an expense on Home and it will appear here.`}</p></section>
       ) : (
         <>
+        {changed && <NoteCard title="What changed" text={changed} />}
         <div className={`rv-grid ${shown}`}>
           <section className="card rv-main">
             <p className="muted small">{caption}</p>

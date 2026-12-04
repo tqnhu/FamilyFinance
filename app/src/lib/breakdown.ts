@@ -7,8 +7,8 @@ import type { Subcategory } from './subcategories'
 /** Where the money goes: spending split into categories, each with its share of the total. */
 
 /** Colours for the biggest slices, then grey for "more categories". They differ in lightness as well as hue. */
-export const SLICE_COLORS = ['#0f766e', '#3b6fd4', '#a65f00', '#c2417a', '#7a5cc7']
-export const REST_COLOR = '#5b6d67'
+export const SLICE_COLORS = ['#3f7a4b', '#b06f1f', '#3d7fa6', '#9a5c89', '#6f68b0']
+export const REST_COLOR = '#77776a'
 export const MAX_SLICES = 5
 
 type Row = Pick<Expense, 'category_id' | 'subcategory_id' | 'tag_ids' | 'amount_cents' | 'bill_id' | 'monthly_fee' | 'annual_fee' | 'spent_on'>

@@ -72,6 +72,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 40 | Search by note or amount: a magnifier next to the Home list title and the Review Month tag row (grows into a box), plus an all-months search page | ✅ Done | High | M | #38 (done) |
 | 41 | AI help for categories: “Suggest with AI” on the bank import and Tidy up Other (edge function, family switch off by default, daily limits) | ✅ Done (needs the API key secret) | High | M | #40 (done) |
 | 42 | Tidy up Other: pick category and subcategory per row, ⋯ menu (skip for now, skip this shop for good, make a rule), “Skipped for good” card | ✅ Done (skipped shops are remembered on this device only) | Medium | S | #41 (done) |
+| 43 | Quiet garden redesign: new look (light and dark), growing plant, short notes that ask nothing, left after saving, What changed, child’s goal on Jars | ✅ Done | Medium | M | – |
 
 ## 2. Done in the latest release
 

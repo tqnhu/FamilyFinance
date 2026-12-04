@@ -110,13 +110,13 @@ const lastThrough = 213000 + (cut >= prevDays ? 99900 : 0)
   await pg.screenshot({ path: `${S}/ui/wide-home.png` })
   await s.b.close()
 
-  /* ===== Home, phone: nothing changed ===== */
+  /* ===== Home, phone ===== */
   s = await open('/', { expenses: data(), bills }); pg = s.page; await pg.waitForSelector('.tile')
   ok(!(await pg.locator('.band-compare').isVisible()) && !(await pg.locator('.band-pie').isVisible()), 'phone Home: no comparison or pie extras')
   ok(await pg.locator('.periodbtn').isVisible(), 'phone Home: the month picker button shows')
   ok(await pg.locator('.home-wide').evaluate(e => getComputedStyle(e).display) === 'contents', 'the wide wrapper disappears on a phone')
   const ptabs = await box(pg, '.tabs')
-  ok(ptabs.width > 385 && (await pg.locator('.tile').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().left))).size)) === 2, 'tab bar is full width and the tiles are two across')
+  ok(ptabs.width > 385 && (await pg.locator('.tile').evaluateAll(els => new Set(els.map(e => Math.round(e.getBoundingClientRect().left))).size)) === 1, 'tab bar is full width and the categories are one list')
   ok(!s.errors.length, 'no console errors: ' + s.errors.join('|'))
   await s.b.close()
 

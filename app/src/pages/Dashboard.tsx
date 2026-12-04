@@ -16,6 +16,9 @@ import { categoryExpenses, latest, monthKey, monthOffset } from '../lib/category
 import { compareMonths } from '../lib/compare'
 import { breakdown } from '../lib/breakdown'
 import PieChart from '../components/PieChart'
+import Plant from '../components/Plant'
+import NoteCard from '../components/NoteCard'
+import { CHILD_NOTES, PARENT_NOTES, monthPlant, noteOfWeek } from '../lib/learning'
 import PeriodPicker from '../components/PeriodPicker'
 
 export default function Dashboard() {
@@ -61,6 +64,9 @@ export default function Dashboard() {
   const now = new Date()
   const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1 // today counts
   const left = budget - total
+  const daysInMonth = new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0).getDate()
+  const plant = monthPlant(total, budget, isCurrent ? now.getDate() : daysInMonth, daysInMonth)
+  const note = noteOfWeek(isParent ? PARENT_NOTES : CHILD_NOTES, now)
   // the category tiles: the tightest first (over budget, then the closest to its limit), then categories without a budget by what was spent
   const tiles = cats.map(c => ({ c, s: spentBy(c.id) })).filter(({ c, s }) => s || (c.budget_cents && !c.archived))
     .sort((a, b) => {
@@ -82,6 +88,7 @@ export default function Dashboard() {
 
   return (
     <>
+      <h1 className="page-title">{isParent ? 'Our month' : 'My month'}</h1>
       <div className="home-wide">
       <PeriodPicker monthsOnly period={{ kind: 'month', key: monthKey(viewed) }}
         onChange={p => { if (p.kind === 'month') { const o = monthOffset(p.key); if (o !== null) setOffset(o) } }} />
@@ -90,8 +97,14 @@ export default function Dashboard() {
 
       {isParent && budget > 0 ? (
         <section className="card leftcard home-band">
-          <p className="muted">{isCurrent ? 'Left to spend this month' : `Left of the budget in ${monthLabel}`}</p>
-          <div className="big">{left >= 0 ? euroTidy(left) : `${euroTidy(-left)} over`}</div>
+          <div className="hero-row">
+            <div>
+              <p className="muted">{isCurrent ? 'Left to spend this month' : `Left of the budget in ${monthLabel}`}</p>
+              <div className="big">{left >= 0 ? euroTidy(left) : `${euroTidy(-left)} over`}</div>
+              <p className="muted small">{plant.caption}</p>
+            </div>
+            <Plant stage={plant.stage} />
+          </div>
           <Bar spent={total} budget={budget}
             label={`${euroTidy(total)} spent of ${euroTidy(budget)}${isCurrent ? ` · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left${left > 0 ? ` · about ${euroTidy(Math.floor(left / daysLeft))} a day` : ''}` : ''}`} />
           {billsPaid > 0 && <p className="muted small">Not counted: {euro(billsPaid)} of yearly bills and annual fees {isCurrent ? 'this month' : 'that month'}.</p>}
@@ -119,6 +132,8 @@ export default function Dashboard() {
           {billsPaid > 0 && <p className="muted small">Not counted: {euro(billsPaid)} of yearly bills and annual fees {isCurrent ? 'this month' : 'that month'}.</p>}
         </section>
       )}
+
+      <div className="home-note"><NoteCard {...note} /></div>
 
       <div className="home-due">{isParent && isCurrent && <DueSoon />}</div>
 
@@ -161,7 +176,7 @@ export default function Dashboard() {
         onEdit={setEditing} onChanged={() => void load()} /></div>
       </div>
 
-      <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}>+</button>
+      <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}><span aria-hidden="true">+</span>Add expense</button>
       {adding && <AddExpense cats={cats.filter(c => !c.archived)} defaultDate={isCurrent ? undefined : lastDayOfViewed} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}
       {editing && <AddExpense expense={editing} cats={editCats(editing)} nameOf={nameOf} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />}
     </>

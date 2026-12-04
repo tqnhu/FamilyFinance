@@ -166,7 +166,7 @@ export default function CategoryDetail({ categoryId }: { categoryId: string }) {
       </div>
       </div>
 
-      <button className="fab" aria-label={`Add expense to ${cat.name}`} onClick={() => setAdding(true)}>+</button>
+      <button className="fab" aria-label={`Add expense to ${cat.name}`} onClick={() => setAdding(true)}><span aria-hidden="true">+</span>Add expense</button>
       {adding && <AddExpense cats={cats.filter(c => !c.archived)} defaultCategory={categoryId} defaultDate={key === monthKey(new Date()) ? undefined : isoDate(new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0))} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}
       {editing && (
         <AddExpense expense={editing} cats={cats.filter(c => !c.archived || c.id === editing.category_id)} nameOf={nameOf}

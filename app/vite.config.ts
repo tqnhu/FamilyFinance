@@ -11,8 +11,8 @@ export default defineConfig({
         name: 'FamilyFinance',
         short_name: 'FamilyFin',
         description: 'Shared family expenses and savings',
-        theme_color: '#0f766e',
-        background_color: '#f6f8f7',
+        theme_color: '#2f5d3a',
+        background_color: '#f4f6f0',
         display: 'standalone',
         icons: [
           { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' },
