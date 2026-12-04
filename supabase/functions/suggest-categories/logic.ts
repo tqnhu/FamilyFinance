@@ -35,7 +35,7 @@ Rules:
 - If you cannot tell (a transfer, a top-up, a cryptic code), return category_id null and confidence "low", and say why in the reason.
 - confidence: "high" only when the merchant or text clearly points to the category; "medium" for a reasonable guess; "low" otherwise.
 - reason: one short plain sentence a parent can read (at most 20 words). Do not repeat the amount.
-Return every transaction once, using the tool.`
+Return every transaction once.`
 
 export function buildUser(rows: RowIn[], cats: Cat[]): string {
   return JSON.stringify({
@@ -44,26 +44,24 @@ export function buildUser(rows: RowIn[], cats: Cat[]): string {
   })
 }
 
-export const TOOL = {
-  name: 'report',
-  description: 'Report the chosen category for every transaction.',
-  input_schema: {
-    type: 'object',
-    properties: {
-      suggestions: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            i: { type: 'integer' }, category_id: { type: ['string', 'null'] }, subcategory_id: { type: ['string', 'null'] },
-            confidence: { type: 'string', enum: ['high', 'medium', 'low'] }, reason: { type: 'string' },
-          },
-          required: ['i', 'category_id', 'confidence', 'reason'],
+/** The answer shape Gemini must follow (its schema dialect: "nullable" instead of a type list). */
+export const SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    suggestions: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          i: { type: 'INTEGER' }, category_id: { type: 'STRING', nullable: true }, subcategory_id: { type: 'STRING', nullable: true },
+          confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] }, reason: { type: 'STRING' },
         },
+        required: ['i', 'category_id', 'confidence', 'reason'],
+        propertyOrdering: ['i', 'category_id', 'subcategory_id', 'confidence', 'reason'],
       },
     },
-    required: ['suggestions'],
   },
+  required: ['suggestions'],
 }
 
 /** Whatever the model sent, reduced to what is safe to give back: known ids only, one answer per row, short reasons. */

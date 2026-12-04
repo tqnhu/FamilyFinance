@@ -39,7 +39,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Move to another month:** one expense, several at once (Select, Move to month, with Undo), or a whole bank import. The day is kept, a shorter month uses its last day, nothing goes past today.
 
 ### Importing from the bank
-- **AI help (off until a parent turns it on, Settings, Family):** on the import review and in Tidy up Other, a “Suggest with AI” button reads only the rows nothing else could place (description, amount and date, never names or photos) and proposes a category. Sure suggestions start accepted, the rest wait for a click; nothing is saved until you import or press Move. It runs in a Supabase edge function (`supabase/functions/suggest-categories`) with a daily limit per family; it needs the `ANTHROPIC_API_KEY` secret.
+- **AI help (off until a parent turns it on, Settings, Family):** on the import review and in Tidy up Other, a “Suggest with AI” button reads only the rows nothing else could place (description, amount and date, never names or photos) and proposes a category. Sure suggestions start accepted, the rest wait for a click; nothing is saved until you import or press Move. It runs in a Supabase edge function (`supabase/functions/suggest-categories`) with a daily limit per family; it needs the `GEMINI_API_KEY` secret (Google Gemini; optional `GEMINI_MODEL`).
 - **CSV import** (Plan, Import): columns, date format and signs are detected, likely duplicates are unticked, every import can be undone, yearly fees can be marked so they stay out of monthly spending. On wide screens it is a table.
 
 ### Organising: categories, tags, bills
