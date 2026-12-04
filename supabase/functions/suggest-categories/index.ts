@@ -24,8 +24,9 @@ Deno.serve(async req => {
   const key = Deno.env.get('GEMINI_API_KEY')
   if (!key) return reply(503, { error: 'not_configured', message: 'AI help is not set up yet: the API key has not been added.' })
 
-  // The database decides: parents only, switched on for the family, and the daily limits. It counts this use.
-  const { data: use, error: useErr } = await db.rpc('ai_use', { n: input.rows.length })
+  // The database decides: parents only, switched on for the family, and the daily limits. Nothing is counted yet:
+  // the use is counted (ai_use) only after the AI has answered, so a wrong key or an outage does not use up the day.
+  const { data: use, error: useErr } = await db.rpc('ai_check', { n: input.rows.length })
   if (useErr) return reply(403, { error: 'forbidden', message: 'Only parents can use AI help.' })
   if (use === 'off') return reply(403, { error: 'off', message: 'AI help is switched off for this family.' })
   if (use === 'limit') return reply(429, { error: 'limit', message: 'The daily AI limit has been reached. Try again tomorrow.' })
@@ -38,7 +39,7 @@ Deno.serve(async req => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: buildUser(input.rows, input.cats) }] }],
-        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1, maxOutputTokens: 8000 },
+        generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1, maxOutputTokens: 8000, thinkingConfig: { thinkingBudget: 0 } },
       }),
       signal: AbortSignal.timeout(45000),
     })
@@ -47,9 +48,16 @@ Deno.serve(async req => {
       return reply(502, { error: 'ai_failed', message: 'The AI service did not answer. Try again in a moment.' })
     }
     const out = await r.json()
-    const text = (out.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
+    const cand = out.candidates?.[0]
+    const text = (cand?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('')
     let parsed: unknown = null
-    try { parsed = JSON.parse(text) } catch { console.error('gemini bad json', text.slice(0, 200)) }
+    try { parsed = JSON.parse(text) } catch { /* handled below */ }
+    // A blocked, cut-off or unreadable answer is a failure the person can retry, never a quiet "nothing could be placed".
+    if (!parsed || cand?.finishReason === 'MAX_TOKENS') {
+      console.error('gemini unusable answer', cand?.finishReason ?? 'no candidate', out.promptFeedback?.blockReason ?? '', 'chars', text.length) // no content in the logs
+      return reply(502, { error: 'ai_failed', message: 'The AI service did not answer. Try again in a moment.' })
+    }
+    await db.rpc('ai_use', { n: input.rows.length }) // count it now that it worked
     return reply(200, { suggestions: sanitize(parsed, input.rows, input.cats) })
   } catch (e) {
     console.error('gemini fetch failed', String(e))

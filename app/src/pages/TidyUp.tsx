@@ -86,7 +86,7 @@ export default function TidyUp({ onBack }: { onBack: () => void }) {
     const res = await askAi(list.map((e, i) => ({ key: i, note: e.note, cents: e.amount_cents, date: e.spent_on })), cats, subs, other.id)
     if (!res.ok) return setAi({ state: 'error', message: res.message })
     setTried(prev => new Set([...prev, ...list.map(e => e.id)]))
-    setAiRows(prev => [...prev, ...[...res.found.values()].map(f => aiCandidate(list[f.key], f.categoryId, f.confidence, f.reason))])
+    setAiRows(prev => [...prev, ...[...res.found.values()].map(f => aiCandidate(list[f.key], f.categoryId, f.confidence, f.reason, f.subcategoryId))])
     setAi({ state: 'done', left: res.left })
   }
   const isOn = (r: Candidate & { mine?: boolean }) => Boolean(r.categoryId) && (choice[r.id] ?? (r.mine ? true : r.confidence === 'high')) // the sure ones, and rows you set yourself, start ticked; the others are only offered

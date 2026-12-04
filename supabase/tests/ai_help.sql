@@ -44,3 +44,25 @@ select t.ok((select ai_use(11)) = 'limit', 'more than 600 rows a day is refused'
 select t.ok((select ai_use(10)) = 'ok', 'exactly 600 is allowed');
 select t.ok((select set_ai_help(false)) = false and (select ai_use(1)) = 'off', 'turning it off again stops it at once');
 select t.su();
+
+-- ai_check: the same answers as ai_use, but nothing is counted
+select t.as_user(:P);
+select t.ok((select set_ai_help(true)) = true, 'back on for the check tests');
+select t.su();
+update ai_usage set calls = 0, rows_read = 0 where family_id = :'fam'::uuid;
+select t.as_user(:P);
+select t.ok((select ai_check(5)) = 'ok' and (select ai_check(0)) = 'invalid' and (select ai_check(51)) = 'invalid', 'ai_check says ok for a normal request and invalid for 0 or more than 50');
+select t.su();
+select t.ok((select calls from ai_usage where family_id = :'fam'::uuid and day = current_date) = 0 and (select rows_read from ai_usage where family_id = :'fam'::uuid and day = current_date) = 0, 'and counts nothing');
+update ai_usage set calls = 20 where family_id = :'fam'::uuid;
+select t.as_user(:P);
+select t.ok((select ai_check(1)) = 'limit', 'ai_check says limit once the day is used up');
+select t.su();
+update ai_usage set calls = 0, rows_read = 595 where family_id = :'fam'::uuid;
+select t.as_user(:P);
+select t.ok((select ai_check(6)) = 'limit' and (select ai_check(5)) = 'ok', 'it applies the 600 rows a day limit too');
+select t.as_user(:C1);
+select t.fails($q$select ai_check(1)$q$, 'a child cannot call it');
+select t.as_user(:P);
+select set_ai_help(false);
+select t.ok((select ai_check(1)) = 'off', 'and it says off when the family has not switched it on');

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { skipKey, readSkipped, writeSkipped } from './tidySkip'
-import { blankCandidate, applyBatches, undoBatches, type Candidate } from './tidy'
+import { aiCandidate, blankCandidate, applyBatches, undoBatches, type Candidate } from './tidy'
 
 const mem = new Map<string, string>()
 beforeEach(() => {
@@ -44,5 +44,10 @@ describe('rows without a suggestion', () => {
     const same = applyBatches([{ ...base, subId: null }])[0]
     expect('subcategory_id' in same.patch).toBe(false)
     expect(undoBatches([base])[0].patch).toMatchObject({ category_id: 'o', subcategory_id: null })
+  })
+  it('keeps the subcategory the AI chose', () => {
+    const c = aiCandidate({ ...e, subcategory_id: null } as never, 'g', 'high', 'Supermarket', 's1')
+    expect(c.subId).toBe('s1')
+    expect(applyBatches([c])[0].patch).toMatchObject({ category_id: 'g', subcategory_id: 's1' })
   })
 })

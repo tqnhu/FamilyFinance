@@ -243,7 +243,7 @@ Shows where the money went and what share that is.
 * **Working with the data.** Edit and delete expenses, browse older months, receipt photos, CSV bank import with undo, tags with month, year and all-time totals, a Home tag filter and bulk tagging, category previews and detail pages, and where the money goes with shares as a pie, bars or a flow diagram.
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 533 database checks, 311 unit tests and about 955 browser checks, plus architecture and user-journey documents.
+* **Quality.** 540 database checks, 326 unit tests and about 972 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

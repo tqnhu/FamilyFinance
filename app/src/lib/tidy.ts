@@ -42,9 +42,9 @@ export function tidyCandidates(expenses: Source[], cats: Category[], other: stri
 }
 
 /** A suggestion from AI help as a row to tick (only "high" starts ticked, the isOn rule on the screen). */
-export const aiCandidate = (e: Source, categoryId: string, confidence: 'high' | 'medium', why: string): Candidate => ({
+export const aiCandidate = (e: Source, categoryId: string, confidence: 'high' | 'medium', why: string, subId: string | null = null): Candidate => ({
   id: e.id, note: e.note, amount_cents: e.amount_cents, spent_on: e.spent_on, categoryId, confidence, source: 'ai', why: why || 'Suggested by AI help.',
-  tagId: null, annualFee: false, subId: null, prev: { category_id: e.category_id, annual_fee: Boolean(e.annual_fee), subcategory_id: e.subcategory_id ?? null },
+  tagId: null, annualFee: false, subId, prev: { category_id: e.category_id, annual_fee: Boolean(e.annual_fee), subcategory_id: e.subcategory_id ?? null },
 })
 
 /** An expense nothing could place: listed with no category, so the person can choose one (or leave it). */
