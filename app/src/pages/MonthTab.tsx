@@ -141,7 +141,8 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
         <>
         {changed && <NoteCard title="What changed" text={changed} />}
         <div className={`rv-grid ${shown}`}>
-          <section className="card rv-main">
+          <div className="card rv-main">
+            <div className="rv-hero">
             <p className="muted small">{caption}</p>
             <div className="big">{euroTidy(model.total)}</div>
             {compare && model.delta !== null && model.prevTotal! > 0 && (
@@ -150,7 +151,9 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
               </p>
             )}
             {filtered && allTime && <p className="bd-alltime">All time: <b>{euroTidy(allTime.total)}</b> in {allTime.n} {allTime.n === 1 ? 'expense' : 'expenses'}, yearly bills included</p>}
-            <ChartToggle value={shown} onChange={setChart} flow={wide} />
+            </div>
+            <div className="rv-chart">
+            <div className="rv-chart-head"><h2 className="wide-only">Where the money went</h2><ChartToggle value={shown} onChange={setChart} flow={wide} /></div>
             {shown === 'pie' && <PieChart slices={model.slices} label={`Pie chart of ${caption.toLowerCase()}: ${shares(model)}`} onPick={pickCategory} activeId={chosenId} />}
             {shown === 'bars' && (
               <>
@@ -162,10 +165,26 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             {model.separateBills > 0 ? (
               <p className="muted small bd-apart">Yearly bills and annual fees{about} {w.current ? 'this month' : 'that month'} ({euroTidy(model.separateBills)}) are kept apart. <Link to="/plan">See in Plan</Link></p>
             ) : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} {w.current ? 'this month' : 'that month'}.</p>}
-          </section>
+            </div>
+          </div>
 
           <Right {...(wide2 ? { className: 'rv-right' } : {})}>
           {wide2 && <section className="card rv-tags"><h2>Tags</h2>{tagRow}</section>}
+          {wide2 && (
+            <section className="card rv-expenses" aria-label="Latest expenses">
+              <div className="row"><h2>Expenses</h2><span className="muted small">{monthRows.length} {w.current ? 'this month' : 'that month'}</span></div>
+              {(monthRows as unknown as Expense[]).slice(0, 5).map(x => {
+                const c = cats.find(k => k.id === x.category_id)
+                return (
+                  <div key={x.id} className="row item">
+                    <div className="grow">{x.note || c?.name || 'Expense'}<div className="muted small">{c?.name ?? 'No category'} · {dayDate(Number(x.spent_on.slice(8, 10)))}</div></div>
+                    <strong>{euro(x.amount_cents)}</strong>
+                  </div>
+                )
+              })}
+              <Link className="link small" to="/search">Search all months ›</Link>
+            </section>
+          )}
           <section className="card rv-side">
             <div className="row"><h2>By category</h2><span className="muted small">Share of {euroTidy(model.total)}</span></div>
             {model.slices.map(s => {
@@ -210,8 +229,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             {flowing && pickedSlice?.categoryId && <Link className="bd-link" to={`/review?category=${pickedSlice.categoryId}&month=${key}`}>See all expenses in {pickedSlice.name} ›</Link>}
           </section>
           </Right>
-        </div>
-          <section className="card">
+          <section className="card rv-day">
             <div className="row"><h2>Spending by day</h2><span className="muted small">{perDay[busiest] > 0 ? `Busiest day: ${dayDate(busiest + 1)}, ${euro(perDay[busiest])}` : ''}</span></div>
             <DayChart cents={perDay} month={viewed} picked={dayNow} onPick={d => setDayPick(d ? { key, day: d } : null)} />
             {dayNow && (
@@ -226,6 +244,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
               </>
             )}
           </section>
+        </div>
           {choice.length > 0 && <TaggedExpenses from={w.start} to={w.end} choice={choice} title={`Expenses${about}`} cats={cats} version={version} onChanged={() => setVersion(v => v + 1)} />}
           <p className="muted small">{filtered ? 'Budgets cover all spending, so their hints are hidden while a tag is chosen. ' : ''}{compare ? `The comparison uses ${w.current ? `the same days of ${prevLong}` : `all of ${prevLong}`}. ` : ''}Monthly fees count as everyday spending in the month charged.{filtered ? '' : " Budgets are today's budgets."}</p>
         </>

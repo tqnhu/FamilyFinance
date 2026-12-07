@@ -20,7 +20,7 @@ Each check does one of two things:
 | **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
 | **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
 
-**About 1,017 checks in 29 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+**About 1,053 checks in 30 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
 
 ---
 
@@ -86,7 +86,8 @@ The number is how many checks the script has.
 | `category-details` | 46 | The category preview on Home and the category detail page |
 | `getting-started-badges` | 50 | The getting-started checklist and the tab badges |
 | `garden` | 16 | The growing plant, the notes (none asks a question), left after saving, What changed, a child’s garden, the tabs fitting a phone |
-| `wide-screen` | 41 | Wide layouts at 1280 px (Home band, Plan side by side, Year tab, import table) and the phone layouts at 390 px |
+| `wide-screen` | 45 | Wide layouts at 1280 px (Home with the pie and the side column, Plan side by side, Year tab, import table) and the phone layouts at 390 px |
+| `wide-jars-goals` | 32 | Wide Jars (parent and child) and the Goals hero layout at 1280 px, and the unchanged phone layouts |
 
 ### 👪 Account and data
 

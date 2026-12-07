@@ -97,23 +97,32 @@ const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace
   ok((await pg.locator('.child-wide').count()) === 0 && plant && btn && plant.y < btn.y, 'on a phone the child view keeps its single column, plant above the buttons')
   await s.b.close()
 
-  /* Goals, wide: first goal large on the left, the others and Reached together on the right */
+  /* Goals, wide: a hero goal on the left, compact cards, Reached together and the note on the right (mock-up C) */
   s = await open('/goals', { width: 1400 }); pg = s.page
-  await pg.waitForSelector('.goals-wide')
-  const gm = await rect(pg, '.goals-main'), gs = await rect(pg, '.goals-side')
-  ok(gm && gs && gm.r <= gs.x + 2 && gs.w >= 330 && gs.w <= 345, 'goals: the first goal on the left, a 340 px column on the right: ' + JSON.stringify([gm, gs]))
-  ok((await txt(pg, '.goals-main')).includes('Summer holiday') && !(await txt(pg, '.goals-main')).includes('New bike'), 'the first goal is alone on the left')
-  ok((await txt(pg, '.goals-side')).includes('New bike') && (await txt(pg, '.goals-side')).includes('Reached together') && (await txt(pg, '.goals-side')).includes('Garden tools'), 'the other goal and Reached together are on the right')
-  ok((await pg.locator('.goals-main input[type=range]').count()) === 1, 'the what-if slider is with the first goal')
+  await pg.waitForSelector('.goal-hero')
+  const hero = await rect(pg, '.goal-hero'), gs = await rect(pg, '.goals-side')
+  ok(hero && gs && hero.r <= gs.x + 2 && gs.w >= 370 && gs.w <= 385, 'goals: the hero goal on the left, a 380 px column on the right: ' + JSON.stringify([hero, gs]))
+  ok((await txt(pg, '.goals-head')).includes('Goals') && (await txt(pg, '.goals-head')).includes('saved together') && (await txt(pg, '.goals-head')).includes('2 active') && (await txt(pg, '.goals-head')).includes('1 reached'), 'the header says how much is saved together, how many goals are active and reached: ' + await txt(pg, '.goals-head'))
+  const nb = await rect(pg, '.goals-head button')
+  ok(nb && nb.w < 250 && nb.x > 900, 'New family goal is a small button at the right of the header, not a full-width bar: ' + JSON.stringify(nb))
+  const ht = await txt(pg, '.goal-hero')
+  ok(ht.includes('Summer holiday') && ht.includes('56%') && ht.includes('€840') && ht.includes('goal €1,500') && ht.toLowerCase().includes('at our pace') && ht.includes('About') && ht.toLowerCase().includes('who is helping') && ht.includes('Mia'), 'the hero shows the name, the percentage, the amounts, the pace and who is helping: ' + ht.slice(0, 200))
+  ok((await pg.locator('.goal-hero svg.plant').getAttribute('width')) === '150', 'the hero plant is drawn big')
+  ok((await pg.locator('.goal-hero input[type=range]').count()) === 1 && !(await txt(pg, '.goals-side')).includes('What if'), 'the what-if slider is in the hero only')
+  const sideT = await txt(pg, '.goals-side')
+  ok(sideT.includes('Other goals') && sideT.includes('New bike') && sideT.includes('17%') && sideT.includes('€50.00 of €300.00') && sideT.includes('Reached together') && sideT.includes('Garden tools') && await pg.locator('.goals-side .learn-note').count() === 1, 'the right column has Other goals, Reached together and the note: ' + sideT.slice(0, 220))
+  ok((await pg.locator('.goal-mini button:text-is("Add")').count()) === 1, 'each other goal has an Add button')
   await pg.getByRole('button', { name: /Add money/ }).first().click()
   ok(await pg.getByRole('dialog').count() === 1, 'Add money still opens its sheet')
+  await pg.keyboard.press('Escape')
+  await pg.locator('.goal-mini button:text-is("Add")').click()
+  ok(await pg.getByRole('dialog').count() === 1, 'and so does Add on a smaller goal')
   ok(s.errors.length === 0, 'no console errors on Goals: ' + s.errors.join(' | ')); await s.b.close()
 
   /* Goals, phone: one column in the old order */
   s = await open('/goals', { width: 390 }); pg = s.page
   await pg.waitForSelector('.goals-wide')
-  const a = await rect(pg, '.goals-main'), c = await rect(pg, '.goals-side')
-  ok(a && c && a.x === c.x && c.y > a.y, 'on a phone the goals stack in one column')
+  ok((await pg.locator('.goal-hero').count()) === 0 && (await pg.locator('.goal-mini').count()) === 0, 'on a phone every goal is the full card')
   const heads = (await pg.locator('main h2').allInnerTexts()).map(t => t.trim())
   ok(heads[0].includes('Summer holiday') && heads[1].includes('New bike') && heads[heads.length - 1].includes('Reached together'), 'in the old order: ' + JSON.stringify(heads))
   ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'and nothing scrolls sideways')

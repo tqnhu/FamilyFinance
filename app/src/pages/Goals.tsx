@@ -5,7 +5,9 @@ import { useAuth } from '../auth'
 import { euro, parseEuro } from '../lib/money'
 import { estimate, neededPerWeek, useGoals, type Contribution, type Goal } from '../lib/goals'
 import Plant from '../components/Plant'
-import { goalStage } from '../lib/learning'
+import { CHILD_NOTES, PARENT_NOTES, goalStage, noteOfWeek } from '../lib/learning'
+import NoteCard from '../components/NoteCard'
+import { useWide } from '../lib/media'
 import Sheet from '../components/Sheet'
 import { useConfirm } from '../components/Confirm'
 
@@ -18,6 +20,7 @@ export default function Goals() {
   const [saveBal, setSaveBal] = useState(0)
   const [sheet, setSheet] = useState<{ kind: 'new' } | { kind: 'add'; goal: Goal } | null>(null)
   const isParent = member?.role === 'parent'
+  const wide = useWide(900)
 
   useEffect(() => {
     if (isParent) return
@@ -29,6 +32,10 @@ export default function Goals() {
   const active = goals.filter(g => g.status === 'active')
   const reached = goals.filter(g => g.status === 'reached')
 
+  const together = sum(contribs)
+  const note = noteOfWeek(isParent ? PARENT_NOTES : CHILD_NOTES)
+  const contribsOf = (g: Goal) => contribs.filter(c => c.goal_id === g.id)
+
   async function cancel(g: Goal) {
     if (!(await confirm({ title: `Cancel "${g.name}"?`, body: 'Money kids put in from their Save jar goes back to them.', action: 'Cancel goal', danger: true }))) return
     const { error } = await supabase.rpc('cancel_goal', { goal: g.id })
@@ -38,10 +45,32 @@ export default function Goals() {
 
   return (
     <>
-      <h1 className="page-title">Goals</h1>
-      {isParent && <button className="primary" onClick={() => setSheet({ kind: 'new' })}>＋ New family goal</button>}
+      <div className="goals-head">
+        <div>
+          <h1 className="page-title">Goals</h1>
+          {wide && <p className="muted small goals-sub">{euro(together)} saved together · {active.length} active · {reached.length} reached. Each plant blooms when its goal is full.</p>}
+        </div>
+        {isParent && <button className="primary" onClick={() => setSheet({ kind: 'new' })}>{wide ? 'New family goal' : '＋ New family goal'}</button>}
+      </div>
       {!active.length && <section className="card"><h2>No goals yet</h2><p className="muted">{isParent ? 'Create a goal everyone can save towards: a holiday, a game console, an emergency fund.' : 'Ask a parent to start a family goal, then you can add money from your Save jar.'}</p></section>}
-      {active.length > 0 && <p className="muted small center-text">Each plant blooms when its goal is full.</p>}
+      {active.length > 0 && !wide && <p className="muted small center-text">Each plant blooms when its goal is full.</p>}
+      {wide ? (
+        <div className="goals-grid">
+          {active.length > 0 && <GoalHero goal={active[0]} contribs={contribsOf(active[0])} names={names}
+            onAdd={() => setSheet({ kind: 'add', goal: active[0] })} onCancel={isParent ? () => cancel(active[0]) : undefined} isParent={isParent} />}
+          <div className="goals-side">
+            {active.length > 1 && <h2 className="goals-other">Other goals</h2>}
+            {active.slice(1).map(g => <GoalMini key={g.id} goal={g} raised={sum(contribsOf(g))} onAdd={() => setSheet({ kind: 'add', goal: g })} />)}
+            {reached.length > 0 && (
+              <section className="card">
+                <h2 className="with-icon"><Icon name="check" size={20} /> Reached together</h2>
+                {reached.map(g => <div key={g.id} className="row item"><span>{g.emoji} {g.name}</span><span className="muted">{euro(g.target_cents)} · {g.reached_on && fmtDate(g.reached_on)}</span></div>)}
+              </section>
+            )}
+            <NoteCard {...note} />
+          </div>
+        </div>
+      ) : (
       <div className="goals-wide">
         <div className="goals-main">
           {active.slice(0, 1).map(g => (
@@ -62,6 +91,7 @@ export default function Goals() {
           )}
         </div>
       </div>
+      )}
       {sheet?.kind === 'new' && <NewGoal onClose={() => setSheet(null)} onDone={() => { setSheet(null); void reload() }} />}
       {sheet?.kind === 'add' && (
         <AddToGoal goal={sheet.goal} raised={sum(contribs.filter(c => c.goal_id === sheet.goal.id))} isParent={isParent} saveBal={saveBal}
@@ -110,6 +140,81 @@ function GoalCard({ goal, contribs, names, onAdd, onCancel, isParent }:
         <button className="primary" onClick={onAdd}>{isParent ? '＋ Add money' : '🐷 Add from my Save jar'}</button>
         {onCancel && <button onClick={onCancel}>Cancel goal</button>}
       </div>
+    </section>
+  )
+}
+
+/** The first goal on a wide screen: a big plant, the pace and the target date side by side, the what-if slider and who is helping. */
+function GoalHero({ goal, contribs, names, onAdd, onCancel, isParent }:
+  { goal: Goal; contribs: Contribution[]; names: Record<string, string>; onAdd: () => void; onCancel?: () => void; isParent: boolean }) {
+  const [extra, setExtra] = useState(0)
+  const raised = sum(contribs)
+  const remaining = goal.target_cents - raised
+  const pct = Math.min(100, Math.round((raised / goal.target_cents) * 100))
+  const est = estimate(contribs, remaining)
+  const what = estimate(contribs, remaining, new Date(), extra * 100)
+  const need = neededPerWeek(remaining, goal.deadline)
+  const byPerson = Object.entries(contribs.reduce<Record<string, number>>((m, c) => ({ ...m, [c.member_id]: (m[c.member_id] ?? 0) + c.amount_cents }), {})).sort((a, b) => b[1] - a[1])
+  const top = byPerson[0]?.[1] || 1
+  const weeks = est ? Math.ceil(est.weeksLeft) : 0
+  return (
+    <section className="card goal-hero" aria-label={goal.name}>
+      <div className="gh-top">
+        <Plant stage={goalStage(raised, goal.target_cents)} size={150} />
+        <div className="gh-main">
+          <div className="row"><h2>{goal.emoji} {goal.name}</h2><strong className="gh-pct">{pct}%</strong></div>
+          <div className="bar big"><div className="fill ok" style={{ width: `${pct}%` }} /></div>
+          <div className="row"><span><strong>{euro(raised)}</strong> saved</span><span className="muted">goal {euro(goal.target_cents)}</span></div>
+        </div>
+      </div>
+      <div className="gh-tiles">
+        <div className="gh-tile soft">
+          <div className="lab">At our pace</div>
+          {est ? <><div className="gh-big">About {weeks} {weeks === 1 ? 'week' : 'weeks'}</div><div className="muted small">around {fmtDate(est.date)}</div></>
+               : <div className="muted small">Add some money to see when we'll get there.</div>}
+        </div>
+        {goal.deadline && need !== null && (
+          <div className="gh-tile">
+            <div className="lab">Target date {fmtDate(goal.deadline)}</div>
+            <div className="gh-big">Needs {euro(Math.ceil(need))} a week</div>
+            {est && (est.perWeek >= need ? <div className="good">On track ✓</div> : <div className="muted small">A little behind, you can catch up!</div>)}
+          </div>
+        )}
+      </div>
+      <div className="gh-what">
+        <label htmlFor={`extra-${goal.id}`}>What if we add {extra > 0 ? <strong>{euro(extra * 100)}</strong> : 'a bit'} more each week?</label>
+        <input id={`extra-${goal.id}`} type="range" min={0} max={50} step={1} value={extra} onChange={e => setExtra(Number(e.target.value))} />
+        <div className="row muted small"><span>€0</span><span>€50</span></div>
+        {extra > 0 && what && <p className="good">We'd get there around <strong>{fmtDate(what.date)}</strong>{est && what.date < est.date ? `, ${Math.round((est.date.getTime() - what.date.getTime()) / 86_400_000)} days sooner.` : '.'}</p>}
+      </div>
+      {byPerson.length > 0 && (
+        <div className="gh-help">
+          <div className="lab">Who is helping</div>
+          {byPerson.map(([id, c]) => (
+            <div key={id} className="gh-person"><span>{names[id] ?? '?'}</span><div className="bar"><div className="fill ok" style={{ width: `${Math.max(4, Math.round(c / top * 100))}%` }} /></div><strong>{euro(c)}</strong></div>
+          ))}
+        </div>
+      )}
+      <div className="btn-row gh-actions">
+        <button className="primary" onClick={onAdd}>{isParent ? 'Add money' : 'Add from my Save jar'}</button>
+        {onCancel && <button onClick={onCancel}>Cancel goal</button>}
+      </div>
+    </section>
+  )
+}
+
+/** A goal beside the hero on a wide screen: small plant, name, progress and an Add button. */
+function GoalMini({ goal, raised, onAdd }: { goal: Goal; raised: number; onAdd: () => void }) {
+  const pct = Math.min(100, Math.round((raised / goal.target_cents) * 100))
+  return (
+    <section className="card goal-mini" aria-label={goal.name}>
+      <Plant stage={goalStage(raised, goal.target_cents)} size={56} />
+      <div className="gm-main">
+        <div className="row"><strong>{goal.emoji} {goal.name}</strong><span className="muted small">{pct}%</span></div>
+        <div className="bar"><div className="fill ok" style={{ width: `${pct}%` }} /></div>
+        <span className="muted small">{euro(raised)} of {euro(goal.target_cents)}</span>
+      </div>
+      <button onClick={onAdd} aria-label={`Add money to ${goal.name}`}>Add</button>
     </section>
   )
 }

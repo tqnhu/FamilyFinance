@@ -15,7 +15,10 @@ function ReviewTabs() {
   return (
     <div className="review-wide">
       <h1 className="sr-only">Review</h1>
-      <PeriodPicker period={period} onChange={setPeriod} />
+      <div className="review-head">
+        <div className="review-title" aria-hidden="true"><div className="page-title">Review</div><div className="muted small">What the family spent, and where it went</div></div>
+        <PeriodPicker period={period} onChange={setPeriod} />
+      </div>
       {period.kind === 'month' ? <MonthTab monthKey={period.key} tags={tags} choice={choice} setChoice={setChoice} /> : <YearTab year={period.year} tags={tags} choice={choice} setChoice={setChoice} />}
     </div>
   )

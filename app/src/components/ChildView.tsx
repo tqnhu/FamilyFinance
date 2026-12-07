@@ -33,11 +33,12 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
           <div key={j.id} className={`jar ${j.id}`}>
             <div className="jar-amt">{euro(bal[j.id])}</div>
             <div className="jar-name">{j.label}</div>
+            <div className="jar-hint">{j.hint}</div>
           </div>
         ))}
       </div>
       {al && al.weekly_cents > 0 && (
-        <p className="muted small center-text">Weekly allowance {euro(al.weekly_cents)} · next payday {al.next_pay_on}</p>
+        <p className="muted small center-text allow-line">Weekly allowance {euro(al.weekly_cents)} · next payday {al.next_pay_on}</p>
       )}
     </>
   )
@@ -97,6 +98,7 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
       <>
         <div className="child-wide">
           <div className="child-main">
+            <p className="muted small child-sub">{euro(JARS.reduce((n, j) => n + bal[j.id], 0))} in your jars{al && al.weekly_cents > 0 ? ` · weekly allowance ${euro(al.weekly_cents)} · next payday ${new Date(al.next_pay_on + 'T12:00:00').toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</p>
             {jarsEl}
             {actionsEl}
             {listsEl}

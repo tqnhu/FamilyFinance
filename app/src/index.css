@@ -569,3 +569,122 @@ button.primary { font-weight:700 }
   main:has(.child-wide) { max-width: 1120px; }
   .child-wide { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 }
+
+/* Plan, wide: title and tabs in one row, a quiet summary card, budgets beside a 380 px Coming up column (mock-up H) */
+.wide-only { display: none }
+@media (min-width: 900px) {
+  .wide-only { display: inline-flex }
+  button.has-wide-add { display: none }
+  .plan-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 4px 0 16px }
+  .plan-head .page-title { margin: 0; font-size: 1.4rem }
+  .plan-head .seg { margin: 0; width: auto; max-width: none; background: var(--card); border: 1px solid var(--line) }
+  .plan-head .seg button { flex: none; padding: 10px 18px; min-height: 44px }
+  .plan-head .seg button.on { background: var(--soft); color: var(--brand); box-shadow: none }
+  .plan-wide > .seg { max-width: none }
+  .plan-banner { background: var(--card); color: var(--fg); border: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 16px 20px }
+  .plan-banner > b, .plan-banner-year { display: none }
+  .plan-banner span { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); opacity: 1 }
+  .plan-banner strong { font-family: var(--head-font); font-size: 1.6rem; margin-top: 4px; font-weight: 600 }
+  .plan-banner > div:nth-of-type(-n+2) strong::after, .plan-banner > div:nth-of-type(3) strong::after { content: ' / month'; font: 400 .8rem var(--body-font); color: var(--muted) }
+  .plan-banner > div:nth-of-type(3) strong { color: var(--brand) }
+  .plan-cols { grid-template-columns: minmax(0, 1fr) 380px; gap: 0 24px }
+  .plan-col .catblock .row.subrow { border-top: 1px dashed var(--line); margin-left: 16px }
+  .plan-col input.amt { border-radius: 10px }
+  .coming-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px }
+}
+
+/* Home, wide: title, month and Add expense in one row; left to spend and the category tiles in the main column; pie, bills, latest expenses and the note on the right (mock-up F) */
+.home-pie { display: none }
+@media (min-width: 900px) {
+  .home-pie { display: block }
+  body:has(.home-grouped) .fab { display: none }
+  .home-wide.home-grouped > div.home-head:not(.stepper):not(.modal):not(:empty) { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px }
+  .home-wide.home-grouped > div.home-main:not(.stepper):not(.modal):not(:empty), .home-wide.home-grouped > div.home-side:not(.stepper):not(.modal):not(:empty) { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+  .home-head .page-title { margin: 0 0 6px }
+  .home-head .stepper { margin: 0; width: auto; max-width: none; justify-content: flex-start }
+  .home-head .periodbtn { flex: none; min-width: 220px; margin: 0 8px }
+  .home-head .periodbtn:first-child { margin-left: 0 }
+  .home-grouped .leftcard { display: block }
+  .home-grouped .hero-row .plant, .home-grouped .hero-row svg { flex: none }
+  .home-grouped .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 0 }
+  .home-grouped .tile { border-top: 4px solid var(--tile-colour, var(--line)) }
+  .home-pie .row h2 { margin: 0 }
+  .home-pie svg.pie { display: block; margin: 8px auto 0; max-width: 340px; width: 100% }
+  .home-grouped .home-tiles > .row { align-items: baseline }
+}
+@media (min-width: 900px) {
+  .home-head .add-wide { width: auto; flex: none; min-height: 48px; padding: 0 22px; margin: 0 }
+}
+
+/* Review, wide: title and month in one row, the figure and the chart as two cards, Spending by day under them, Tags and Expenses beside them (mock-up G) */
+.review-head { display: contents } .review-title { display: none }
+.rv-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap }
+@media (min-width: 900px) {
+  .review-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 4px 0 12px }
+  .review-title { display: block } .review-title .page-title { margin: 0 }
+  .review-head .stepper { margin: 0; width: auto; max-width: none }
+  .review-head .periodbtn { flex: none; min-width: 220px }
+  .rv-main.card { background: none; border: 0; padding: 0; box-shadow: none; display: flex; flex-direction: column; gap: 16px }
+  .rv-main .rv-hero, .rv-main .rv-chart { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px }
+  .rv-chart-head h2 { margin: 0 } .rv-chart-head .seg { margin: 0 }
+  .rv-grid > .rv-main { grid-column: 1; grid-row: 1 }
+  .rv-grid:not(.flow) > .rv-right { grid-column: 2; grid-row: 1 / span 2 }
+  .rv-grid > .rv-day { grid-column: 1; margin-top: 0 }
+  .rv-grid > .rv-right > .card { margin: 0 }
+  .rv-expenses .row.item:first-of-type { border-top: 0 }
+  .rv-expenses > .link { display: inline-block; margin-top: 8px; min-height: 44px; line-height: 44px }
+}
+@media (min-width: 1180px) { .rv-grid.flow > .rv-right { grid-column: 2; grid-row: 1 / span 2 } }
+@media (min-width: 900px) {
+  .plan-banner > div.plan-banner-year { display: none }
+  .rv-grid:not(.flow) { grid-template-rows: auto 1fr }
+  .home-head .add-wide { display: inline-flex; align-items: center; justify-content: center; align-self: flex-end }
+}
+@media (min-width: 1180px) { .rv-grid.flow { grid-template-rows: auto 1fr } }
+
+/* Goals, wide: header with the summary and a small New goal button; a hero goal with a big plant, tiles, what-if and who is helping; compact cards beside it (mock-up C) */
+.goals-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px } .goals-head > div { min-width: 0 }
+.goals-head > button.primary { width: auto }
+.goals-sub { margin: 0 }
+.goals-wide, .goals-grid { display: flex; flex-direction: column; gap: 12px }
+.goals-other { margin: 0; font-size: 1.05rem }
+.goal-hero { display: flex; flex-direction: column; gap: 18px; padding: 24px; margin: 0 }
+.gh-top { display: flex; gap: 24px; align-items: center } .gh-main { flex: 1; min-width: 0 } .gh-main h2 { margin: 0; font-size: 1.6rem } .gh-pct { font: 600 1.75rem var(--head-font); color: var(--brand) }
+.gh-main .bar.big { height: 14px; margin: 12px 0 8px }
+.gh-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.gh-tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--card) } .gh-tile.soft { background: var(--soft); border-color: transparent }
+.gh-tile .lab { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted) } .gh-tile.soft .lab { color: var(--brand) }
+.gh-big { font: 600 1.25rem var(--head-font); margin: 4px 0 2px }
+.gh-what, .gh-help { border-top: 1px solid var(--line); padding-top: 16px } .gh-what label { display: block; margin-bottom: 8px } .gh-what input[type=range] { width: 100%; accent-color: var(--brand) }
+.gh-what p { margin: 8px 0 0 }
+.gh-help .lab { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px }
+.gh-person { display: grid; grid-template-columns: 70px minmax(0, 1fr) 70px; gap: 10px; align-items: center; font-size: .9rem; margin-bottom: 8px } .gh-person strong { text-align: right } .gh-person .bar { margin: 0 }
+.gh-actions { justify-content: flex-start } .gh-actions > button { width: auto; min-width: 140px }
+.goal-mini { display: flex; gap: 14px; align-items: center; margin: 0; padding: 16px } .gm-main { flex: 1; min-width: 0 } .gm-main .bar { margin: 8px 0 4px } .goal-mini > button { width: auto; flex: none }
+@media (min-width: 900px) {
+  main:has(.goals-grid) { max-width: 1120px; padding-left: 24px; padding-right: 24px }
+  .goals-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start }
+  .goals-side { display: flex; flex-direction: column; gap: 12px }
+}
+
+.jar-hint { display: none }
+.goals-head { margin-bottom: 16px }
+@media (min-width: 900px) {
+  /* Jars, wide: the details the mock-ups B and D add */
+  .jars-sub { grid-column: 1 / -1; margin: -12px 0 0 }
+  .kid-rail .lab { text-align: left; align-self: flex-start }
+  .kid-leg span { display: inline-flex; align-items: center; gap: 5px } .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px }
+  .kid-card .btn-row { flex-wrap: nowrap; margin: 0 } .kid-card .btn-row button { width: auto; white-space: nowrap; min-width: 0; padding-left: 16px; padding-right: 16px }
+  .payday { padding: 6px 0 } .payday + .payday { border-top: 1px solid var(--line) }
+  .child-wide .allow-line { display: none }
+  .child-sub { margin: -8px 0 0 }
+  .child-wide .jar-hint { display: block; font-size: .75rem; color: var(--muted) }
+  .child-wide .jar-amt { font-size: 2.25rem }
+  .child-wide .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px } .child-wide .actions button { margin: 0 }
+}
+@media (min-width: 900px) {
+  main:has(.child-wide) { padding-left: 24px; padding-right: 24px }
+  .jars-sub { margin: -4px 0 0 } .child-sub { margin: -4px 0 0 }
+  .kid-card .btn-row button { flex: none }
+  .goals-sub { margin: 2px 0 0 }
+}

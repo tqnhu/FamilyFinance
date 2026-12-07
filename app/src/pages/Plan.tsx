@@ -35,10 +35,13 @@ function PlanBody({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
     const shown = tab === 'import' || tab === 'year' ? tab : 'plan'
     return (
       <div className="plan-wide">
-        <div className="seg" role="tablist">
-          {([['plan', 'Budgets and bills'], ['year', 'Year'], ['import', 'Import']] as const).map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={shown === id} className={shown === id ? 'on' : ''} onClick={() => setTab(id === 'plan' ? 'budgets' : id)}>{label}</button>
-          ))}
+        <div className="plan-head">
+          <div aria-hidden="true"><div className="page-title">Plan</div><div className="muted small">Budgets, bills and the year ahead</div></div>
+          <div className="seg" role="tablist">
+            {([['plan', 'Budgets and bills'], ['year', 'Year'], ['import', 'Import']] as const).map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={shown === id} className={shown === id ? 'on' : ''} onClick={() => setTab(id === 'plan' ? 'budgets' : id)}>{label}</button>
+            ))}
+          </div>
         </div>
         {shown === 'plan' && (
           <>
@@ -247,6 +250,7 @@ function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: 
 /* ---------------- Yearly bills ---------------- */
 
 function BillsTab({ data }: { data: BillsData }) {
+  const wide = useWide()
   const { confirm, notify } = useConfirm()
   const { member } = useAuth()
   const { bills, payments, loading, error, reload } = data
@@ -289,7 +293,7 @@ function BillsTab({ data }: { data: BillsData }) {
     <>
       {active.length > 0 && (
         <section className="card" aria-labelledby="coming-title">
-          <h2 id="coming-title">Coming up</h2>
+          <div className="row"><h2 id="coming-title">Coming up</h2>{wide && <button onClick={() => setEdit('new')}>Add a bill</button>}</div>
           {coming.length === 0
             ? <p className="muted small">Nothing is due in the next {UPCOMING_DAYS} days. ✓</p>
             : coming.map(({ bill, next: d, more }) => {
@@ -303,7 +307,7 @@ function BillsTab({ data }: { data: BillsData }) {
                   </div>
                   <div className="right">
                     <strong>{euro(bill.amount_cents)}</strong>
-                    <div><button onClick={() => setPay(d)} aria-label={`Mark ${bill.name} paid`}>Mark paid</button></div>
+                    <div className="coming-actions">{wide && <button className="link small" onClick={() => setEdit(bill)} aria-label={`Edit ${bill.name}`}>Edit</button>}<button onClick={() => setPay(d)} aria-label={`Mark ${bill.name} paid`}>Mark paid</button></div>
                   </div>
                 </div>
               )
@@ -322,7 +326,7 @@ function BillsTab({ data }: { data: BillsData }) {
       </section>
 
       <p className="muted small">Bills charged every month count as normal spending in the month they are paid. The rest are kept apart from your monthly budgets.</p>
-      <button className="primary" onClick={() => setEdit('new')}>＋ Add a bill</button>
+      <button className={active.length ? 'primary has-wide-add' : 'primary'} onClick={() => setEdit('new')}>＋ Add a bill</button>
       {!active.length && <section className="card"><p className="muted">Add things like car insurance, home insurance, road tax or a yearly subscription. You will see when each is due, mark it paid, and the money counts in the yearly overview.</p></section>}
 
       {ordered.map(b => {

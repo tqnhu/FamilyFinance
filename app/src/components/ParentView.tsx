@@ -68,8 +68,16 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
     const chosen = data.kids.find(k => k.user_id === sel)
     const total = (id: string) => { const b = data.balances[id] ?? zero; return b.spend + b.save + b.give }
     const waitingFor = (id: string) => pending.filter(r => r.child_id === id).length
+    const allKids = data.kids.reduce((n, k) => n + total(k.user_id), 0)
+    const dayOf = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso + 'T12:00:00').toLocaleDateString('en-IE', o)
+    const paydays = Object.entries(data.kids.reduce<Record<string, { names: string[]; cents: number }>>((m, k) => {
+      const a = data.allowances[k.user_id]
+      if (a && a.weekly_cents > 0) { const g = (m[a.next_pay_on] ??= { names: [], cents: 0 }); g.names.push(k.display_name); g.cents += a.weekly_cents }
+      return m
+    }, {})).sort(([a], [b]) => (a < b ? -1 : 1))
     return (
       <div className="jars-wide">
+        <p className="muted small jars-sub">{data.kids.length} {data.kids.length === 1 ? 'kid' : 'kids'} · {euro(allKids)} in {data.kids.length === 1 ? 'their' : 'their'} jars{pending.length > 0 ? ` · ${pending.length} ${pending.length === 1 ? 'request' : 'requests'} waiting` : ''}</p>
         <nav className="kid-rail" role="tablist" aria-label="Kids" aria-orientation="vertical">
           <div className="lab">Kids</div>
           {data.kids.length > 1 && <button role="tab" aria-selected={sel === 'all'} className={sel === 'all' ? 'on' : ''} onClick={() => setSel('all')}>All kids</button>}
@@ -94,13 +102,20 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
               <section key={k.user_id} className={`card kid-card ${n ? 'attention' : ''}`}>
                 <div className="row"><span className="kid-who"><span className="kid-av" style={{ background: KID_COLOURS[i % KID_COLOURS.length] }} aria-hidden="true">{k.display_name.charAt(0).toUpperCase()}</span><strong>{k.display_name}</strong></span><span className="kid-total">{euro(total(k.user_id))}</span></div>
                 <div className="kid-bar" aria-hidden="true"><i style={{ width: `${b.spend / t * 100}%`, background: '#a9661b' }} /><i style={{ width: `${b.save / t * 100}%`, background: 'var(--brand)' }} /><i style={{ width: `${b.give / t * 100}%`, background: '#8a4b7a' }} /></div>
-                <div className="row muted small"><span>Spend {euro(b.spend)}</span><span>Save {euro(b.save)}</span><span>Give {euro(b.give)}</span></div>
-                <div className="row"><span className="small" style={{ fontWeight: n ? 700 : 400, color: n ? 'var(--warn)' : undefined }}>{n ? `${n} ${n === 1 ? 'request' : 'requests'} waiting` : ''}</span><span className="btn-row"><button onClick={() => setSheet({ kind: 'money', kid: k })}>Add money</button><button className="primary" onClick={() => setSel(k.user_id)}>Open</button></span></div>
+                <div className="row muted small kid-leg"><span><i className="sw" style={{ background: '#a9661b' }} />Spend {euro(b.spend)}</span><span><i className="sw" style={{ background: 'var(--brand)' }} />Save {euro(b.save)}</span><span><i className="sw" style={{ background: '#8a4b7a' }} />Give {euro(b.give)}</span></div>
+                <div className="row"><span className={n ? 'small' : 'small muted'} style={{ fontWeight: n ? 700 : 400, color: n ? 'var(--warn)' : undefined }}>{n ? `${n} ${n === 1 ? 'request' : 'requests'} waiting` : data.allowances[k.user_id]?.weekly_cents > 0 ? `${euro(data.allowances[k.user_id].weekly_cents)} a week · payday ${dayOf(data.allowances[k.user_id].next_pay_on, { weekday: 'short' })}` : ''}</span><span className="btn-row"><button onClick={() => setSheet({ kind: 'money', kid: k })}>Add money</button><button className="primary" onClick={() => setSel(k.user_id)}>Open</button></span></div>
               </section>
             )
           })}
         </div>
-        <aside className="jars-side">{waiting}</aside>
+        <aside className="jars-side">{waiting}
+          {paydays.length > 0 && (
+            <section className="card">
+              <h2>Paydays</h2>
+              {paydays.map(([d, g]) => <div key={d} className="row small payday"><span>{dayOf(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span><span className="muted">{g.names.join(', ')} · {euro(g.cents)}</span></div>)}
+            </section>
+          )}
+        </aside>
         {sheets}
       </div>
     )
