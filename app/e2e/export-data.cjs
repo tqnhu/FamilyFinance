@@ -2,6 +2,7 @@ const { chromium } = require('playwright')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
 const ORIGIN = 'http://localhost:5173'
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -18,7 +19,7 @@ async function open(path, o = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN })
   const log = [], errors = [], dialogs = []; const page = await ctx.newPage()
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to load resource/.test(m.text())) errors.push(m.text()) })
-  page.on('dialog', async d => { dialogs.push({ type: d.type(), msg: d.message() }); if (o.declineConfirm) await d.dismiss(); else await d.accept() })
+  await installDialogs(page, { onDialog: d => dialogs.push(d), decline: () => o.declineConfirm })
   const st = { expenses: o.expenses || [], cats: [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 50000, archived: false }, { id: 'f', name: 'Fun', emoji: '🎮', budget_cents: 5000, archived: true }], tags: [{ id: 't1', name: 'Vietnam trip' }, { id: 't2', name: 'Kitchen' }], bills: [{ id: 'b1', name: 'Car insurance', category_id: 'g', amount_cents: 62000, times_per_year: 1, due_month: 3, due_day: 12, archived: false, created_at: '2026-01-01' }], people: people(), family: { id: 'f1', name: 'The Smiths' }, codes: { parent_code: 'aaaaaaaaaaaa', kid_code: 'bbbbbbbbbbbb' }, me: o.asKid ? 'u3' : 'u1', recoverStatus: 200, putError: false, emailFor: { alex: 'alex@example.test' }, rpcAnswer: {}, ...o }
   if (!o.signedOut && !o.hash) {
     const sess = { access_token: jwt(), refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { ...USER, id: st.me, email: o.asKid ? 'mia@example.test' : USER.email } }

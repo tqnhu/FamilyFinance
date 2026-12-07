@@ -11,6 +11,7 @@ import { useTags } from '../lib/tags'
 import type { Category, Expense } from '../lib/types'
 import Sheet from './Sheet'
 import TagPicker from './TagPicker'
+import { useConfirm } from './Confirm'
 
 type Props = {
   /** Every expense of the month being viewed (the list decides what to show). */
@@ -208,6 +209,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
 function BulkTagSheet({ count, tags, onCreate, onClose, onApply }: {
   count: number; tags: ReturnType<typeof useTags>['tags']; onCreate: ReturnType<typeof useTags>['create']; onClose: () => void; onApply: (tagId: string | null) => Promise<void>
 }) {
+  const { confirm } = useConfirm()
   const [tag, setTag] = useState('')
   const [busy, setBusy] = useState(false)
   const run = async (id: string | null) => { setBusy(true); try { await onApply(id) } finally { setBusy(false) } }
@@ -215,7 +217,7 @@ function BulkTagSheet({ count, tags, onCreate, onClose, onApply }: {
     <Sheet title={`Tag ${count} ${count === 1 ? 'expense' : 'expenses'}`} onClose={onClose}>
       <TagPicker tags={tags} value={tag} onChange={setTag} onCreate={onCreate} label="Add a tag, or make a new one" />
       <button className="primary" disabled={!tag || busy} onClick={() => void run(tag)}>{busy ? 'Saving…' : 'Add tag'}</button>
-      <button disabled={busy} onClick={() => { if (confirm(`Remove all tags from ${count} ${count === 1 ? 'expense' : 'expenses'}?`)) void run(null) }}>Remove all their tags instead</button>
+      <button disabled={busy} onClick={async () => { if (await confirm({ title: `Remove all tags from ${count} ${count === 1 ? 'expense' : 'expenses'}?`, action: 'Remove tags', danger: true })) void run(null) }}>Remove all their tags instead</button>
     </Sheet>
   )
 }

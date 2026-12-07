@@ -52,7 +52,7 @@ input[type=range] { padding:0; margin-top:8px; accent-color:var(--brand) }
 .tabs { position:fixed; left:0; right:0; bottom:0; display:flex; justify-content:space-around; background:var(--card); border-top:1px solid var(--line); padding:6px 0 max(6px, env(safe-area-inset-bottom)); z-index:5 }
 .tabs a { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:.75rem; color:var(--muted); text-decoration:none; padding:4px 10px; font-weight:500 }
 .tabs a span { font-size:1.4rem } .tabs a.active { color:var(--brand); font-weight:700 }
-main { padding-bottom:120px } .fab { bottom:84px }
+main { padding-bottom:156px } .fab { bottom:84px }
 
 /* Charts: palette tokens validated for light and dark (see dataviz palette.md) */
 .viz { --surface-1:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --muted:#898781; --grid:#e1e0d9; --axis:#c3c2b7; --s1:#2a78d6; --s2:#eb6834;
@@ -71,7 +71,7 @@ main { padding-bottom:120px } .fab { bottom:84px }
 .tip-head { font-weight:600; margin-bottom:4px } .tip-row { display:flex; align-items:center; gap:8px; padding:1px 0 }
 .tip-row strong { min-width:64px; font-variant-numeric:tabular-nums } .tip-row span { color:var(--ink-2) } .tip-row.total { border-top:1px solid var(--grid); margin-top:3px; padding-top:4px }
 .bars { position:relative } .bar-row { display:grid; grid-template-columns:118px 1fr 64px; align-items:center; gap:8px; min-height:32px; border-radius:8px }
-.bar-row:hover, .bar-row:focus-visible { background:color-mix(in srgb, var(--ink) 6%, transparent); outline:none }
+.bar-row:hover, .bar-row:focus-visible { background:color-mix(in srgb, var(--ink) 6%, transparent) }
 .bar-name { font-size:.85rem; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .bar-track { position:relative; height:14px; border-left:1px solid var(--axis) }
 .bar-fill { position:absolute; left:0; top:0; height:14px; background:var(--s1); border-radius:0 4px 4px 0; min-width:2px }
@@ -89,7 +89,7 @@ main { padding-bottom:120px } .fab { bottom:84px }
 select { display:block; width:100%; padding:12px; margin-top:4px; font:inherit; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:10px }
 .cat-btn { text-align:left; font-size:1rem; color:var(--fg); padding:6px 0 }
 a { color:var(--brand) }
-.tappable { cursor:pointer; border-radius:8px } .tappable:hover, .tappable:focus-visible { background:color-mix(in srgb, var(--fg) 5%, transparent); outline:none }
+.tappable { cursor:pointer; border-radius:8px } .tappable:hover, .tappable:focus-visible { background:color-mix(in srgb, var(--fg) 5%, transparent) }
 .tag { margin-left:8px } button.danger { color:var(--bad) }
 .receipt { margin:10px 0 } .receipt img { display:block; max-width:100%; max-height:220px; border-radius:10px; border:1px solid var(--line); margin-bottom:8px }
 .imp-list { margin:8px 0 } .imp-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--line); content-visibility:auto; contain-intrinsic-size:auto 64px }
@@ -115,7 +115,7 @@ body:has(.actionbar) .fab { display:none }
 
 /* Home: a category is a link, with a preview of its 3 latest expenses on hover or keyboard focus */
 .catlink { display:block; position:relative; color:inherit; text-decoration:none; border-radius:10px; padding:4px 6px; margin:4px -6px }
-.catlink:hover, .catlink:focus-visible { background:color-mix(in srgb, var(--fg) 5%, transparent); outline:none }
+.catlink:hover, .catlink:focus-visible { background:color-mix(in srgb, var(--fg) 5%, transparent) }
 .cat-pop { display:block; position:absolute; left:0; right:0; top:100%; z-index:8; background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:12px; padding:10px 12px;
   box-shadow:0 8px 24px #0003; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s, visibility 0s .12s }
 .catlink:hover .cat-pop, .catlink:focus-visible .cat-pop { opacity:1; visibility:visible; transition-delay:.25s, .25s } /* a short pause, so sweeping the pointer across rows does not flicker */
@@ -130,8 +130,9 @@ header { gap:12px } .header-family { overflow:hidden; text-overflow:ellipsis; wh
 .usermenu-btn:hover, .usermenu-btn[aria-expanded=true] { background:color-mix(in srgb, var(--fg) 7%, transparent) }
 .menu { position:absolute; left:0; top:calc(100% + 8px); z-index:30; min-width:240px; background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 28px #0003; padding:6px; display:flex; flex-direction:column }
 .menu-head { display:flex; flex-direction:column; padding:10px 12px 8px; border-bottom:1px solid var(--line); margin-bottom:4px }
-.menu a, .menu button[role=menuitem] { display:block; text-align:left; width:100%; padding:12px; border:none; background:none; color:var(--fg); text-decoration:none; border-radius:10px; font-size:1rem }
-.menu a:hover, .menu button[role=menuitem]:hover, .menu [role=menuitem]:focus-visible { background:color-mix(in srgb, var(--fg) 8%, transparent); outline:none }
+.menu a, .menu button[role=menuitem] { display:flex; align-items:center; gap:12px; text-align:left; width:100%; padding:12px; border:none; background:none; color:var(--fg); text-decoration:none; border-radius:10px; font-size:1rem }
+.menu a:hover, .menu button[role=menuitem]:hover, .menu [role=menuitem]:focus-visible { background:color-mix(in srgb, var(--fg) 8%, transparent) }
+.menu [role=menuitem] svg { flex:none; color:var(--brand) } .with-icon { display:flex; align-items:center; gap:8px } .with-icon svg { color:var(--brand) }
 .menu-out { border-top:1px solid var(--line) !important; border-radius:0 0 10px 10px !important; margin-top:4px }
 .page-title { font-size:1.4rem; margin:8px 0 4px }
 .saverow { margin:10px 0 } .saverow-actions { display:flex; gap:12px; align-items:center } .saverow-actions button { width:auto; margin:0 }
@@ -506,3 +507,15 @@ button.primary { font-weight:700 }
   .home-wide > .home-note { grid-column:2; grid-row:3 } .home-wide > .home-due { grid-row:4 } .home-wide > .home-recent { grid-row:5 } .home-wide > .home-getting { grid-row:6 }
   .home-wide > .home-tiles { grid-row:3 / span 4 } .home-wide .learn-note { margin:0 }
 }
+
+/* Dialogs (Modal, Confirm), keyboard focus ring and room under the lists for the floating button */
+:focus-visible { outline:2px solid var(--brand); outline-offset:2px }
+.dialog-actions { display:flex; flex-direction:column; gap:10px; margin-top:16px }
+.dialog-actions button { width:100%; min-height:48px; margin:0 }
+.dialog-actions button.danger { background:var(--bad); border-color:var(--bad); color:#fff; font-weight:600 }
+.dialog-actions button.primary { margin-top:0 }
+.load-error { border:2px solid var(--bad); text-align:center; padding:24px 18px }
+.load-error h2 { margin-top:0 } .load-error button { width:auto; min-width:140px }
+.action-error { background:var(--soft); border:1px solid var(--soft-line); border-radius:12px; padding:12px 14px; display:flex; gap:12px; align-items:flex-start; margin:10px 0 }
+.action-error > span { flex:1 }
+.action-error button { background:none; border:0; min-width:44px; min-height:44px; margin:-10px -8px 0 0; padding:0 }

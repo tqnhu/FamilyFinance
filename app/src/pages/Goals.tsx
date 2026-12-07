@@ -1,3 +1,4 @@
+import Icon from '../components/Icon'
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth'
@@ -6,10 +7,12 @@ import { estimate, neededPerWeek, useGoals, type Contribution, type Goal } from 
 import Plant from '../components/Plant'
 import { goalStage } from '../lib/learning'
 import Sheet from '../components/Sheet'
+import { useConfirm } from '../components/Confirm'
 
 const fmtDate = (d: Date | string) => new Date(d).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function Goals() {
+  const { confirm, notify } = useConfirm()
   const { member } = useAuth()
   const { goals, contribs, names, loading, error, reload } = useGoals()
   const [saveBal, setSaveBal] = useState(0)
@@ -27,14 +30,15 @@ export default function Goals() {
   const reached = goals.filter(g => g.status === 'reached')
 
   async function cancel(g: Goal) {
-    if (!confirm(`Cancel "${g.name}"? Money kids put in from their Save jar goes back to them.`)) return
+    if (!(await confirm({ title: `Cancel "${g.name}"?`, body: 'Money kids put in from their Save jar goes back to them.', action: 'Cancel goal', danger: true }))) return
     const { error } = await supabase.rpc('cancel_goal', { goal: g.id })
-    if (error) alert(error.message)
+    if (error) await notify(`Could not cancel "${g.name}". Nothing was changed. ${error.message}`, 'Goal not cancelled')
     void reload()
   }
 
   return (
     <>
+      <h1 className="page-title">Goals</h1>
       {isParent && <button className="primary" onClick={() => setSheet({ kind: 'new' })}>＋ New family goal</button>}
       {!active.length && <section className="card"><h2>No goals yet</h2><p className="muted">{isParent ? 'Create a goal everyone can save towards: a holiday, a game console, an emergency fund.' : 'Ask a parent to start a family goal, then you can add money from your Save jar.'}</p></section>}
       {active.length > 0 && <p className="muted small center-text">Each plant blooms when its goal is full.</p>}
@@ -44,7 +48,7 @@ export default function Goals() {
       ))}
       {reached.length > 0 && (
         <section className="card">
-          <h2>🏆 Reached together</h2>
+          <h2 className="with-icon"><Icon name="check" size={20} /> Reached together</h2>
           {reached.map(g => <div key={g.id} className="row item"><span>{g.emoji} {g.name}</span><span className="muted">{euro(g.target_cents)} · {g.reached_on && fmtDate(g.reached_on)}</span></div>)}
         </section>
       )}

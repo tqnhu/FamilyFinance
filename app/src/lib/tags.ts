@@ -9,10 +9,13 @@ export function useTags() {
   const { member } = useAuth()
   const [tags, setTags] = useState<Tag[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
-    const { data } = await supabase.from('tags').select('id, name, archived').order('name')
-    setTags((data ?? []) as Tag[]); setLoading(false)
+    const { data, error } = await supabase.from('tags').select('id, name, archived').order('name')
+    setLoading(false)
+    if (error) { setError(error.message); return } // keep what we had: a failed load is not an empty list
+    setError(null); setTags((data ?? []) as Tag[])
   }, [])
   useEffect(() => { void reload() }, [reload])
 
@@ -36,5 +39,5 @@ export function useTags() {
     return data as Tag
   }, [tags, member, reload])
 
-  return { tags, loading, reload, create }
+  return { tags, loading, error, reload, create }
 }

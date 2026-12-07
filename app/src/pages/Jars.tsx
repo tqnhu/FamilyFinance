@@ -4,6 +4,7 @@ import { announceChange, jarsSeenKey } from '../lib/badges'
 import { jarsVisitedKey } from '../lib/checklist'
 import { setLocal } from '../lib/local'
 import { useJars } from '../lib/jars'
+import LoadError from '../components/LoadError'
 import ChildView from '../components/ChildView'
 import ParentView from '../components/ParentView'
 
@@ -17,9 +18,14 @@ export default function Jars() {
     setLocal(jarsSeenKey(member.user_id), now); setLocal(jarsVisitedKey(member.user_id), '1') // they have now seen their answers and their jars
     announceChange()
   }, [isChild, data.loading, member])
-  if (data.loading) return <p className="muted center-text">Loading…</p>
-  if (data.error) return <p className="error">Could not load jars: {data.error}. Has the latest SQL migration been run?</p>
-  return member?.role === 'parent'
-    ? <ParentView data={data} onChange={data.reload} />
-    : <ChildView childId={member!.user_id} data={data} onChange={data.reload} />
+  return (
+    <>
+      <h1 className="page-title">Jars</h1>
+      {data.loading ? <p className="muted center-text">Loading…</p>
+        : data.error ? <LoadError what="the jars" onRetry={() => void data.reload()} />
+        : member?.role === 'parent'
+          ? <ParentView data={data} onChange={data.reload} />
+          : <ChildView childId={member!.user_id} data={data} onChange={data.reload} />}
+    </>
+  )
 }

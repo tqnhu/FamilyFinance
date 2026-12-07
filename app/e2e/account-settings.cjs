@@ -2,6 +2,7 @@ const { chromium } = require('playwright')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
 const ORIGIN = 'http://localhost:5173'
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url')
@@ -18,7 +19,7 @@ async function open(path, o = {}) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN })
   const log = [], errors = [], dialogs = []; const page = await ctx.newPage()
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to load resource/.test(m.text())) errors.push(m.text()) })
-  page.on('dialog', async d => { dialogs.push({ type: d.type(), msg: d.message() }); if (o.declineConfirm) await d.dismiss(); else await d.accept() })
+  await installDialogs(page, { onDialog: d => dialogs.push(d), decline: () => o.declineConfirm })
   const st = { people: people(), family: { id: 'f1', name: 'The Smiths' }, codes: { parent_code: 'aaaaaaaaaaaa', kid_code: 'bbbbbbbbbbbb' }, me: o.asKid ? 'u3' : 'u1', recoverStatus: 200, putError: false, emailFor: { alex: 'alex@example.test' }, rpcAnswer: {}, ...o }
   if (!o.signedOut && !o.hash) {
     const sess = { access_token: jwt(), refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { ...USER, id: st.me, email: o.asKid ? 'mia@example.test' : USER.email } }

@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -13,6 +14,7 @@ import SubcategoryPicker from '../components/SubcategoryPicker'
 import { budgetProblem, plannedCents, roomCents, useSubcategories, type Subcategory } from '../lib/subcategories'
 import { useWide } from '../lib/media'
 import PlanYear from '../components/PlanYear'
+import { useConfirm } from '../components/Confirm'
 
 type Tab = 'budgets' | 'bills' | 'import' | 'year'
 type BillsData = ReturnType<typeof useBills>
@@ -21,7 +23,7 @@ export default function Plan() {
   const [params, setParams] = useSearchParams()
   if (params.get('tab') === 'rules') return <Navigate to="/settings?tab=config" replace /> // the rules moved to Settings → Configuration
   if (params.get('tab') === 'family') return <Navigate to="/settings?tab=family" replace /> // invite codes moved to Settings
-  return <PlanBody tab={(params.get('tab') as Tab) || 'budgets'} setTab={t => setParams(t === 'budgets' ? {} : { tab: t })} />
+  return <><h1 className="sr-only">Plan</h1><PlanBody tab={(params.get('tab') as Tab) || 'budgets'} setTab={t => setParams(t === 'budgets' ? {} : { tab: t })} /></>
 }
 
 /** The Plan screen once the old addresses have been redirected. On a wide screen Budgets and Bills sit side by side under one summary, and a Year tab shows the twelve months. */
@@ -90,7 +92,7 @@ function BudgetsTab({ bills, bare, onMonthly }: { bills: Bill[]; bare?: boolean;
   const [cats, setCats] = useState<Category[]>([])
   const [sheet, setSheet] = useState<Category | 'new' | null>(null)
   const [showOld, setShowOld] = useState(false)
-  const { subs, reload: reloadSubs } = useSubcategories()
+  const { subs, reload: reloadSubs, error: subsError } = useSubcategories()
   const [subSheet, setSubSheet] = useState<{ cat: Category; sub: Subcategory | null } | null>(null)
   const [budgetErr, setBudgetErr] = useState('')
 
@@ -114,6 +116,7 @@ function BudgetsTab({ bills, bare, onMonthly }: { bills: Bill[]; bare?: boolean;
 
   return (
     <>
+      {subsError && <LoadError what="your subcategories" onRetry={() => void reloadSubs()} />}
       {!bare && <section className="card">
         <h2>Your plan</h2>
         <div className="row"><span>Everyday budgets</span><strong>{euro(monthly)} / month</strong></div>
@@ -168,6 +171,7 @@ function BudgetsTab({ bills, bare, onMonthly }: { bills: Bill[]; bare?: boolean;
 }
 
 function CategorySheet({ cat, familyId, onClose, onDone }: { cat: Category | null; familyId: string; onClose: () => void; onDone: () => void }) {
+  const { confirm } = useConfirm()
   const [name, setName] = useState(cat?.name ?? '')
   const [emoji, setEmoji] = useState(cat?.emoji ?? '📦')
   const [budget, setBudget] = useState(cat ? (cat.budget_cents / 100).toString() : '0')
@@ -183,7 +187,7 @@ function CategorySheet({ cat, familyId, onClose, onDone }: { cat: Category | nul
     if (error) setErr(budgetProblem(error.message, undefined, name.trim() || 'this category') ?? dupMsg(error.code, error.message)); else onDone()
   }
   async function archive() {
-    if (!cat || !confirm(`Archive "${cat.name}"? Past spending stays in your history, but it disappears from the list when adding expenses.`)) return
+    if (!cat || !(await confirm({ title: `Archive "${cat.name}"?`, body: 'Past spending stays in your history, but it disappears from the list when adding expenses.', action: 'Archive category', danger: true }))) return
     const { error } = await supabase.from('categories').update({ archived: true }).eq('id', cat.id)
     if (error) setErr(error.message); else onDone()
   }
@@ -202,6 +206,7 @@ function CategorySheet({ cat, familyId, onClose, onDone }: { cat: Category | nul
 }
 
 function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: Category; sub: Subcategory | null; subs: Subcategory[]; familyId: string; onClose: () => void; onDone: () => void }) {
+  const { confirm } = useConfirm()
   const [name, setName] = useState(sub?.name ?? '')
   const [budget, setBudget] = useState(sub ? (sub.budget_cents / 100).toString() : '')
   const [err, setErr] = useState('')
@@ -221,7 +226,7 @@ function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: 
   }
   async function toggleArchive() {
     if (!sub) return
-    if (!sub.archived && !confirm(`Archive "${sub.name}"? Its past expenses keep it, but it can no longer be chosen and its budget is freed.`)) return
+    if (!sub.archived && !(await confirm({ title: `Archive "${sub.name}"?`, body: 'Its past expenses keep it, but it can no longer be chosen and its budget is freed.', action: 'Archive', danger: true }))) return
     const { error } = await supabase.from('subcategories').update({ archived: !sub.archived }).eq('id', sub.id)
     if (error) setErr(budgetProblem(error.message, room, cat.name) ?? error.message); else onDone()
   }
@@ -242,6 +247,7 @@ function SubcategorySheet({ cat, sub, subs, familyId, onClose, onDone }: { cat: 
 /* ---------------- Yearly bills ---------------- */
 
 function BillsTab({ data }: { data: BillsData }) {
+  const { confirm, notify } = useConfirm()
   const { member } = useAuth()
   const { bills, payments, loading, error, reload } = data
   const [cats, setCats] = useState<Category[]>([])
@@ -268,13 +274,13 @@ function BillsTab({ data }: { data: BillsData }) {
   const short = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-IE', { day: 'numeric', month: 'short' })
 
   async function undo(d: Due) {
-    if (!d.paid || !confirm(`Undo the payment for "${d.bill.name}"? The expense is removed too.`)) return
+    if (!d.paid || !(await confirm({ title: `Undo the payment for "${d.bill.name}"?`, body: 'The expense is removed too.', action: 'Undo payment', danger: true }))) return
     const { error } = await supabase.rpc('unmark_bill_paid', { payment: d.paid.id })
-    if (error) alert(error.message)
+    if (error) await notify(`Could not undo the payment. Nothing was changed. ${error.message}`, 'Payment not undone')
     void reload()
   }
   async function setEnded(b: Bill, archived: boolean) {
-    if (archived && !confirm(`End "${b.name}"? Payment history is kept. It stops appearing in reminders and plans.`)) return
+    if (archived && !(await confirm({ title: `End "${b.name}"?`, body: 'Payment history is kept. It stops appearing in reminders and plans.', action: 'End this bill', danger: true }))) return
     await supabase.from('bills').update({ archived }).eq('id', b.id)
     void reload()
   }
@@ -362,6 +368,7 @@ function BillsTab({ data }: { data: BillsData }) {
 }
 
 function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | null; cats: Category[]; familyId: string; onClose: () => void; onDone: () => void }) {
+  const { confirm } = useConfirm()
   const [name, setName] = useState(bill?.name ?? '')
   const [cat, setCat] = useState(bill?.category_id ?? '')
   const [amount, setAmount] = useState(bill ? (bill.amount_cents / 100).toString() : '')
@@ -385,7 +392,7 @@ function BillSheet({ bill, cats, familyId, onClose, onDone }: { bill: Bill | nul
     const { data, error } = await supabase.from('bill_payments').select('id, expenses(amount_cents)').eq('bill_id', bill.id)
     if (error) return setErr(error.message)
     const n = data?.length ?? 0
-    if (n === 0) { if (confirm(`Delete "${bill.name}"? It has no recorded payments. This cannot be undone.`)) await finishDelete(true); return }
+    if (n === 0) { if (await confirm({ title: `Delete "${bill.name}"?`, body: 'It has no recorded payments. This cannot be undone.', action: 'Delete bill', danger: true })) await finishDelete(true); return }
     setDel({ n, total: (data ?? []).reduce((a, p) => a + Number((p.expenses as { amount_cents?: number } | null)?.amount_cents ?? 0), 0) })
   }
   async function finishDelete(keep: boolean) {

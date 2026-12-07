@@ -14,6 +14,7 @@ function ReviewTabs() {
   const [choice, setChoice] = useState<string[]>([]) // the tag filter is kept when the period changes
   return (
     <div className="review-wide">
+      <h1 className="sr-only">Review</h1>
       <PeriodPicker period={period} onChange={setPeriod} />
       {period.kind === 'month' ? <MonthTab monthKey={period.key} tags={tags} choice={choice} setChoice={setChoice} /> : <YearTab year={period.year} tags={tags} choice={choice} setChoice={setChoice} />}
     </div>

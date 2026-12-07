@@ -73,6 +73,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 41 | AI help for categories: “Suggest with AI” on the bank import and Tidy up Other (edge function, family switch off by default, daily limits) | ✅ Done (needs the API key secret) | High | M | #40 (done) |
 | 42 | Tidy up Other: pick category and subcategory per row, ⋯ menu (skip for now, skip this shop for good, make a rule), “Skipped for good” card | ✅ Done (skipped shops are remembered on this device only) | Medium | S | #41 (done) |
 | 43 | Quiet garden redesign: new look (light and dark), growing plant, short notes that ask nothing, left after saving, What changed, child’s goal on Jars | ✅ Done | Medium | M | – |
+| 44 | UI fixes from the review: one real dialog for every confirm/alert, load failures say so with Try again, page titles on every tab, named Getting started links, line icons instead of emoji | ✅ Done | High (access, truth) | M | none |
 
 ## 2. Done in the latest release
 
@@ -243,7 +244,7 @@ Shows where the money went and what share that is.
 * **Working with the data.** Edit and delete expenses, browse older months, receipt photos, CSV bank import with undo, tags with month, year and all-time totals, a Home tag filter and bulk tagging, category previews and detail pages, and where the money goes with shares as a pie, bars or a flow diagram.
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 540 database checks, 326 unit tests and about 972 browser checks, plus architecture and user-journey documents.
+* **Quality.** 540 database checks, 326 unit tests and about 1,017 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

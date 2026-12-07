@@ -17,12 +17,14 @@ import { useRules, useRuleActions } from '../lib/rules'
 import { activeSubs, useSubcategories } from '../lib/subcategories'
 import { useWide } from '../lib/media'
 import { askAi, AI_MAX_ROWS, type AiSuggestion } from '../lib/aiSuggest'
+import { useConfirm } from '../components/Confirm'
 
 type Edit = { selected?: boolean; cat?: string | null; annual?: boolean; sub?: string; ai?: boolean }
 type Past = { batch: string; count: number; total: number; first: string; last: string; created: string }
 const CHUNK = 200
 
 export default function ImportTab() {
+  const { confirm } = useConfirm()
   const { member, family } = useAuth()
   const wide = useWide()
   const [cats, setCats] = useState<Category[]>([])
@@ -55,7 +57,8 @@ export default function ImportTab() {
   const otherCat = activeCats.find(c => c.name.trim().toLowerCase() === 'other')?.id ?? null
 
   async function loadPast() {
-    const { data } = await supabase.from('expenses').select('import_batch, amount_cents, spent_on, created_at').not('import_batch', 'is', null).order('created_at', { ascending: false }).limit(1000)
+    const { data, error } = await supabase.from('expenses').select('import_batch, amount_cents, spent_on, created_at').not('import_batch', 'is', null).order('created_at', { ascending: false }).limit(1000)
+    if (error) return // keep the list we had: a failed load is not "no imports"
     const by = new Map<string, Past>()
     for (const r of data ?? []) {
       const p = by.get(r.import_batch) ?? { batch: r.import_batch, count: 0, total: 0, first: r.spent_on, last: r.spent_on, created: r.created_at }
@@ -188,7 +191,7 @@ export default function ImportTab() {
   }
 
   async function undo(p: { batch: string; count: number }) {
-    if (!confirm(`Remove all ${p.count} expenses from this import? Any you edited since will be removed too.`)) return
+    if (!(await confirm({ title: `Remove all ${p.count} expenses from this import?`, body: 'Any you edited since will be removed too.', action: 'Remove them', danger: true }))) return
     const { error } = await supabase.from('expenses').delete().eq('import_batch', p.batch)
     if (error) return setMsg(error.message)
     if (done?.batch === p.batch) setDone(null)
@@ -347,7 +350,7 @@ export default function ImportTab() {
                   ) : <span className="muted" aria-hidden>–</span>}
                   <label className="imp-annual">
                     <input type="checkbox" checked={r.annual} aria-label={`Annual fee: ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { annual: e.target.checked })} />
-                    {r.hint && edits[r.line]?.annual === undefined && <span title="The description looks like a yearly fee">✨</span>}
+                    {r.hint && edits[r.line]?.annual === undefined && <span className="muted small" title="The description looks like a yearly fee">looks yearly</span>}
                   </label>
                   <span className="imp-status" title={r.chosen ? '' : r.aiOn ? r.ai!.reason : r.suggested ? r.suggested.why : 'Nothing matched. Check the category.'}>
                     {chipOf(r)}
@@ -387,7 +390,7 @@ export default function ImportTab() {
                   </span>
                   <label className="imp-annual">
                     <input type="checkbox" checked={r.annual} aria-label={`Annual fee: ${r.note || 'row'} on ${r.date}`} onChange={e => setEdit(r.line, { annual: e.target.checked })} />
-                    <span>Annual fee{r.hint && edits[r.line]?.annual === undefined ? ' ✨ looks like one' : ''}</span>
+                    <span>Annual fee{r.hint && edits[r.line]?.annual === undefined ? ' (looks like one)' : ''}</span>
                   </label>
                 </div>
                 <div className="imp-side">

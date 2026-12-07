@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { euro, parseEuro } from '../lib/money'
@@ -13,6 +14,7 @@ import type { Category } from '../lib/types'
 import Sheet from '../components/Sheet'
 import TagPicker from '../components/TagPicker'
 import TidyUp from './TidyUp'
+import { useConfirm } from '../components/Confirm'
 
 const KIND_LABEL: Record<string, string> = { groceries: 'Groceries', 'eating out': 'Eating out', transport: 'Transport', health: 'Health', fun: 'Fun and leisure', 'home & bills': 'Home and bills', kids: 'Kids' }
 
@@ -24,7 +26,7 @@ const amountText = (r: Pick<Rule, 'min_cents' | 'max_cents'>) =>
 
 /** Settings → Configuration: what the family has taught the app, and the rules it follows. */
 export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean) => void } = {}) {
-  const { rules, reload } = useRules()
+  const { rules, reload, error: loadError } = useRules()
   const actions = useRuleActions(reload)
   const { notes } = useHistory()
   const [cats, setCats] = useState<Category[]>([])
@@ -62,6 +64,7 @@ export default function RulesTab({ onTidying }: { onTidying?: (tidying: boolean)
   if (tidy) return <TidyUp onBack={() => { setTidy(false); void reload() }} />
   return (
     <>
+      {loadError && <LoadError what="your rules" onRetry={() => void reload()} />}
       <section className="card">
         <h2>Automatic categories</h2>
         <p className="muted small">When you add an expense or import a bank file, the app suggests a category. It follows your rules first, then what you have chosen before, then a list of common shops.</p>
@@ -126,6 +129,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose, onSaved }: {
   rule: Rule | null; cats: Category[]; notes: { note: string; category_id: string | null }[]
   actions: ReturnType<typeof useRuleActions>; onClose: () => void
 }) {
+  const { confirm } = useConfirm()
   const { tags, create: createTag } = useTags()
   const [pattern, setPattern] = useState(rule?.pattern ?? '')
   const [min, setMin] = useState(rule?.min_cents != null ? String(rule.min_cents / 100) : '')
@@ -156,7 +160,7 @@ function RuleSheet({ rule, cats, notes, actions, onClose, onSaved }: {
     onSaved(r)
   }
   async function del() {
-    if (!rule || !confirm(`Delete the rule for "${rule.pattern}"? Expenses already saved are not changed.`)) return
+    if (!rule || !(await confirm({ title: `Delete the rule for "${rule.pattern}"?`, body: 'Expenses already saved are not changed.', action: 'Delete rule', danger: true }))) return
     setBusy(true); const problem = await actions.remove(rule.id); setBusy(false)
     if (problem) return setErr(problem)
     onClose()

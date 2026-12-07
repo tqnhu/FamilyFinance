@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
+import Modal from './Modal'
 
 /** Bottom sheet used for small forms. */
 export default function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="modal" onClick={onClose}>
-      <div className="sheet" onClick={e => e.stopPropagation()}>
-        <h2>{title}</h2>
-        {children}
-        <button type="button" className="link" onClick={onClose}>Cancel</button>
-      </div>
-    </div>
+    <Modal title={title} onClose={onClose}>
+      {children}
+      <button type="button" className="link" onClick={onClose}>Cancel</button>
+    </Modal>
   )
 }

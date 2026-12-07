@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
+import { ConfirmProvider } from './components/Confirm'
 import { configured } from './lib/supabase'
 import Login from './pages/Login'
 import Setup from './pages/Setup'
@@ -12,17 +13,19 @@ import Review from './pages/Review'
 import SearchAll from './pages/SearchAll'
 import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
+import LoadError from './components/LoadError'
 import Icon from './components/Icon'
 import UserMenu from './components/UserMenu'
 import { badgeText, useBadges } from './lib/badges'
 import { useTrackScreens } from './lib/usage'
 
 function Shell() {
-  const { session, member, loading, recovering } = useAuth()
+  const { session, member, loading, recovering, loadError, refresh } = useAuth()
   if (!configured) return <main className="card narrow"><h1>Setup needed</h1><p>Copy <code>.env.example</code> to <code>.env</code> and add your Supabase URL and anon key.</p></main>
   if (loading) return <p className="muted center">Loading…</p>
   if (session && recovering) return <ResetPassword /> // followed a reset-password email: choose a new password first
   if (!session) return <Login />
+  if (!member && loadError) return <main className="narrow"><LoadError what="your family" onRetry={() => void refresh()} /></main>
   if (!member) return <Setup />
   if (member.username === null) return <ChooseUsername /> // undefined = migration 003 not applied yet
   return <Frame />
@@ -69,5 +72,5 @@ function Frame() {
 
 
 export default function App() {
-  return <BrowserRouter><AuthProvider><Shell /></AuthProvider></BrowserRouter>
+  return <BrowserRouter><AuthProvider><ConfirmProvider><Shell /></ConfirmProvider></AuthProvider></BrowserRouter>
 }

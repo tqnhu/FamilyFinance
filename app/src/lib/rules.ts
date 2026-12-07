@@ -9,13 +9,16 @@ export type { Rule } from './classify'
 export function useRules(enabled = true) {
   const [rules, setRules] = useState<Rule[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
     if (!enabled) return
-    const { data } = await supabase.from('classification_rules').select('id, pattern, min_cents, max_cents, category_id, subcategory_id, tag_id, annual_fee, status').order('created_at', { ascending: false })
-    setRules((data ?? []) as Rule[]); setLoading(false)
+    const { data, error } = await supabase.from('classification_rules').select('id, pattern, min_cents, max_cents, category_id, subcategory_id, tag_id, annual_fee, status').order('created_at', { ascending: false })
+    setLoading(false)
+    if (error) { setError(error.message); return } // keep what we had: a failed load is not an empty list
+    setError(null); setRules((data ?? []) as Rule[])
   }, [])
   useEffect(() => { void reload() }, [reload])
-  return { rules, loading, reload }
+  return { rules, loading, error, reload }
 }
 
 export type RuleInput = { pattern: string; min_cents: number | null; max_cents: number | null; category_id: string; subcategory_id?: string | null; tag_id: string | null; annual_fee: boolean }

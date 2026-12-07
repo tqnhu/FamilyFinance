@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -47,10 +48,10 @@ export default function UserMenu() {
             <strong>{member.display_name}</strong>
             <span className="muted small">{member.role === 'parent' ? 'Parent' : 'Child'}{family ? ` · ${family.name}` : ''}</span>
           </div>
-          <Link role="menuitem" to="/settings?tab=profile">👤 My profile</Link>
-          <Link role="menuitem" to="/settings?tab=family">🏠 Family settings</Link>
-          {member?.role === 'parent' && <Link role="menuitem" to="/settings?tab=config">⚙️ Configuration</Link>}
-          <button role="menuitem" className="menu-out" onClick={() => supabase.auth.signOut()}>↩ Sign out</button>
+          <Link role="menuitem" to="/settings?tab=profile"><Icon name="user" size={20} /> My profile</Link>
+          <Link role="menuitem" to="/settings?tab=family"><Icon name="home" size={20} /> Family settings</Link>
+          {member?.role === 'parent' && <Link role="menuitem" to="/settings?tab=config"><Icon name="sliders" size={20} /> Configuration</Link>}
+          <button role="menuitem" className="menu-out" onClick={() => supabase.auth.signOut()}><Icon name="signout" size={20} /> Sign out</button>
         </div>
       )}
     </div>

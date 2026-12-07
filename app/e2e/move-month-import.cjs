@@ -8,6 +8,7 @@ const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent',
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, archived: false }, { id: 'e', name: 'Eating out', emoji: '🍕', budget_cents: 0, archived: false },
   { id: 't', name: 'Transport', emoji: '🚌', budget_cents: 0, archived: false }, { id: 'o', name: 'Other', emoji: '📦', budget_cents: 0, archived: false }]
 const jpegBytes = fs.readFileSync(`${FX}/small.jpg`)
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -16,7 +17,7 @@ async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1200 } })
   const log = [], errors = [], dialogs = []; const page = await ctx.newPage()
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d/.test(m.text()) && !/Failed to load resource/.test(m.text())) errors.push(m.text()) })
-  page.on('dialog', d => { dialogs.push(d.message()); d.accept() })
+  await installDialogs(page, { onDialog: d => dialogs.push(d.msg) })
   const sess = { access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, user: { id: 'p1', email: 'a@b.c', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: now.toISOString() } }
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)])
   const st = { expenses: [], history: [], existing: [], pastRows: [], failUpload: false, patchResult: null, insertFailFrom: null, inserts: 0, uploads: [] }

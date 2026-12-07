@@ -1,3 +1,4 @@
+import Modal from '../components/Modal'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth'
@@ -18,6 +19,7 @@ import NoteCard from '../components/NoteCard'
 import { leftAfter } from '../lib/learning'
 import MoveMonthSheet from '../components/MoveMonthSheet'
 import { monthName, monthOfDate } from '../lib/moveMonth'
+import { useConfirm } from '../components/Confirm'
 
 type Props = {
   cats: Category[]
@@ -36,6 +38,7 @@ type Props = {
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, defaultDate, defaultCategory }: Props) {
+  const { confirm, notify } = useConfirm()
   const { member } = useAuth()
   const editing = Boolean(expense)
   const [amount, setAmount] = useState(expense ? (expense.amount_cents / 100).toFixed(2) : '')
@@ -181,7 +184,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     let photoProblem = ''
     if (tagIds.length) {
       const te = await saveTags(id, [], tagIds)
-      if (te) { setBusy(false); onSaved(); return alert(`The expense was saved, but its tags could not be saved (${te}). Open the expense to add them again.`) }
+      if (te) { setBusy(false); onSaved(); return void notify(`The expense was saved, but its tags could not be saved (${te}). Open the expense to add them again.`, 'Saved, with a problem') }
     }
     if (photo) {
       try {
@@ -192,11 +195,11 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     }
     setBusy(false)
     onSaved()
-    if (photoProblem) alert(`The expense was saved, but its receipt photo could not be uploaded (${photoProblem}). Open the expense to add the photo again.`)
+    if (photoProblem) void notify(`The expense was saved, but its receipt photo could not be uploaded (${photoProblem}). Open the expense to add the photo again.`, 'Saved, with a problem')
   }
 
   async function remove() {
-    if (!expense || !confirm(`Delete this ${euro(expense.amount_cents)} expense? This cannot be undone.`)) return
+    if (!expense || !(await confirm({ title: `Delete this ${euro(expense.amount_cents)} expense?`, body: 'It is removed from this month\'s totals. This cannot be undone.', action: 'Delete expense', danger: true }))) return
     setBusy(true)
     // The photo goes first: once the expense is gone, nobody is allowed to touch its photo any more.
     await removeReceipt(expense.receipt_path)
@@ -212,9 +215,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
 
   return (
     <>
-    <div className="modal" onClick={onClose}>
-      <form className="sheet" onClick={e => e.stopPropagation()} onSubmit={save}>
-        <h2>{editing ? 'Edit expense' : 'Add expense'}</h2>
+    <Modal title={editing ? 'Edit expense' : 'Add expense'} onClose={onClose} as="form" onSubmit={save}>
         <label>Amount (€)<input autoFocus inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /></label>
         <label>Note (optional)<input value={note} onChange={e => setNote(e.target.value)} /></label>
         <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} /></label>
@@ -281,8 +282,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
         <button className="primary" disabled={busy || photoBusy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Save'}</button>
         {editing && <button type="button" className="link danger" disabled={busy} onClick={remove}>Delete this expense</button>}
         <button type="button" className="link" onClick={onClose}>Cancel</button>
-      </form>
-    </div>
+    </Modal>
     {moving && <MoveMonthSheet from={date} title={`${note.trim() || 'This expense'}, ${euro(parseEuro(amount) ?? 0)}`} onMove={d => { setMoving(false); void save(undefined, d) }} onClose={() => setMoving(false)} />}
     </>
   )

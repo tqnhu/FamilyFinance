@@ -1,6 +1,7 @@
 const { chromium } = require('playwright')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil', ORIGIN = 'http://localhost:5173'
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const DAY = 86400000, now = new Date()
@@ -16,7 +17,7 @@ async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1200 } })
   const log = [], errors = []; const page = await ctx.newPage()
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to load resource/.test(m.text())) errors.push(m.text()) })
-  page.on('dialog', d => d.accept())
+  await installDialogs(page)
   const st = { me: o.asKid ? 'u3' : 'u1', people: [PARENT], cats: defaults(), expenseCount: 0, allowanceCount: 0, bills: [], requests: [], ...o }
   const b64 = x => Buffer.from(JSON.stringify(x)).toString('base64url')
   const jwt = `${b64({ alg: 'HS256' })}.${b64({ sub: st.me, aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`

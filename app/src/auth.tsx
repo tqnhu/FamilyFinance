@@ -7,7 +7,7 @@ export type Family = { id: string; name: string; ai_help?: boolean }
 type Ctx = {
   session: Session | null; member: Member | null; family: Family | null; loading: boolean; refresh: () => Promise<void>
   /** True while someone who followed a reset-password email must choose a new password. */
-  recovering: boolean; finishRecovery: () => void
+  recovering: boolean; loadError: boolean; finishRecovery: () => void
 }
 const AuthCtx = createContext<Ctx>(null!)
 export const useAuth = () => useContext(AuthCtx)
@@ -18,10 +18,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [family, setFamily] = useState<Family | null>(null)
   const [recovering, setRecovering] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
 
   async function loadMember(s: Session | null) {
     if (!s) { setMember(null); setFamily(null); return }
-    const { data } = await supabase.from('members').select('*').eq('user_id', s.user.id).maybeSingle()
+    const { data, error } = await supabase.from('members').select('*').eq('user_id', s.user.id).maybeSingle()
+    if (error) { setLoadError(true); return } // could not ask: do not treat that as "no member yet" (that would show Setup)
+    setLoadError(false)
     setMember(data)
     if (!data) return setFamily(null)
     const { data: fam } = await supabase.from('families').select('id, name, ai_help').maybeSingle() // row-level security returns only your own family
@@ -44,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthCtx.Provider value={{ session, member, family, loading, refresh: () => loadMember(session), recovering, finishRecovery: () => setRecovering(false) }}>
+    <AuthCtx.Provider value={{ session, member, family, loading, refresh: () => loadMember(session), recovering, loadError, finishRecovery: () => setRecovering(false) }}>
       {children}
     </AuthCtx.Provider>
   )

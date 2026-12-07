@@ -9,12 +9,14 @@ const cats = [
   { id: 'z', name: 'Old hobby', emoji: '🎨', budget_cents: 0, archived: true },
 ]
 const mkExp = (id, who, cat, cents, note, day, extra = {}) => ({ id, member_id: who, category_id: cat, amount_cents: cents, note, spent_on: `${ym(0)}-${String(Math.min(Number(day), new Date().getDate())).padStart(2, '0')}` /* never in the future: the date field refuses later dates */, bill_id: null, edited_at: null, edited_by: null, ...extra })
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) process.exitCode = 1 }
 
 async function session(user, setup) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1100 } })
   const reqs = [], errors = []; const page = await ctx.newPage()
+  await installDialogs(page, { decline: () => page._decline })
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) errors.push(m.text()) })
   const sess = { access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, user: { id: user.user_id, email: 'a@b.c', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: now.toISOString() } }
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)])
@@ -83,12 +85,12 @@ async function session(user, setup) {
   await page.click('.sheet button:text-is("Cancel")')
   s.state.patchResult = null
   // delete
-  page.once('dialog', d => d.accept())
+  page._decline = false
   await page.locator('[role=button]:has-text("ice cream")').click(); await page.click('button:has-text("Delete this expense")'); await page.waitForTimeout(500)
   const del = s.reqs.filter(r => r.m === 'DELETE')
   ok(del.length === 1 && del[0].url.startsWith('?id=eq.e2&'), 'delete removes exactly that expense (after confirmation)')
   // declining the confirmation deletes nothing
-  page.once('dialog', d => d.dismiss())
+  page._decline = true
   await page.locator('[role=button]:has-text("paint")').click(); await page.click('button:has-text("Delete this expense")'); await page.waitForTimeout(300)
   ok(s.reqs.filter(r => r.m === 'DELETE').length === 1, 'cancelling the confirmation deletes nothing')
   await page.click('.sheet button:text-is("Cancel")')

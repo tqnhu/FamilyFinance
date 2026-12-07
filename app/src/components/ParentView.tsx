@@ -1,3 +1,4 @@
+import Icon from './Icon'
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { euro, parseEuro } from '../lib/money'
@@ -5,10 +6,14 @@ import { JARS, zero, type JarData } from '../lib/jars'
 import type { Jar, Member } from '../lib/types'
 import Sheet from './Sheet'
 import ChildView from './ChildView'
+import { useConfirm } from './Confirm'
 
 export default function ParentView({ data, onChange }: { data: JarData; onChange: () => void }) {
+  const { notify } = useConfirm()
   const [open, setOpen] = useState<string | null>(data.kids[0]?.user_id ?? null)
   const [sheet, setSheet] = useState<{ kind: 'money' | 'allowance'; kid: Member } | null>(null)
+  const [declining, setDeclining] = useState<string | null>(null)
+  const [reason, setReason] = useState('')
   const pending = data.requests.filter(r => r.status === 'pending')
   const nameOf = (id: string) => data.kids.find(k => k.user_id === id)?.display_name ?? '?'
 
@@ -16,10 +21,10 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
     return <section className="card"><h2>No kids yet</h2><p className="muted">Share the kid code from the Budgets page. When a child joins, their jars appear here.</p></section>
   }
 
-  async function decide(id: string, approve: boolean) {
-    const note = approve ? '' : (prompt('Reason (optional):') ?? '')
+  async function decide(id: string, approve: boolean, note = '') {
     const { error } = await supabase.rpc('decide_purchase', { req: id, approve, in_note: note })
-    if (error) alert(error.message)
+    if (error) await notify(`Could not save your answer. ${error.message}`, approve ? 'Not approved' : 'Not declined')
+    setDeclining(null)
     onChange()
   }
 
@@ -34,7 +39,7 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
               <div className="muted small">from {r.jar === 'give' ? '🎁 Give' : '🛍️ Spend'} jar · has {euro((data.balances[r.child_id] ?? zero)[r.jar])}</div>
               <div className="btn-row">
                 <button className="primary" onClick={() => decide(r.id, true)}>Approve</button>
-                <button onClick={() => decide(r.id, false)}>Decline</button>
+                <button onClick={() => setDeclining(r.id)}>Decline</button>
               </div>
             </div>
           ))}
@@ -54,7 +59,7 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
               <>
                 <div className="btn-row">
                   <button onClick={() => setSheet({ kind: 'money', kid: k })}>＋ Add / remove money</button>
-                  <button onClick={() => setSheet({ kind: 'allowance', kid: k })}>⚙️ Allowance</button>
+                  <button onClick={() => setSheet({ kind: 'allowance', kid: k })}><Icon name="sliders" size={18} /> Allowance</button>
                 </div>
                 <ChildView childId={k.user_id} data={data} onChange={onChange} asParent />
               </>
@@ -63,6 +68,12 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
         )
       })}
 
+      {declining && (
+        <Sheet title="Decline this request?" onClose={() => { setDeclining(null); setReason('') }}>
+          <label>Reason for your child (optional)<input value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <button className="primary" onClick={() => { void decide(declining, false, reason); setReason('') }}>Decline request</button>
+        </Sheet>
+      )}
       {sheet?.kind === 'money' && <MoneySheet kid={sheet.kid} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
       {sheet?.kind === 'allowance' && <AllowanceSheet kid={sheet.kid} data={data} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
     </>

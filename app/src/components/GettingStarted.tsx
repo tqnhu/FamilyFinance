@@ -11,6 +11,9 @@ import Bar from './Bar'
  * "Get started" card for the top of Home. It works out what is already done from the family's own data, links each step to the
  * screen where it happens, and goes away once the essentials are done (or when dismissed).
  */
+/** What each step's link says, so no two links read the same. */
+const GO_LABEL: Record<string, string> = { jars: 'Open jars', budgets: 'Open budgets', invite: 'Open family settings', allowance: 'Set up allowance', bill: 'Add a bill' }
+
 export default function GettingStarted({ onAddExpense, version }: { onAddExpense: () => void; version: number }) {
   const { member } = useAuth()
   const install = useInstall()
@@ -79,7 +82,7 @@ export default function GettingStarted({ onAddExpense, version }: { onAddExpense
             {!s.done && (
               <div className="start-actions">
                 {act(s)}
-                {s.to && <Link className="btn-link" to={s.to}>{s.id === 'budgets' ? 'Open budgets' : 'Go'}</Link>}
+                {s.to && <Link className="btn-link" to={s.to}>{GO_LABEL[s.id] ?? 'Open'}<span className="sr-only"> — {s.title}</span></Link>}
                 {s.action === 'confirm-budgets' && <button className="link small" onClick={confirmBudgets}>They look right</button>}
               </div>
             )}

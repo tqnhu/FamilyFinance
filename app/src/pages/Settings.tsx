@@ -7,6 +7,7 @@ import type { Member } from '../lib/types'
 import { showChecklistAgain } from '../components/GettingStarted'
 import ConfigTab from './ConfigTab'
 import ExportData from '../components/ExportData'
+import { useConfirm } from '../components/Confirm'
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' })
 
@@ -65,6 +66,7 @@ function SaveRow({ label, initial, max, help, onSave, autoComplete }: {
 /* ---------------- Profile ---------------- */
 
 function ProfileTab() {
+  const { confirm } = useConfirm()
   const { session, member, refresh } = useAuth()
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -97,7 +99,7 @@ function ProfileTab() {
     setPw(''); setPw2(''); setPwMsg({ ok: true, text: 'Password changed ✓' })
   }
   async function signOutEverywhere() {
-    if (!confirm('Sign out on every device where you are signed in, this one included?')) return
+    if (!(await confirm({ title: 'Sign out everywhere?', body: 'You will be signed out on every device where you are signed in, this one included.', action: 'Sign out everywhere', danger: true }))) return
     await supabase.auth.signOut({ scope: 'global' })
   }
 
@@ -154,6 +156,7 @@ function ProfileTab() {
 /* ---------------- Family ---------------- */
 
 function FamilyTab() {
+  const { confirm } = useConfirm()
   const { member, family, refresh } = useAuth()
   const [people, setPeople] = useState<Member[]>([])
   const [codes, setCodes] = useState<{ parent_code: string; kid_code: string } | null>(null)
@@ -191,7 +194,7 @@ function FamilyTab() {
     setCopied(what); setTimeout(() => setCopied(c => (c === what ? '' : c)), 2000)
   }
   async function rotate() {
-    if (!confirm('Replace both invite codes? The old codes stop working straight away. People already in the family stay in it.')) return
+    if (!(await confirm({ title: 'Replace both invite codes?', body: 'The old codes stop working straight away. People already in the family stay in it.', action: 'Replace codes', danger: true }))) return
     const { data, error } = await supabase.rpc('rotate_invite_codes')
     if (error) return setNote(error.message)
     setCodes(data?.[0] ?? null); setNote('New codes created. The old ones no longer work.')

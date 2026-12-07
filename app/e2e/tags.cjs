@@ -6,6 +6,7 @@ const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, archived: false }, { id: 'h', name: 'Home & bills', emoji: '🏠', budget_cents: 0, archived: false }]
 const baseTags = [{ id: 't1', name: 'Vietnam trip', archived: false }, { id: 't2', name: 'Kitchen', archived: false }, { id: 't3', name: 'Old project', archived: true }]
+const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-0${Math.min(3, new Date().getDate())}`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
@@ -14,7 +15,7 @@ async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1300 } })
   const log = [], errors = [], dialogs = []; const page = await ctx.newPage()
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/status of [45]\d\d|Failed to load resource/.test(m.text())) errors.push(m.text()) })
-  page.on('dialog', async d => { dialogs.push({ type: d.type(), msg: d.message() }); if (d.type() === 'prompt') await d.accept(o.promptAnswer ?? d.defaultValue()); else await d.accept() })
+  await installDialogs(page, { onDialog: d => dialogs.push(d) })
   const sess = { access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, user: { id: 'p1', email: 'a@b.c', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: now.toISOString() } }
   await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)])
   const st = { tags: baseTags.map(t => ({ ...t })), expenses: [], totals: [], months: [], detail: [], bills: [], patchError: null, newTagId: 'tag-new', ...o }
@@ -155,11 +156,11 @@ const patches = (s, tb = 'expenses') => s.log.filter(l => l.k === 'PATCH' && l.t
   await s.b.close()
 
   s = await open('/settings?tab=config', { totals, promptAnswer: '  Vietnam   2026 ' }); pg = s.page
-  await pg.waitForSelector('.tag-row'); await pg.getByRole('button', { name: 'Rename #Vietnam trip' }).click(); await pg.waitForTimeout(500)
+  await pg.waitForSelector('.tag-row'); await pg.getByRole('button', { name: 'Rename #Vietnam trip' }).click(); await pg.fill('.sheet input', '  Vietnam   2026 '); await pg.click('.sheet button:text-is("Save name")'); await pg.waitForTimeout(500)
   const rn = patches(s, 'tags')[0]; ok(rn && rn.body.name === 'Vietnam 2026' && rn.q.includes('id=eq.t1'), 'renaming tidies the name and updates that tag')
   await s.b.close()
   s = await open('/settings?tab=config', { totals, promptAnswer: 'Kitchen', patchError: { tb: 'tags', code: '23505', message: 'duplicate' } }); pg = s.page
-  await pg.waitForSelector('.tag-row'); await pg.getByRole('button', { name: 'Rename #Vietnam trip' }).click(); await pg.waitForTimeout(500)
+  await pg.waitForSelector('.tag-row'); await pg.getByRole('button', { name: 'Rename #Vietnam trip' }).click(); await pg.fill('.sheet input', 'Kitchen'); await pg.click('.sheet button:text-is("Save name")'); await pg.waitForTimeout(500)
   ok((await pg.locator('[role=alert]').first().innerText()).includes('already have a tag'), 'renaming to an existing name explains the problem')
   await s.b.close()
   s = await open('/settings?tab=config', { totals }); pg = s.page

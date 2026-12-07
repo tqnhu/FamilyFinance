@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from '../auth'
 import type { Category } from './types'
@@ -10,10 +10,14 @@ export function useSubcategories() {
   const { member } = useAuth()
   const [subs, setSubs] = useState<Subcategory[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const subsRef = useRef<Subcategory[]>([])
   const reload = useCallback(async () => {
-    const { data } = await supabase.from('subcategories').select('id, category_id, name, budget_cents, archived').order('name')
+    const { data, error } = await supabase.from('subcategories').select('id, category_id, name, budget_cents, archived').order('name')
+    setLoading(false)
+    if (error) { setError(error.message); return subsRef.current } // keep what we had: a failed load is not an empty list
     const list = (data ?? []) as Subcategory[]
-    setSubs(list); setLoading(false)
+    subsRef.current = list; setError(null); setSubs(list)
     return list
   }, [])
   useEffect(() => { void reload() }, [reload])
@@ -38,7 +42,7 @@ export function useSubcategories() {
     return data as Subcategory
   }, [subs, member, reload])
 
-  return { subs, loading, reload, create }
+  return { subs, loading, error, reload, create }
 }
 
 /** The subcategories of a category that can still be chosen, in name order. */
