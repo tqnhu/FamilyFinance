@@ -562,3 +562,10 @@ button.primary { font-weight:700 }
   main:has(.goals-wide) { max-width: 1120px; }
   .goals-wide { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 }
+
+/* Jars, child view: jars, actions and lists on the left; plant, note and badges on the right (wide screens) */
+.child-main, .child-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 900px) {
+  main:has(.child-wide) { max-width: 1120px; }
+  .child-wide { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+}

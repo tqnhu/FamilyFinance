@@ -8,12 +8,14 @@ import Badges from './Badges'
 import NoteCard from './NoteCard'
 import GardenGoal from './GardenGoal'
 import { CHILD_NOTES, noteOfWeek } from '../lib/learning'
+import { useWide } from '../lib/media'
 
 const STATUS = { pending: '⏳ Waiting', approved: '✅ Yes!', declined: '❌ Not now', cancelled: '↩️ Cancelled' }
 
 export default function ChildView({ childId, data, onChange, asParent = false }:
   { childId: string; data: JarData; onChange: () => void; asParent?: boolean }) {
   const [sheet, setSheet] = useState<'move' | 'ask' | null>(null)
+  const wide = useWide(900) && !asParent
   const bal = data.balances[childId] ?? zero
   const al = data.allowances[childId]
   const reqs = data.requests.filter(r => r.child_id === childId)
@@ -24,7 +26,7 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
     onChange()
   }
 
-  return (
+  const jarsEl = (
     <>
       <div className="jars">
         {JARS.map(j => (
@@ -37,8 +39,10 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
       {al && al.weekly_cents > 0 && (
         <p className="muted small center-text">Weekly allowance {euro(al.weekly_cents)} · next payday {al.next_pay_on}</p>
       )}
-      {!asParent && <GardenGoal />}
-      {!asParent && <NoteCard {...noteOfWeek(CHILD_NOTES)} />}
+    </>
+  )
+  const actionsEl = (
+    <>
       {!asParent && (
         <div className="actions">
           <button className="primary big-btn" onClick={() => setSheet('ask')}>🛒 Ask to buy something</button>
@@ -46,8 +50,10 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
         </div>
       )}
 
-      <Badges childId={asParent ? childId : undefined} />
-
+    </>
+  )
+  const listsEl = (
+    <>
       {reqs.length > 0 && (
         <section className="card">
           <h2>{asParent ? 'Requests' : 'My requests'}</h2>
@@ -77,8 +83,45 @@ export default function ChildView({ childId, data, onChange, asParent = false }:
         ))}
       </section>
 
+    </>
+  )
+  const sheetsEl = (
+    <>
       {sheet === 'move' && <MoveSheet bal={bal} matchPct={al?.match_pct ?? 0} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
       {sheet === 'ask' && <AskSheet bal={bal} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
+    </>
+  )
+
+  if (wide) {
+    return (
+      <>
+        <div className="child-wide">
+          <div className="child-main">
+            {jarsEl}
+            {actionsEl}
+            {listsEl}
+          </div>
+          <aside className="child-side">
+            <GardenGoal />
+            <NoteCard {...noteOfWeek(CHILD_NOTES)} />
+            <Badges />
+          </aside>
+        </div>
+        {sheetsEl}
+      </>
+    )
+  }
+
+  return (
+    <>
+      {jarsEl}
+      {!asParent && <GardenGoal />}
+      {!asParent && <NoteCard {...noteOfWeek(CHILD_NOTES)} />}
+      {actionsEl}
+      <Badges childId={asParent ? childId : undefined} />
+
+      {listsEl}
+      {sheetsEl}
     </>
   )
 }

@@ -74,7 +74,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 42 | Tidy up Other: pick category and subcategory per row, ⋯ menu (skip for now, skip this shop for good, make a rule), “Skipped for good” card | ✅ Done (skipped shops are remembered on this device only) | Medium | S | #41 (done) |
 | 43 | Quiet garden redesign: new look (light and dark), growing plant, short notes that ask nothing, left after saving, What changed, child’s goal on Jars | ✅ Done | Medium | M | – |
 | 44 | UI fixes from the review: one real dialog for every confirm/alert, load failures say so with Try again, page titles on every tab, named Getting started links, line icons instead of emoji | ✅ Done | High (access, truth) | M | none |
-| 45 | Top navigation on wide screens (no icons, Search as a magnifier, user menu last); wide Review (Tags above the list), Jars (kid rail on the left) and Goals (first goal large, others on the right). Browser-checked: top bar and Review; Jars and Goals wide only type-checked | ✅ Done | Medium | M | none |
+| 45 | Top navigation on wide screens (no icons, Search as a magnifier, user menu last); wide Review (Tags above the list), Jars (kid rail on the left; child view with plant and note on the right) and Goals (first goal large, others on the right). Browser-checked: top bar and Review; Jars and Goals wide only type-checked and covered by the existing scripts | ✅ Done | Medium | M | none |
 
 ## 2. Done in the latest release
 
