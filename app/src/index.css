@@ -519,3 +519,46 @@ button.primary { font-weight:700 }
 .action-error { background:var(--soft); border:1px solid var(--soft-line); border-radius:12px; padding:12px 14px; display:flex; gap:12px; align-items:flex-start; margin:10px 0 }
 .action-error > span { flex:1 }
 .action-error button { background:none; border:0; min-width:44px; min-height:44px; margin:-10px -8px 0 0; padding:0 }
+
+/* Top navigation on wide screens (900 px and up): the tab bar moves into the header, words only, user menu last */
+@media (min-width:900px) {
+  body header.topbar { max-width:none; width:100%; margin:0; padding:0 max(24px, calc(50% - 536px)); height:64px; box-sizing:border-box; background:var(--card); border-bottom:1px solid var(--line); gap:16px; justify-content:flex-start }
+  header.topbar .header-family { display:none }
+  header.topbar .tabs.tabs { position:static; order:1; flex:1; height:100%; width:auto; transform:none; border:0; border-radius:0; background:none; padding:0; justify-content:flex-start; gap:4px }
+  header.topbar .tabs.tabs a { flex-direction:row-reverse; align-items:center; justify-content:center; gap:6px; padding:0 14px; height:100%; font-size:.95rem; font-weight:600; border-bottom:3px solid transparent; border-radius:0 }
+  header.topbar .tabs.tabs a { text-decoration:none }
+  header.topbar .tabs.tabs a.active { border-bottom-color:var(--brand); color:var(--brand) }
+  header.topbar .tabs.tabs a:hover { background:color-mix(in srgb, var(--fg) 5%, transparent) }
+  header.topbar .tabs.tabs a .tabicon { width:auto; height:auto; background:none }
+  header.topbar .tabicon { position:static } header.topbar .tabicon svg { display:none }
+  header.topbar .tabs .badge-dot { position:static; display:inline-block }
+  header.topbar .header-search { order:2; margin-left:0 } header.topbar .usermenu { order:3 }
+  header.topbar .menu { left:auto; right:0 }
+  main { padding-bottom:48px } .fab { bottom:32px }
+}
+
+@media (min-width:900px) { .rv-right { display:flex; flex-direction:column; gap:12px } .rv-right > .card { margin:12px 0 0 } .rv-right > .card + .card { margin-top:0 } .rv-tags h2 { margin:0 0 8px } }
+
+/* Jars for parents on a wide screen: kid rail on the left, the chosen kid (or every kid) in the middle, decisions on the right */
+@media (min-width:900px) {
+  main:has(.jars-wide) { max-width:1120px; padding-left:24px; padding-right:24px }
+  .jars-wide { display:grid; grid-template-columns:200px minmax(0,1fr) 340px; gap:24px; align-items:start }
+  .jars-wide .card { margin:0 0 12px } .jars-side .card { margin:0 0 12px }
+  .kid-rail { display:flex; flex-direction:column; gap:8px } .kid-rail .lab { font-size:.75rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:0 4px }
+  .kid-rail button { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; text-align:left; border-radius:12px; font-weight:600 }
+  .kid-rail button.on { border:2px solid var(--brand); background:var(--soft) }
+  .kid-av { width:32px; height:32px; border-radius:50%; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; flex:none }
+  .kid-sum { display:block; font-weight:400 } .badge-dot.inline { position:static; display:inline-block }
+  .kid-title { margin-bottom:12px } .kid-title h2 { margin:0; font-size:1.75rem } .kid-title .btn-row { margin:0 }
+  .kid-who { display:flex; align-items:center; gap:10px } .kid-total { font:600 1.5rem var(--head-font) }
+  .kid-bar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--line); margin:12px 0 8px }
+  .kid-card > .row { margin:8px 0 }
+}
+
+/* Goals: first goal large on the left, the others and "Reached together" on the right (wide screens) */
+.goals-main, .goals-side { display: flex; flex-direction: column; gap: 12px; }
+.goals-wide { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 900px) {
+  main:has(.goals-wide) { max-width: 1120px; }
+  .goals-wide { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+}

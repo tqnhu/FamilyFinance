@@ -6,7 +6,10 @@ import { JARS, zero, type JarData } from '../lib/jars'
 import type { Jar, Member } from '../lib/types'
 import Sheet from './Sheet'
 import ChildView from './ChildView'
+import { useWide } from '../lib/media'
 import { useConfirm } from './Confirm'
+
+const KID_COLOURS = ['#8a4b7a', '#a9661b', '#2f5d3a', '#3b6e8f', '#a33a2a']
 
 export default function ParentView({ data, onChange }: { data: JarData; onChange: () => void }) {
   const { notify } = useConfirm()
@@ -14,6 +17,8 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
   const [sheet, setSheet] = useState<{ kind: 'money' | 'allowance'; kid: Member } | null>(null)
   const [declining, setDeclining] = useState<string | null>(null)
   const [reason, setReason] = useState('')
+  const wide = useWide(900)
+  const [sel, setSel] = useState<string>(data.kids.length > 1 ? 'all' : data.kids[0]?.user_id ?? 'all')
   const pending = data.requests.filter(r => r.status === 'pending')
   const nameOf = (id: string) => data.kids.find(k => k.user_id === id)?.display_name ?? '?'
 
@@ -28,9 +33,8 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
     onChange()
   }
 
-  return (
-    <>
-      {pending.length > 0 && (
+  const waiting = (
+      pending.length > 0 && (
         <section className="card attention">
           <h2>⏳ Waiting for you ({pending.length})</h2>
           {pending.map(r => (
@@ -44,7 +48,67 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
             </div>
           ))}
         </section>
+      )
+  )
+
+  const sheets = (
+    <>
+      {declining && (
+        <Sheet title="Decline this request?" onClose={() => { setDeclining(null); setReason('') }}>
+          <label>Reason for your child (optional)<input value={reason} onChange={e => setReason(e.target.value)} /></label>
+          <button className="primary" onClick={() => { void decide(declining, false, reason); setReason('') }}>Decline request</button>
+        </Sheet>
       )}
+      {sheet?.kind === 'money' && <MoneySheet kid={sheet.kid} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
+      {sheet?.kind === 'allowance' && <AllowanceSheet kid={sheet.kid} data={data} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
+    </>
+  )
+
+  if (wide) {
+    const chosen = data.kids.find(k => k.user_id === sel)
+    const total = (id: string) => { const b = data.balances[id] ?? zero; return b.spend + b.save + b.give }
+    const waitingFor = (id: string) => pending.filter(r => r.child_id === id).length
+    return (
+      <div className="jars-wide">
+        <nav className="kid-rail" role="tablist" aria-label="Kids" aria-orientation="vertical">
+          <div className="lab">Kids</div>
+          {data.kids.length > 1 && <button role="tab" aria-selected={sel === 'all'} className={sel === 'all' ? 'on' : ''} onClick={() => setSel('all')}>All kids</button>}
+          {data.kids.map((k, i) => (
+            <button key={k.user_id} role="tab" aria-selected={sel === k.user_id} className={`kid-tab ${sel === k.user_id ? 'on' : ''}`} onClick={() => setSel(k.user_id)}>
+              <span className="kid-av" style={{ background: KID_COLOURS[i % KID_COLOURS.length] }} aria-hidden="true">{k.display_name.charAt(0).toUpperCase()}</span>
+              <span className="grow">{k.display_name}<span className="muted small kid-sum">{euro(total(k.user_id))}</span></span>
+              {waitingFor(k.user_id) > 0 && <span className="badge-dot inline" aria-label={`${waitingFor(k.user_id)} waiting`}>{waitingFor(k.user_id)}</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="jars-main" role="tabpanel">
+          {chosen ? (
+            <>
+              <div className="row kid-title"><div><h2>{chosen.display_name}</h2><span className="muted small">{euro(total(chosen.user_id))} in their jars</span></div>
+                <div className="btn-row"><button className="primary" onClick={() => setSheet({ kind: 'money', kid: chosen })}>Add or remove money</button><button onClick={() => setSheet({ kind: 'allowance', kid: chosen })}>Allowance</button></div></div>
+              <ChildView childId={chosen.user_id} data={data} onChange={onChange} asParent />
+            </>
+          ) : data.kids.map((k, i) => {
+            const b = data.balances[k.user_id] ?? zero, t = total(k.user_id) || 1, n = waitingFor(k.user_id)
+            return (
+              <section key={k.user_id} className={`card kid-card ${n ? 'attention' : ''}`}>
+                <div className="row"><span className="kid-who"><span className="kid-av" style={{ background: KID_COLOURS[i % KID_COLOURS.length] }} aria-hidden="true">{k.display_name.charAt(0).toUpperCase()}</span><strong>{k.display_name}</strong></span><span className="kid-total">{euro(total(k.user_id))}</span></div>
+                <div className="kid-bar" aria-hidden="true"><i style={{ width: `${b.spend / t * 100}%`, background: '#a9661b' }} /><i style={{ width: `${b.save / t * 100}%`, background: 'var(--brand)' }} /><i style={{ width: `${b.give / t * 100}%`, background: '#8a4b7a' }} /></div>
+                <div className="row muted small"><span>Spend {euro(b.spend)}</span><span>Save {euro(b.save)}</span><span>Give {euro(b.give)}</span></div>
+                <div className="row"><span className="small" style={{ fontWeight: n ? 700 : 400, color: n ? 'var(--warn)' : undefined }}>{n ? `${n} ${n === 1 ? 'request' : 'requests'} waiting` : ''}</span><span className="btn-row"><button onClick={() => setSheet({ kind: 'money', kid: k })}>Add money</button><button className="primary" onClick={() => setSel(k.user_id)}>Open</button></span></div>
+              </section>
+            )
+          })}
+        </div>
+        <aside className="jars-side">{waiting}</aside>
+        {sheets}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {!wide && waiting}
 
       {data.kids.map(k => {
         const b = data.balances[k.user_id] ?? zero
@@ -68,14 +132,7 @@ export default function ParentView({ data, onChange }: { data: JarData; onChange
         )
       })}
 
-      {declining && (
-        <Sheet title="Decline this request?" onClose={() => { setDeclining(null); setReason('') }}>
-          <label>Reason for your child (optional)<input value={reason} onChange={e => setReason(e.target.value)} /></label>
-          <button className="primary" onClick={() => { void decide(declining, false, reason); setReason('') }}>Decline request</button>
-        </Sheet>
-      )}
-      {sheet?.kind === 'money' && <MoneySheet kid={sheet.kid} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
-      {sheet?.kind === 'allowance' && <AllowanceSheet kid={sheet.kid} data={data} onClose={() => setSheet(null)} onDone={() => { setSheet(null); onChange() }} />}
+      {sheets}
     </>
   )
 }

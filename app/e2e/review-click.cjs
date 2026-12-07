@@ -82,7 +82,7 @@ const extra = () => [...data(), x('g4', 'g', 5000, day(0, 2)), x('e2', 'e', 2500
   await pg.getByRole('button', { name: 'Bars' }).click()
   ok(await pg.locator('.bd-bar').count() === 1 && await pg.locator('.sbar-row').count() === 5, 'Bars shows the share bar and one bar per category')
   ok(await pg.locator('.bd-bar > button').count() === 5 && await pg.locator('.sbar-tick').count() === 4, 'each segment is a button, and the four categories with a budget have a tick (Leisure has none)')
-  const cols = await pg.evaluate(() => { const r = [...document.querySelectorAll('.rv-grid > .card')].map(e => e.getBoundingClientRect()); return r.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.width)]) })
+  const cols = await pg.evaluate(() => { const r = [...document.querySelectorAll('.rv-grid > .card, .rv-grid > .rv-right')].map(e => e.getBoundingClientRect()); return r.map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.width)]) })
   ok(cols.length === 2 && cols[1][0] > cols[0][0] + cols[0][2] - 2 && Math.abs(cols[0][1] - cols[1][1]) < 30, 'the list stays in the second column: ' + JSON.stringify(cols))
   ok(await pg.locator('.bd-seg.dim, .sbar-row.dim').count() === 0, 'nothing is dimmed until a category is picked')
 

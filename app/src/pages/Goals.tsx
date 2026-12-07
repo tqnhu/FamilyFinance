@@ -42,16 +42,26 @@ export default function Goals() {
       {isParent && <button className="primary" onClick={() => setSheet({ kind: 'new' })}>＋ New family goal</button>}
       {!active.length && <section className="card"><h2>No goals yet</h2><p className="muted">{isParent ? 'Create a goal everyone can save towards: a holiday, a game console, an emergency fund.' : 'Ask a parent to start a family goal, then you can add money from your Save jar.'}</p></section>}
       {active.length > 0 && <p className="muted small center-text">Each plant blooms when its goal is full.</p>}
-      {active.map(g => (
-        <GoalCard key={g.id} goal={g} contribs={contribs.filter(c => c.goal_id === g.id)} names={names}
-          onAdd={() => setSheet({ kind: 'add', goal: g })} onCancel={isParent ? () => cancel(g) : undefined} isParent={isParent} />
-      ))}
-      {reached.length > 0 && (
-        <section className="card">
-          <h2 className="with-icon"><Icon name="check" size={20} /> Reached together</h2>
-          {reached.map(g => <div key={g.id} className="row item"><span>{g.emoji} {g.name}</span><span className="muted">{euro(g.target_cents)} · {g.reached_on && fmtDate(g.reached_on)}</span></div>)}
-        </section>
-      )}
+      <div className="goals-wide">
+        <div className="goals-main">
+          {active.slice(0, 1).map(g => (
+            <GoalCard key={g.id} goal={g} contribs={contribs.filter(c => c.goal_id === g.id)} names={names}
+              onAdd={() => setSheet({ kind: 'add', goal: g })} onCancel={isParent ? () => cancel(g) : undefined} isParent={isParent} />
+          ))}
+        </div>
+        <div className="goals-side">
+          {active.slice(1).map(g => (
+            <GoalCard key={g.id} goal={g} contribs={contribs.filter(c => c.goal_id === g.id)} names={names}
+              onAdd={() => setSheet({ kind: 'add', goal: g })} onCancel={isParent ? () => cancel(g) : undefined} isParent={isParent} />
+          ))}
+          {reached.length > 0 && (
+            <section className="card">
+              <h2 className="with-icon"><Icon name="check" size={20} /> Reached together</h2>
+              {reached.map(g => <div key={g.id} className="row item"><span>{g.emoji} {g.name}</span><span className="muted">{euro(g.target_cents)} · {g.reached_on && fmtDate(g.reached_on)}</span></div>)}
+            </section>
+          )}
+        </div>
+      </div>
       {sheet?.kind === 'new' && <NewGoal onClose={() => setSheet(null)} onDone={() => { setSheet(null); void reload() }} />}
       {sheet?.kind === 'add' && (
         <AddToGoal goal={sheet.goal} raised={sum(contribs.filter(c => c.goal_id === sheet.goal.id))} isParent={isParent} saveBal={saveBal}

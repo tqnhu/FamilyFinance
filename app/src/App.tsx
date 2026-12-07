@@ -42,10 +42,18 @@ function Frame() {
   if (!member) return null
   return (
     <>
-      <header>
+      <header className="topbar">
         <UserMenu />
         {family && <span className="muted small header-family">{family.name}</span>}
         <NavLink to="/search" className="header-search" aria-label="Search all months" title="Search all months"><Icon name="search" /></NavLink>
+        {/* On a phone this bar is fixed to the bottom; from 900 px it becomes the top navigation, in words only. */}
+        <nav className="tabs" aria-label="Main">
+          <NavLink to="/" end><span className="tabicon"><Icon name="home" /></span>Home</NavLink>
+          <NavLink to="/jars"><span className="tabicon"><Icon name="jar" /><Badge n={badges.jars} what={member.role === 'parent' ? 'waiting' : 'new answers'} /></span>Jars</NavLink>
+          <NavLink to="/goals"><span className="tabicon"><Icon name="goal" /></span>Goals</NavLink>
+          {member.role === 'parent' && <NavLink to="/review"><span className="tabicon"><Icon name="review" /></span>Review</NavLink>}
+          {member.role === 'parent' && <NavLink to="/plan"><span className="tabicon"><Icon name="plan" /><Badge n={badges.plan} what="bills due" /></span>Plan</NavLink>}
+        </nav>
       </header>
       <main>
         <Routes>
@@ -59,13 +67,6 @@ function Frame() {
           <Route path="/budgets" element={<Navigate to="/plan" replace />} />
         </Routes>
       </main>
-      <nav className="tabs">
-        <NavLink to="/" end><span className="tabicon"><Icon name="home" /></span>Home</NavLink>
-        <NavLink to="/jars"><span className="tabicon"><Icon name="jar" /><Badge n={badges.jars} what={member.role === 'parent' ? 'waiting' : 'new answers'} /></span>Jars</NavLink>
-        <NavLink to="/goals"><span className="tabicon"><Icon name="goal" /></span>Goals</NavLink>
-        {member.role === 'parent' && <NavLink to="/review"><span className="tabicon"><Icon name="review" /></span>Review</NavLink>}
-        {member.role === 'parent' && <NavLink to="/plan"><span className="tabicon"><Icon name="plan" /><Badge n={badges.plan} what="bills due" /></span>Plan</NavLink>}
-      </nav>
     </>
   )
 }

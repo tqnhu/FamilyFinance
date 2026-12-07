@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import NoteCard from '../components/NoteCard'
 import { whatChanged } from '../lib/learning'
 import { Link } from 'react-router-dom'
@@ -116,12 +116,17 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const changed = parts ? whatChanged(parts.cur, parts.prev, cats, prevLong, w.current) : null
   const shares = (m: B) => m.slices.map(s => `${s.name} ${s.pct.toFixed(1)}%`).join(', ')
 
+  const tagRow = (
+    <div className="tagrow">
+      <TagFilter tags={tags} choice={choice} onChange={setChoice} />
+      <SearchToggle onQuery={setQuery} />
+    </div>
+  )
+  const Right = wide2 ? 'div' : Fragment
+
   return (
     <>
-      <div className="tagrow">
-        <TagFilter tags={tags} choice={choice} onChange={setChoice} />
-        <SearchToggle onQuery={setQuery} />
-      </div>
+      {!wide2 && tagRow}
       {searching && <p className="searchinfo" role="status"><span>Filter on · {monthRows.length} {monthRows.length === 1 ? 'expense' : 'expenses'}. Budgets are hidden while a filter is on.</span><Link className="link small" to={`/search?q=${encodeURIComponent(query.trim())}`}>All months ›</Link></p>}
       <div className="bd-controls end">
         <label className="bd-compare">
@@ -159,6 +164,8 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             ) : filtered && <p className="muted small bd-apart">No yearly bills or annual fees{about} {w.current ? 'this month' : 'that month'}.</p>}
           </section>
 
+          <Right {...(wide2 ? { className: 'rv-right' } : {})}>
+          {wide2 && <section className="card rv-tags"><h2>Tags</h2>{tagRow}</section>}
           <section className="card rv-side">
             <div className="row"><h2>By category</h2><span className="muted small">Share of {euroTidy(model.total)}</span></div>
             {model.slices.map(s => {
@@ -202,6 +209,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
             })}
             {flowing && pickedSlice?.categoryId && <Link className="bd-link" to={`/review?category=${pickedSlice.categoryId}&month=${key}`}>See all expenses in {pickedSlice.name} ›</Link>}
           </section>
+          </Right>
         </div>
           <section className="card">
             <div className="row"><h2>Spending by day</h2><span className="muted small">{perDay[busiest] > 0 ? `Busiest day: ${dayDate(busiest + 1)}, ${euro(perDay[busiest])}` : ''}</span></div>
