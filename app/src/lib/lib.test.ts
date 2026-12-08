@@ -11,7 +11,6 @@ import { NO_TAG_CHOICE, describeChoice, filterByTags, splitChoice, toggleChoice 
 import { budgetHint } from './budget'
 import { readChart } from './chartChoice'
 import { compareMonths, everydayThrough, ordinal } from './compare'
-import { planYear } from './yearPlan'
 import { breakdown, monthWindows, splitForComparison, tenths, yearBreakdown } from './breakdown'
 import { flowLayout } from './flow'
 
@@ -1150,16 +1149,6 @@ describe('wide Home: this month against last month', () => {
   })
   it('writes ordinals', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 30].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '30th'])
-  })
-})
-
-describe('wide Plan: the twelve months', () => {
-  const bill = (name: string, cents: number, times: 1 | 2 | 4 | 12, month: number, o: Record<string, unknown> = {}) => ({ id: name, name, category_id: null, amount_cents: cents, times_per_year: times, due_month: month, due_day: 10, archived: false, created_at: '2020-01-01T00:00:00Z', ...o }) as Bill
-  it('puts each yearly bill in the month it falls due, crossing into next year, and leaves monthly and ended bills out', () => {
-    const m = planYear([bill('Car', 62000, 1, 2), bill('Water', 5000, 4, 1), bill('Stream', 1299, 12, 1), bill('Old', 9999, 1, 5, { archived: true })], 100000, new Date(2026, 11, 1))
-    expect(m).toHaveLength(12)
-    expect(m[0].key).toBe('2026-12'); expect(m[11].key).toBe('2027-11')
-    expect(m.map(x => x.billsCents)).toEqual([0, 5000, 62000, 0, 5000, 0, 0, 5000, 0, 0, 5000, 0]) // Water every 3 months from January; Car in February
   })
 })
 

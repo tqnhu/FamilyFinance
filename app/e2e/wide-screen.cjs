@@ -139,9 +139,9 @@ const lastThrough = 213000 + (cut >= prevDays ? 99900 : 0)
   ok(await pg.locator('.py-col').count() === 12, 'Year: twelve month columns')
   const heavy = await pg.locator('.py-col[aria-label*="Car insurance"]').getAttribute('aria-label')
   ok(/€3,120/.test(heavy) && /€620/.test(heavy), 'the month the car insurance falls due carries it: ' + heavy)
-  const yt = await pg.locator('.py-tiles').innerText()
-  ok(yt.includes('€30,000') && yt.includes('€620') && yt.includes('€30,620'), 'the totals: budgets €30,000, yearly bills €620, expected €30,620: ' + yt.replace(/\s+/g, ' '))
-  ok(/is the heaviest month/.test(await pg.locator('main').innerText()), 'it names the heaviest month')
+  const yt = await pg.locator('.ny-nums').first().innerText()
+  ok(yt.includes('€30,620'), 'the year plan adds the budgets (€30,000) and the yearly bill (€620): ' + yt.replace(/\s+/g, ' '))
+  ok(/Heaviest:/.test(await pg.locator('main').innerText()), 'it names the heaviest month')
   await pg.screenshot({ path: `${S}/ui/wide-plan-year.png`, fullPage: true })
 
   /* the import table */
@@ -162,10 +162,10 @@ const lastThrough = 213000 + (cut >= prevDays ? 99900 : 0)
 
   /* ===== Plan, phone ===== */
   s = await open('/plan', { expenses: data(), bills }); pg = s.page; await pg.waitForSelector('.seg')
-  ok(JSON.stringify(await pg.getByRole('tab').allInnerTexts()) === JSON.stringify(['Budgets', 'Bills', 'Import']), 'phone Plan keeps three tabs')
+  ok(JSON.stringify(await pg.getByRole('tab').allInnerTexts()) === JSON.stringify(['Budgets', 'Bills', 'Year', 'Import']), 'phone Plan has four tabs, Year among them')
   ok(!(await pg.locator('.plan-banner').isVisible()) && (await text(pg, 'main')).includes('Your plan'), 'phone Plan keeps its own "Your plan" card, no banner')
   await pg.goto('http://localhost:5173/plan?tab=year'); await pg.waitForTimeout(800)
-  ok(await pg.locator('.py-col').count() === 0, 'a Year address on a phone falls back to Budgets')
+  ok(await pg.locator('.ny').count() === 1 && await pg.locator('.ny-wide').count() === 0 && await pg.locator('.py-col').count() === 12, 'a Year address on a phone shows the Year plan in one column')
   await s.b.close()
 
   /* ===== category page, wide ===== */

@@ -688,3 +688,46 @@ button.primary { font-weight:700 }
   .kid-card .btn-row button { flex: none }
   .goals-sub { margin: 2px 0 0 }
 }
+
+/* ===== Plan → Year: a suggested plan for next year ===== */
+.ny { display:flex; flex-direction:column; gap:14px }
+.ny-card h2 { margin:0 } .ny-card > .row { align-items:baseline }
+.ny-total { color:var(--brand); font-size:1.1rem; white-space:nowrap }
+.ny-main { border:2px solid var(--brand) }
+.ny-nums { display:flex; justify-content:space-between; gap:8px; margin:10px 0 6px }
+.ny-nums > div { display:flex; flex-direction:column } .ny-nums b { font-size:1.3rem; color:var(--brand); font-family:'Lora', Georgia, serif }
+.ny-chips .chip { min-height:44px } .ny-own { display:block; margin:0 0 8px } .ny-own input { width:6rem }
+.ny-group { margin-top:10px }
+.ny-head { display:flex; align-items:baseline; gap:8px; background:var(--bg); border-radius:10px; padding:8px 10px }
+.ny-head-sum { margin-left:auto; text-align:right }
+.ny-list { list-style:none; margin:0; padding:0 }
+.ny-row { display:flex; align-items:center; gap:8px; padding:10px 0 } .ny-row + .ny-row { border-top:1px solid var(--line) }
+.ny-name { flex:1; min-width:0 } .ny-name > .muted { display:block }
+.ny-plan { display:flex; flex-direction:column; align-items:flex-end; flex:none; text-align:right }
+.ny-pill { font-size:.72rem; font-weight:600; padding:1px 8px; border-radius:99px; background:color-mix(in srgb, var(--brand) 14%, var(--card)); color:var(--brand); white-space:nowrap }
+.ny-pill.fee { background:color-mix(in srgb, var(--warn) 16%, var(--card)); border:1px solid color-mix(in srgb, var(--warn) 45%, var(--card)); color:var(--fg) }
+.ny-out { opacity:.6 } .ny-out .ny-name b { text-decoration:line-through }
+.ny-pen { width:44px; height:44px; flex:none; padding:0; border:0; background:transparent; color:var(--brand); font-size:1.2rem; margin-right:-8px }
+.ny-effect { background:color-mix(in srgb, var(--brand) 12%, var(--card)); border-radius:12px; padding:10px 12px; margin:8px 0 }
+.ny .notice { background:color-mix(in srgb, var(--brand) 12%, var(--card)); border-radius:10px; padding:8px 12px }
+.ny-chart { gap:4px } .ny .py-months { gap:4px }
+.ny-legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:8px 0 } .ny-dash { display:inline-block; width:14px; border-top:2px dashed var(--fg); opacity:.45 }
+.ny > .card, .ny-left > .card, .ny-right > .card { margin:0 }
+@media (min-width:900px) {
+  .ny-wide { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start }
+  .ny-left, .ny-right { display:flex; flex-direction:column; gap:20px; min-width:0 }
+  .ny-wide .ny-chart, .ny-wide .py-months { gap:8px }
+  .ny-wide .ny-th, .ny-wide .ny-row { display:grid; grid-template-columns:minmax(0,1fr) 44px 70px 108px 64px 72px; gap:10px; align-items:center }
+  .ny-wide .ny-th.ny-thb, .ny-wide .ny-brow { grid-template-columns:minmax(0,1fr) 84px 96px 108px 64px }
+  .ny-th { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); padding:8px 0 0 } .ny-th span:not(:first-child) { text-align:right }
+  .ny-old, .ny-chg { text-align:right; color:var(--muted) } .ny-wide .ny-due { color:var(--muted) }
+  .ny-wide input.amt { width:100%; min-height:44px }
+  .ny-wide .ny-leave { justify-self:end }
+}
+
+.ny-head > b:first-child { flex:1; min-width:0 } .ny-head > .muted { white-space:nowrap } .ny-head-sum { white-space:nowrap }
+.ny-legend span { display:inline-flex; align-items:center; gap:6px } .ny-legend i { margin:0 }
+@media (min-width:900px) {
+  .ny-wide .ny-main .ny-nums { display:grid; grid-template-columns:1fr 1fr; gap:12px 16px }
+  .ny-wide .ny-th { margin-top:8px } .ny-wide .ny-group .ny-row { padding:6px 0 }
+}

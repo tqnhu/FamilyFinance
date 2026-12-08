@@ -26,7 +26,7 @@ export default function Plan() {
   return <><h1 className="sr-only">Plan</h1><PlanBody tab={(params.get('tab') as Tab) || 'budgets'} setTab={t => setParams(t === 'budgets' ? {} : { tab: t })} /></>
 }
 
-/** The Plan screen once the old addresses have been redirected. On a wide screen Budgets and Bills sit side by side under one summary, and a Year tab shows the twelve months. */
+/** The Plan screen once the old addresses have been redirected. On a wide screen Budgets and Bills sit side by side under one summary, and a Year tab suggests next year's plan. */
 function PlanBody({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const wide = useWide()
   const data = useBills() // shared by the summary, the budgets and the bills, so a change in one updates the others
@@ -52,21 +52,22 @@ function PlanBody({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
             </div>
           </>
         )}
-        {shown === 'year' && <PlanYear bills={data.bills} />}
+        {shown === 'year' && <PlanYear bills={data.bills} payments={data.payments} reload={data.reload} />}
         {shown === 'import' && <ImportTab />}
       </div>
     )
   }
-  const narrow: Tab = tab === 'year' ? 'budgets' : tab // the Year tab only exists on a wide screen
+  const narrow: Tab = tab
   return (
     <>
       <div className="seg" role="tablist">
-        {([['budgets', 'Budgets'], ['bills', 'Bills'], ['import', 'Import']] as const).map(([id, label]) => (
+        {([['budgets', 'Budgets'], ['bills', 'Bills'], ['year', 'Year'], ['import', 'Import']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={narrow === id} className={narrow === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
       {narrow === 'budgets' && <BudgetsTab bills={data.bills} />}
       {narrow === 'bills' && <BillsTab data={data} />}
+      {narrow === 'year' && <PlanYear bills={data.bills} payments={data.payments} reload={data.reload} />}
       {narrow === 'import' && <ImportTab />}
     </>
   )

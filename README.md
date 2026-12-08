@@ -7,7 +7,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Live database** | Up to date through migration 024 (`supabase/migrations/`) |
-| **Tests** | 540 database checks, 326 unit tests, about 1,053 browser checks; GitHub runs all of them on every push |
+| **Tests** | 540 database checks, 341 unit tests, about 1,096 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## Documents
@@ -62,7 +62,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - Search all months: the magnifier in the header, results grouped by month, yearly bills left out unless asked for.
 
 ### Plan (parents)
-- Budgets and Bills (side by side on wide screens), a Year tab (the next twelve months of budgets and yearly bills, heavy months marked), Import, Rules.
+- Budgets and Bills (side by side on wide screens), a Year tab (a suggested plan for next year from this year's figures: yearly fees and bills grouped by category, everyday budgets, every line changeable, a month-by-month chart, and one button to use it), Import, Rules.
 
 ### Kids' money and goals
 - Spend, Save and Give jars, a weekly allowance, purchase requests a parent approves, an optional parent match on savings.
