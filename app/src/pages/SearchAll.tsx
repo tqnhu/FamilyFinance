@@ -7,7 +7,6 @@ import { isSeparateBill } from '../lib/expense'
 import { monthName } from '../lib/moveMonth'
 import { filterBySearch, parseQuery } from '../lib/search'
 import type { Category, Expense, Member } from '../lib/types'
-import type { Tag } from '../lib/tags'
 import SearchToggle from '../components/SearchToggle'
 
 const CAP = 1000
@@ -33,11 +32,8 @@ export default function SearchAll() {
   const [query, setQueryState] = useState(params.get('q') ?? '')
   const [rows, setRows] = useState<Expense[] | null>(null)
   const [cats, setCats] = useState<Category[]>([])
-  const [tags, setTags] = useState<Tag[]>([])
   const [people, setPeople] = useState<Member[]>([])
   const [error, setError] = useState('')
-  const [cat, setCat] = useState('')
-  const [tag, setTag] = useState('')
   const [yearly, setYearly] = useState(false)
   const [closed, setClosed] = useState<Set<string>>(new Set())
 
@@ -46,12 +42,11 @@ export default function SearchAll() {
     Promise.all([
       supabase.from('expenses').select(WITH_TAGS).order('spent_on', { ascending: false }).order('created_at', { ascending: false }).limit(CAP),
       supabase.from('categories').select('*').order('name'),
-      supabase.from('tags').select('*').order('name'),
       supabase.from('members').select('*'),
-    ]).then(([e, c, t, m]) => {
+    ]).then(([e, c, m]) => {
       if (!alive) return
       if (e.error) { setError(e.error.message); return }
-      setRows(withTags(e.data) as unknown as Expense[]); setCats((c.data ?? []) as Category[]); setTags((t.data ?? []) as Tag[]); setPeople((m.data ?? []) as Member[])
+      setRows(withTags(e.data) as unknown as Expense[]); setCats((c.data ?? []) as Category[]); setPeople((m.data ?? []) as Member[])
     })
     return () => { alive = false }
   }, [])
@@ -62,17 +57,15 @@ export default function SearchAll() {
     if (!rows) return []
     let r = filterBySearch(rows, query)
     if (!yearly) r = r.filter(x => !isSeparateBill(x))
-    if (cat) r = r.filter(x => x.category_id === (cat === 'none' ? null : cat))
-    if (tag) r = r.filter(x => x.tag_ids?.includes(tag))
     return r
-  }, [rows, query, yearly, cat, tag])
+  }, [rows, query, yearly])
   const groups = useMemo(() => {
     const m = new Map<string, Expense[]>()
     for (const x of hits) { const k = x.spent_on.slice(0, 7); m.set(k, [...(m.get(k) ?? []), x]) }
     return [...m.entries()]
   }, [hits])
   const total = hits.reduce((s, x) => s + x.amount_cents, 0)
-  const asked = query.trim() !== '' || cat !== '' || tag !== ''
+  const asked = query.trim() !== ''
   const nameOf = (id: string) => people.find(p => p.user_id === id)?.display_name ?? '—'
   const catOf = (id: string | null) => cats.find(c => c.id === id)
   const capped = (rows?.length ?? 0) >= CAP
@@ -81,13 +74,8 @@ export default function SearchAll() {
   return (
     <div className="searchpage">
       <div className="titlerow" style={{ justifyContent: 'space-between' }}><h1 style={{ fontSize: '1.3rem', margin: 0 }}>Search</h1><Link to="/" className="link">✕ Close</Link></div>
-      <div className="titlerow"><SearchToggle key="all" initial={params.get('q') ?? ''} onQuery={setQuery} label="Search notes or amounts" /></div>
-      <p className="muted small">Type words from the note, or an amount: <code>12.50</code>, <code>&gt;20</code>, <code>&lt;5</code>, <code>10-50</code>.</p>
+      <div className="titlerow"><SearchToggle key="all" initial={params.get('q') ?? ''} onQuery={setQuery} label="Search all months" /></div>
       <div className="searchpage-filters">
-        <label className="sr-only" htmlFor="sa-cat">Category</label>
-        <select id="sa-cat" value={cat} onChange={e => setCat(e.target.value)}><option value="">All categories</option>{cats.map(c => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}</select>
-        {tags.length > 0 && <><label className="sr-only" htmlFor="sa-tag">Tag</label>
-          <select id="sa-tag" value={tag} onChange={e => setTag(e.target.value)}><option value="">Any tag</option>{tags.map(t => <option key={t.id} value={t.id}>#{t.name}</option>)}</select></>}
         <button type="button" className={`chip ${yearly ? 'on' : ''}`} aria-pressed={yearly} onClick={() => setYearly(v => !v)}>Include yearly bills</button>
       </div>
 

@@ -125,7 +125,7 @@ const py = (f, xy = '5,5') => require('child_process').execSync('python3 -c "fro
   ok(await pg.evaluate(() => document.querySelector('.receipt img').naturalWidth > 0), 'and it actually loads')
   ok(await pg.locator('.receipt a').getAttribute('target') === '_blank', 'tap to open it full size')
   // only the note changes -> photo untouched
-  await pg.fill('input:not([inputmode]):not([type=date]):not([type=file])', 'weekly shop!'); await pg.click('button:text-is("Save changes")'); await pg.waitForTimeout(700)
+  await pg.fill('.sheet input:not([inputmode]):not([type=date]):not([type=file])', 'weekly shop!'); await pg.click('button:text-is("Save changes")'); await pg.waitForTimeout(700)
   const p1 = s.log.find(l => l.k === 'PATCH'); ok(p1 && JSON.stringify(p1.body) === '{"note":"weekly shop!"}' && !s.log.some(l => l.k === 'upload' || l.k === 'storage-delete'), 'changing only the note leaves the photo alone')
   // replace
   await pg.locator('[role=button]:has-text("weekly shop")').click(); await pg.waitForSelector('.receipt img')

@@ -119,7 +119,6 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const tagRow = (
     <div className="tagrow">
       <TagFilter tags={tags} choice={choice} onChange={setChoice} />
-      <SearchToggle onQuery={setQuery} />
     </div>
   )
   const Right = wide2 ? 'div' : Fragment
@@ -127,7 +126,6 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   return (
     <>
       {!wide2 && tagRow}
-      {searching && <p className="searchinfo" role="status"><span>Filter on · {monthRows.length} {monthRows.length === 1 ? 'expense' : 'expenses'}. Budgets are hidden while a filter is on.</span><Link className="link small" to={`/search?q=${encodeURIComponent(query.trim())}`}>All months ›</Link></p>}
       <div className="bd-controls end">
         <label className="bd-compare">
           <span>Compare with {prevLong}</span>
@@ -170,23 +168,9 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
 
           <Right {...(wide2 ? { className: 'rv-right' } : {})}>
           {wide2 && <section className="card rv-tags"><h2>Tags</h2>{tagRow}</section>}
-          {wide2 && (
-            <section className="card rv-expenses" aria-label="Latest expenses">
-              <div className="row"><h2>Expenses</h2><span className="muted small">{monthRows.length} {w.current ? 'this month' : 'that month'}</span></div>
-              {(monthRows as unknown as Expense[]).slice(0, 5).map(x => {
-                const c = cats.find(k => k.id === x.category_id)
-                return (
-                  <div key={x.id} className="row item">
-                    <div className="grow">{x.note || c?.name || 'Expense'}<div className="muted small">{c?.name ?? 'No category'} · {dayDate(Number(x.spent_on.slice(8, 10)))}</div></div>
-                    <strong>{euro(x.amount_cents)}</strong>
-                  </div>
-                )
-              })}
-              <Link className="link small" to="/search">Search all months ›</Link>
-            </section>
-          )}
           <section className="card rv-side">
-            <div className="row"><h2>By category</h2><span className="muted small">Share of {euroTidy(model.total)}</span></div>
+            <div className="row cathead"><h2>By category</h2><SearchToggle onQuery={setQuery} label="Search this month" /></div>
+            <p className="muted small" role={searching ? 'status' : undefined}>{searching ? `${monthRows.length} ${monthRows.length === 1 ? 'expense' : 'expenses'} match · ${euro(monthRows.reduce((t, x) => t + x.amount_cents, 0))}` : `Share of ${euroTidy(model.total)}`}</p>
             {model.slices.map(s => {
               const isOpen = !flowing && (open === undefined ? model.slices[0]?.id : open) === s.id
               const budget = s.categoryId ? cats.find(c => c.id === s.categoryId)?.budget_cents ?? 0 : 0

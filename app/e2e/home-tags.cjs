@@ -87,21 +87,22 @@ const base = () => [
   mk('insurance', { bill_id: 'b2', monthly_fee: false, tag_ids: ['t1'], amount_cents: 60000, category_id: 'h' }), mk('fruit', { tag_ids: ['t1'], amount_cents: 500 }),
 ]
 const names = async pg => (await pg.locator('.card:has(h2:text-matches("^(Recent|Expenses)$")) .row.item .grow > div:first-child').allInnerTexts()).map(x => x.replace(/^\S+\s/, '').replace(/ 📎$/, '').trim())
+const chip = (pg, name) => pg.locator('.home-tags .chip', { hasText: new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).click()
 const rec = pg => pg.locator('.card:has(h2:text-matches("^(Recent|Expenses)$"))')
 
 ;(async () => {
   let s = await open('/', { expenses: base() }), pg = s.page
-  const opts = await pg.locator('.listbar-filter option').allInnerTexts()
-  ok(JSON.stringify(opts) === '["All expenses","Without a tag","#Kitchen","#Vietnam trip"]', 'the filter offers all, untagged and only tags that are used this month (not the archived unused one): ' + JSON.stringify(opts))
+  const opts = await pg.locator('.home-tags .chip').allInnerTexts()
+  ok(JSON.stringify(opts) === '["All","#Kitchen","#Vietnam trip","No tag"]', 'the filter offers all, untagged and only tags that are used this month (not the archived unused one): ' + JSON.stringify(opts))
   ok((await names(pg)).join() === 'apple,bread,cheese,internet,fruit', 'unfiltered: everyday spending, yearly bill payment kept out as before')
-  await pg.selectOption('.listbar-filter select', { label: '#Vietnam trip' })
+  await chip(pg, '#Vietnam trip')
   ok((await names(pg)).join() === 'apple,insurance,fruit', 'a tag filter shows everything with that tag, the yearly bill payment too')
   const sum = await rec(pg).locator('p.muted.small:has-text("expenses")').innerText()
   ok(sum.includes('3 expenses') && sum.includes('€615.00'), 'with a total that matches the tag: ' + sum.replace(/\n/g, ' '))
   ok(await rec(pg).locator('.row.item:has-text("insurance") >> text=bill').count() === 1 && await rec(pg).locator('.row.item:has-text("insurance")').getAttribute('role') === null, 'the bill payment is labelled and not tappable')
   ok((await pg.locator('.big').first().innerText()) === '€95.00', 'the month total and budget bars above are not changed by the filter (€95 = everyday spending)')
   await pg.click('text=Show all'); ok((await names(pg)).length === 5, '"Show all" clears the filter')
-  await pg.selectOption('.listbar-filter select', { label: 'Without a tag' })
+  await chip(pg, 'No tag')
   ok((await names(pg)).join() === 'bread,internet', '"Without a tag": untagged everyday spending (a monthly fee included)')
   await pg.screenshot({ path: `${S}/ui/home-filter.png`, fullPage: true })
 
@@ -121,11 +122,11 @@ const rec = pg => pg.locator('.card:has(h2:text-matches("^(Recent|Expenses)$"))'
   ok(b1.length === 1 && b1[0].ids.join() === 'bread' && JSON.stringify(b1[0].body) === '{"add":"t2"}', 'one request tags exactly the selected expense with the chosen tag')
   ok((await rec(pg).locator('[role=status]').innerText()).includes('Tagged 1 expense with #Kitchen.'), 'a message says what happened')
   ok(await pg.locator('.actionbar').count() === 0, 'select mode ends')
-  await pg.click('.listbar-filter select'); await pg.selectOption('.listbar-filter select', { label: 'All expenses' })
+  await chip(pg, 'All')
   ok(await rec(pg).locator('.row.item:has-text("bread") >> text=#Kitchen').count() === 1, 'the list reloaded and shows the new tag')
 
   // remove tags
-  await pg.selectOption('.listbar-filter select', { label: '#Vietnam trip' }); await pg.click('button:text-is("Select")')
+  await chip(pg, '#Vietnam trip'); await pg.click('button:text-is("Select")')
   await pg.click('button:has-text("Select all")'); ok((await pg.locator('.actionbar').innerText()).includes('2 selected'), 'select all picks the 2 editable expenses (not the bill payment)')
   await pg.click('button:has-text("Tag…")'); await pg.click('.sheet button:has-text("Remove all their tags instead")'); await pg.waitForTimeout(700)
   const b2 = s.log.filter(l => l.k === 'BULK')[1]
@@ -183,14 +184,14 @@ const rec = pg => pg.locator('.card:has(h2:text-matches("^(Recent|Expenses)$"))'
 
   // removing the tag from its last expense keeps the filter (so it survives month stepping) and offers a way out
   s = await open('/', { expenses: [mk('solo', { tag_ids: ['t2'] }), mk('other')] }); pg = s.page
-  await pg.selectOption('.listbar-filter select', { label: '#Kitchen' }); await pg.click('button:text-is("Select")'); await pg.click('button:has-text("Select all")'); await pg.click('button:has-text("Tag…")'); await pg.click('.sheet button:has-text("Remove all their tags instead")'); await pg.waitForTimeout(800)
-  ok((await rec(pg).innerText()).includes('Nothing here for this month') && await pg.locator('.listbar-filter select').inputValue() === 't2', 'when the last expense loses the filtered tag, the list says nothing is left for it')
-  await pg.click('text=Show all'); ok((await names(pg)).length === 2 && await pg.locator('.listbar-filter select').inputValue() === '', 'and "Show all" brings everything back')
+  await chip(pg, '#Kitchen'); await pg.click('button:text-is("Select")'); await pg.click('button:has-text("Select all")'); await pg.click('button:has-text("Tag…")'); await pg.click('.sheet button:has-text("Remove all their tags instead")'); await pg.waitForTimeout(800)
+  ok((await rec(pg).innerText()).includes('Nothing here for this month') && await pg.locator('.home-tags .chip.on').innerText() === '#Kitchen', 'when the last expense loses the filtered tag, the list says nothing is left for it')
+  await pg.click('text=Show all'); ok((await names(pg)).length === 2 && await pg.locator('.home-tags .chip.on').innerText() === 'All', 'and "Show all" brings everything back')
   ok(s.errors.length === 0, 'no errors ' + s.errors.join('|'))
   await s.b.close()
   s = await open('/', { expenses: [mk('solo', { tag_ids: ['t2'] }), mk('other')] }); pg = s.page
-  await pg.selectOption('.listbar-filter select', { label: '#Kitchen' }); await pg.click('button[aria-label="Previous month"]'); await pg.waitForTimeout(600)
-  ok(await pg.locator('.listbar-filter select').inputValue() === 't2' && (await rec(pg).innerText()).includes('Nothing here for this month'), 'the filter stays when stepping to a month without that tag, and says so')
+  await chip(pg, '#Kitchen'); await pg.click('button[aria-label="Previous month"]'); await pg.waitForTimeout(600)
+  ok(await pg.locator('.home-tags .chip.on').innerText() === '#Kitchen' && (await rec(pg).innerText()).includes('Nothing here for this month'), 'the filter stays when stepping to a month without that tag, and says so')
   await pg.click('button[aria-label="Next month"]'); await pg.waitForTimeout(600)
   ok((await names(pg)).join() === 'solo', 'and is still applied when stepping back')
   await s.b.close()

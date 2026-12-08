@@ -42,6 +42,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   const [undo, setUndo] = useState<Move[]>([])
   const [status, setStatus] = useState('')
 
+  const pickTag = (id: string) => { setFilter(id); setShowAll(false); setPicked(new Set()) }
   const catOf = (id: string | null) => cats.find(c => c.id === id)
   const tagName = (id: string | null | undefined) => (id ? tags.find(t => t.id === id)?.name : undefined)
 
@@ -117,23 +118,23 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   }
 
   return (
+    <>
+    {tags.length > 0 && (
+      <section className="card home-tags" aria-label="Tags">
+        <h2>Tags</h2>
+        <div className="chips">
+          <button type="button" className={`chip ${active === '' ? 'on' : ''}`} aria-pressed={active === ''} onClick={() => pickTag('')}>All</button>
+          {offered.map(t => <button type="button" key={t.id} className={`chip ${active === t.id ? 'on' : ''}`} aria-pressed={active === t.id} onClick={() => pickTag(t.id)}>#{t.name}{t.archived ? ' (archived)' : ''}</button>)}
+          <button type="button" className={`chip ${active === NO_TAG ? 'on' : ''}`} aria-pressed={active === NO_TAG} onClick={() => pickTag(NO_TAG)}>No tag</button>
+        </div>
+      </section>
+    )}
     <section className="card">
       <div className="titlerow"><h2>{title}</h2>{!groups && <SearchToggle key={boxKey} onQuery={q => { setQuery(q); setShowAll(false); setPicked(new Set()) }} />}</div>
 
-      {(tags.length > 0 || selectableShown.length > 0) && (
+      {selectableShown.length > 0 && (
         <div className="listbar">
-          {tags.length > 0 && (
-            <label className="listbar-filter">Tag
-              <select value={active} onChange={e => { setFilter(e.target.value); setShowAll(false); setPicked(new Set()) }}>
-                <option value="">All expenses</option>
-                <option value={NO_TAG}>Without a tag</option>
-                {offered.map(t => <option key={t.id} value={t.id}>#{t.name}{t.archived ? ' (archived)' : ''}</option>)}
-              </select>
-            </label>
-          )}
-          {selectableShown.length > 0 && (
-            <button className={selecting ? 'primary' : ''} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</button>
-          )}
+          <button className={selecting ? 'primary' : ''} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? 'Done' : 'Select'}</button>
         </div>
       )}
 
@@ -203,6 +204,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
       {moveSheet && <BulkMoveSheet items={expenses.filter(x => picked.has(x.id))} onClose={() => setMoveSheet(false)} onApply={applyMove} />}
       {sheet && <BulkTagSheet count={picked.size} tags={tags} onCreate={createTag} onClose={() => setSheet(false)} onApply={apply} />}
     </section>
+    </>
   )
 }
 

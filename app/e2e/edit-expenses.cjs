@@ -64,7 +64,7 @@ async function session(user, setup) {
   ok(s.reqs.filter(r => r.m === 'GET' && r.tb === 'expenses').length >= 2, 'the list reloads after saving')
   // change category + note + date
   await page.locator('[role=button]:has-text("weekly shop")').click()
-  await page.click('.chip:has-text("Eating out")'); await page.fill('input:not([inputmode]):not([type=date])', 'pizza night'); await page.fill('input[type=date]', `${ym(-1)}-02`)
+  await page.click('.chip:has-text("Eating out")'); await page.fill('.sheet input:not([inputmode]):not([type=date])', 'pizza night'); await page.fill('input[type=date]', `${ym(-1)}-02`)
   await page.click('button:text-is("Save changes")'); await page.waitForTimeout(600)
   const p2 = s.reqs.filter(r => r.m === 'PATCH')[1]
   ok(p2 && p2.body.category_id === 'a' && p2.body.note === 'pizza night' && p2.body.spent_on === `${ym(-1)}-02` && !('amount_cents' in p2.body), 'category, note and date changes are sent together')
