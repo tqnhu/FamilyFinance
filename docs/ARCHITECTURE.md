@@ -58,6 +58,8 @@ payday triggers `settle_allowance()`.
 Build-time configuration is two public values, `VITE_SUPABASE_URL` and the publishable (anon) key. They are safe in the
 browser because every table is protected by row-level security. The service-role key is never used.
 
+Optionally a third, `VITE_SENTRY_DSN` (Sentry's public address): when set, failures are reported through `lib/errorReport.ts` after `lib/errorScrub.ts` removes anything personal; when empty, nothing is sent and Sentry is not even in the download. Screens are wrapped in `components/ErrorBoundary.tsx`, with the whole app wrapped once more.
+
 ## 2. The API
 
 Supabase generates the REST API from the database. The app uses three kinds of call.

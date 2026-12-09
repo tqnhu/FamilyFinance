@@ -7,7 +7,7 @@ OUT="${1:-/tmp/ff-e2e}"; mkdir -p "$OUT/ui"
 python3 e2e/make_fixtures.py "$OUT"
 started=""
 if ! curl -s -o /dev/null localhost:5173; then
-  npm run dev -- --port 5173 > "$OUT/dev.log" 2>&1 & started=$!
+  VITE_SENTRY_DSN=https://abc123@o1.ingest.sentry.io/1 npm run dev -- --port 5173 > "$OUT/dev.log" 2>&1 & started=$! # a made-up Sentry address: error-report.cjs stubs it
   for _ in $(seq 1 40); do curl -s -o /dev/null localhost:5173 && break; sleep 1; done
 fi
 export NODE_PATH="$(npm root -g)"

@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource/lora": "^5.3.0",
     "@fontsource/nunito-sans": "^5.3.0",
+    "@sentry/browser": "^11.25.0",
     "@supabase/supabase-js": "^2.119.0",
     "papaparse": "^5.5.3",
     "react": "^19.3.1",

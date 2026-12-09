@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import { ConfirmProvider } from './components/Confirm'
 import { configured } from './lib/supabase'
@@ -16,6 +16,9 @@ import ResetPassword from './pages/ResetPassword'
 import LoadError from './components/LoadError'
 import Icon from './components/Icon'
 import UserMenu from './components/UserMenu'
+import ErrorBoundary from './components/ErrorBoundary'
+import { ScreenFallback } from './components/ErrorFallback'
+import { screenName } from './lib/errorScrub'
 import { badgeText, useBadges } from './lib/badges'
 import { useTrackScreens } from './lib/usage'
 
@@ -39,6 +42,7 @@ function Frame() {
   const { member, family } = useAuth()
   const badges = useBadges()
   useTrackScreens(member?.user_id)
+  const { pathname } = useLocation()
   if (!member) return null
   return (
     <>
@@ -56,6 +60,7 @@ function Frame() {
         </nav>
       </header>
       <main>
+        <ErrorBoundary screen={() => screenName(window.location.pathname)} resetKey={pathname} fallback={p => <ScreenFallback {...p} />}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/jars" element={<Jars />} />
@@ -66,6 +71,7 @@ function Frame() {
           {member.role === 'parent' && <Route path="/plan" element={<Plan />} />}
           <Route path="/budgets" element={<Navigate to="/plan" replace />} />
         </Routes>
+        </ErrorBoundary>
       </main>
     </>
   )

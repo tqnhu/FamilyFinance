@@ -47,7 +47,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 15 | Automatic tests on every push | ✅ Done | High | S–M | none |
 | 16 | Backups | 🧑 Owner | High | S | a Supabase plan decision |
 | 17 | Two Supabase dashboard settings (leaked-password protection, reset-link address) | 🧑 Owner | Medium | S | none |
-| 18 | Error reporting | 📋 Planned | Medium | S–M | a service choice |
+| 18 | Error reporting (Sentry, nothing personal sent) | ✅ Done (needs the Sentry address set in Vercel) | Medium | S–M | none |
 | 19 | Username lookup exposes an email address | ❓ Decision | Low now, high before opening to strangers | M–L | see the decision log |
 | 20 | Smaller JavaScript bundle and paging for long lists | 💡 Later | Low–medium | S and M | none |
 | 21 | Privacy policy and terms | 💡 Later | Required before opening to others | S (writing), possibly legal review | none |
@@ -77,6 +77,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 45 | Wide screens follow the mock-ups: a words-only top bar; Home (title, month and Add expense in one row; left to spend and the category tiles beside the pie, latest expenses and the note); Review (figure and chart as two cards, Spending by day under them, Tags and Expenses beside them); Plan (summary card, budgets beside a Coming up column with Edit and Add a bill); Jars (kid rail, paydays, and the child view with jar hints); Goals (hero goal with what-if and who is helping, compact cards beside it) | ✅ Done | Medium | M | none |
 | 46 | Plan → Year suggests next year's plan from this year's figures: yearly fees and bills (and annual-fee expenses) grouped by category with last year's amount and a planned one, everyday budgets suggested from the average spent (or the busiest months, or today's), +2% / +3% / own, every line can be changed or left out, month-by-month chart, and one button that writes the budgets and bills after asking. Also a Year tab on phones | ✅ Done (nothing is written until the button; changes are kept as a draft on the device) | Medium | M | – |
 | 47 | Search is simpler and always open: a plain "Search" box with a magnifier inside and a ✕ only while there is text, no instruction line. In Review it sits next to By category (matches are counted there and listed under their category) and the wide Expenses card is gone; All months has no category or tag pickers (amounts such as `>20` still work); on Home the Tag dropdown became a Tags card of chips above the expenses | Done |
+| 48 | Error reporting: a calm fallback when a screen or the whole app breaks, reported to Sentry without personal data (reference code on both) | ✅ Done | Medium | S–M | the Sentry address in Vercel |
 
 ## 2. Done in the latest release
 
@@ -220,7 +221,7 @@ Shows where the money went and what share that is.
 
 **#17 Two dashboard settings 🧑.** (a) Leaked-password protection (Authentication in Supabase; it may need a paid plan). (b) The app's address under Authentication → URL Configuration, as both Site URL and Redirect URLs, so password-reset links return to the app.
 
-**#18 Error reporting 📋.** Add an error-tracking service so problems are noticed before a family reports them.
+**#18 Error reporting ✅.** Decided: Sentry. A screen that cannot be drawn shows a calm message ("This screen hit a problem": Try again, Go to Home, a reference code) with the tab bar still there; if the frame itself breaks, a last-resort screen offers Reload the app. Each failure is sent once with the error kind, its stack, the screen name, the app version and the same reference code; names, notes, amounts, emails, the request, breadcrumbs and the signed-in user are removed before sending, and lost-connection noise is dropped. Reporting is off unless `VITE_SENTRY_DSN` is set (Vercel, Production). Failures outside drawing (a button handler, a rejected promise) are reported but show nothing.
 
 **#19 Username lookup exposes an email address ❓.** Signing in with a username works by asking the database for the email behind it, and the function must be callable before sign-in. Anyone who knows a username can therefore learn that person's email. Options: keep it, remove username sign-in, or move the lookup behind a rate-limited server function (M–L). Decided to keep it for now (see the log).
 

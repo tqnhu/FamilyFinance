@@ -7,9 +7,16 @@ import '@fontsource/nunito-sans/600.css'
 import '@fontsource/nunito-sans/700.css'
 import './index.css'
 import App from './App.tsx'
+import ErrorBoundary from './components/ErrorBoundary'
+import { AppFallback } from './components/ErrorFallback'
+import { startErrorReporting } from './lib/errorReport'
+
+startErrorReporting()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary screen={() => 'App'} fallback={({ reference }) => <AppFallback reference={reference} />}>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

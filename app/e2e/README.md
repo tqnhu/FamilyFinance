@@ -20,7 +20,7 @@ Each check does one of two things:
 | **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
 | **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
 
-**About 1,096 checks in 31 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+**About 1,115 checks in 32 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
 
 ---
 
@@ -87,6 +87,7 @@ The number is how many checks the script has.
 | `getting-started-badges` | 50 | The getting-started checklist and the tab badges |
 | `garden` | 16 | The growing plant, the notes (none asks a question), left after saving, What changed, a child’s garden, the tabs fitting a phone |
 | `wide-screen` | 45 | Wide layouts at 1280 px (Home with the pie and the side column, Plan side by side, Year tab, import table) and the phone layouts at 390 px |
+| `error-report` | 19 | A screen that cannot be drawn shows the calm message with the tab bar kept, Try again, leaving by a tab, the last-resort screen when the frame breaks, and what is sent to Sentry (stubbed): once, with the screen and reference, nothing personal. Needs the dev server started with `VITE_SENTRY_DSN` (run-all.sh does) |
 | `next-year` | 43 | Plan → Year: the suggested plan for next year (fees grouped by category, budgets and why), changing and leaving out lines, +3%, the draft, the confirmation and what is written, the phone sheets, empty and failed loads |
 | `wide-jars-goals` | 32 | Wide Jars (parent and child) and the Goals hero layout at 1280 px, and the unchanged phone layouts |
 
