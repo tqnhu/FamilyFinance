@@ -37,7 +37,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 5 | Email reminders and a weekly summary | 📋 Planned | Very high | L | #1 (email provider), a scheduled job |
 | 6 | Help for kids who have no email address | 📋 Planned | High for ages 6 to 9 | S for a guide, M–L for the real fix | A decision on the approach |
 | 7 | Monthly fees recorded automatically | 📋 Planned | Medium | M | none |
-| 8 | Budgets suggested from your own history | 📋 Planned | Medium | S–M | some history |
+| 8 | Budgets suggested from your own history | 🟡 Partly done (Plan → Year suggests next year's everyday budgets, see #46) | Medium | S | some history |
 | 9 | Receipt reading (amount and shop from a photo) | ❓ Decision | Medium | M–L | in-browser reading or an AI service |
 | 10 | Offline entry (log with no signal, sync later) | 💡 Later | Medium | L | none |
 | 11 | Vietnamese and other languages | ❓ Decision | High if relatives or kids need it | M | who will use it |
@@ -69,7 +69,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 37 | Category page on wide screens: summary beside a day-by-day chart (tap a day to list only that day), the list beside the subcategories with their budget bars. Phones unchanged | ✅ Done | Medium | M | none |
 | 38 | Review: Month Bars view with a bar per category (budget tick) beside the list, a Spending by day chart (tap a day to list it), and every chart (pie, bars, flow; Month and Year) clickable: a click opens that category's details, lights it up and dims the rest | ✅ Done | Medium | M | none |
 | 39 | Home: the month name is a picker (grid of months with totals, like Review's without the whole year); the wide band swaps Days left / About a day for a pie of the month's split | ✅ Done | Medium | S | none |
-| 40 | Search by note or amount: a magnifier next to the Home list title and the Review Month tag row (grows into a box), plus an all-months search page | ✅ Done | High | M | #38 (done) |
+| 40 | Search by note or amount: a magnifier next to the Home list title and the Review Month tag row (grows into a box), plus an all-months search page | ✅ Done (the magnifier button was later replaced by the always-open box, see #47) | High | M | #38 (done) |
 | 41 | AI help for categories: “Suggest with AI” on the bank import and Tidy up Other (edge function, family switch off by default, daily limits) | ✅ Done (needs the API key secret) | High | M | #40 (done) |
 | 42 | Tidy up Other: pick category and subcategory per row, ⋯ menu (skip for now, skip this shop for good, make a rule), “Skipped for good” card | ✅ Done (skipped shops are remembered on this device only) | Medium | S | #41 (done) |
 | 43 | Quiet garden redesign: new look (light and dark), growing plant, short notes that ask nothing, left after saving, What changed, child’s goal on Jars | ✅ Done | Medium | M | – |
@@ -182,7 +182,7 @@ Shows where the money went and what share that is.
 
 **#7 Monthly fees recorded automatically 📋.** Today a parent taps Mark paid each month. It can reuse the approach allowances use (do the work when someone opens the screen), so no new infrastructure. The care is in amounts that vary, repeating the same month twice, and marking the amount as an estimate that can be corrected.
 
-**#8 Budgets suggested from history 📋.** After a few months of data, offer "set budgets from the last three months". Client only, and removes the guesswork from first-time budgeting.
+**#8 Budgets suggested from history 🟡.** Plan → Year (#46) now suggests next year's everyday budgets from the average spent (or the busiest months), which covers most of this. What is left is the shorter offer for new families: "set budgets from the last three months". Client only.
 
 **#9 Receipt reading ❓.** Two routes. In-browser reading is free and private but less accurate and adds a large download. An AI vision service is accurate but needs a server holding a key, costs per receipt, and sends receipts to a third party. Either way a "check and confirm" screen is needed. **Needs from you:** which route.
 
@@ -234,8 +234,8 @@ Shows where the money went and what share that is.
 
 ## 4. Suggested order
 
-1. **Quick and high impact:** #22 run the KPI queries weekly (nothing to build), #1 reliable emails (needs you), #15 automatic tests, #16 backups (needs you), #17 two dashboard settings (needs you).
-2. **Medium effort:** #7 automatic monthly fees, #8 budgets from history, #13 data export, #14 account management, #4 live updates, and the guide from #6.
+1. **Quick and high impact:** #1 reliable emails (needs you), #16 backups (needs you), #17 two dashboard settings (needs you), and running the KPI queries (#22) weekly. #15 tests, #18 error reporting and #13 data export are done.
+2. **Medium effort:** #7 automatic monthly fees, the rest of #8, #14 account management, #4 live updates, #49 Customise Home, and the guide from #6.
 3. **Bigger bets:** #5 email reminders and summary (reuses #1), #9 receipt reading, #11 Vietnamese, #10 offline entry, and the real fix for #6.
 
 **What changes the order.** If the app stays within your own family, #19 and #21 can wait. If you plan to open it to others, they move to the front, together with #1 and #5.
@@ -247,9 +247,11 @@ Shows where the money went and what share that is.
 * **Saving together.** Shared family goals with a time-to-goal estimate and a "what if" slider.
 * **Planning.** Budget management (add, rename, archive categories), a bills tracker (yearly, half-yearly, quarterly, monthly) with reminders, monthly fees counted as everyday spending, a Month and a Year review with a pie of where the money went, budget hints and goals.
 * **Working with the data.** Edit and delete expenses, browse older months, receipt photos, CSV bank import with undo, tags with month, year and all-time totals, a Home tag filter and bulk tagging, category previews and detail pages, and where the money goes with shares as a pie, bars or a flow diagram.
+* **Search and layout.** One simple always-open search box (Home, Review Month, all months), Home tags in their own card, wide-screen layouts for Home and Review, a year plan that suggests next year's budgets and groups yearly bills by category.
+* **Reliability.** Calm fallback screens when a screen or the whole app breaks, reported to Sentry with nothing personal and a reference code (live and verified).
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 540 database checks, 326 unit tests and about 1,017 browser checks, plus architecture and user-journey documents.
+* **Quality.** 540 database checks, 349 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 
