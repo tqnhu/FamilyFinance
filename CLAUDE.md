@@ -32,7 +32,7 @@ Database tests run against a scratch Postgres, never the real project (they inse
 PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres supabase/tests/run-all.sh   # builds db ff_test from stub.sql + schema.sql, then each test file
 ```
 
-`app/.env` holds `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (see `.env.example`; the anon key is a publishable key). Without the URL the app shows a "Setup needed" screen. `VITE_SENTRY_DSN` (optional) turns on error reporting; `e2e/run-all.sh` starts the dev server with a made-up one because `error-report.cjs` stubs Sentry, so when running that script alone start the dev server with `VITE_SENTRY_DSN=https://abc123@o1.ingest.sentry.io/1`.
+`app/.env` holds `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` (see `.env.example`; the anon key is a publishable key). Without the URL the app shows a "Setup needed" screen. `VITE_SENTRY_DSN` (optional; on Vercel the build also reads `SENTRY_DSN` from the Sentry integration) turns on error reporting; `e2e/run-all.sh` starts the dev server with a made-up one because `error-report.cjs` stubs Sentry, so when running that script alone start the dev server with `VITE_SENTRY_DSN=https://abc123@o1.ingest.sentry.io/1`.
 
 ## Architecture
 
