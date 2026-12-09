@@ -13,6 +13,8 @@ import Review from './pages/Review'
 import SearchAll from './pages/SearchAll'
 import Settings from './pages/Settings'
 import ResetPassword from './pages/ResetPassword'
+
+function TempCrash(): never { throw new Error('Sentry test crash (temporary)') }
 import LoadError from './components/LoadError'
 import Icon from './components/Icon'
 import UserMenu from './components/UserMenu'
@@ -65,6 +67,7 @@ function Frame() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/jars" element={<Jars />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/__crash" element={<TempCrash />} />
           <Route path="/search" element={<SearchAll />} />
           <Route path="/review" element={<Review />} />
           <Route path="/settings" element={<Settings />} />
