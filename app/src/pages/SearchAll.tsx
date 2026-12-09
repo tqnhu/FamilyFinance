@@ -94,7 +94,7 @@ export default function SearchAll() {
               const open = !closed.has(key)
               return (
                 <section className="card" key={key}>
-                  <button type="button" className="searchgroup" aria-expanded={open} onClick={() => setClosed(c => { const n = new Set(c); n.has(key) ? n.delete(key) : n.add(key); return n })}>
+                  <button type="button" className="searchgroup" aria-expanded={open} onClick={() => setClosed(c => { const n = new Set(c); if (n.has(key)) n.delete(key); else n.add(key); return n })}>
                     <strong>{monthName(key)}</strong>
                     <span className="muted small">{list.length} {list.length === 1 ? 'expense' : 'expenses'} · <strong>{euro(list.reduce((s, x) => s + x.amount_cents, 0))}</strong> {open ? '⌃' : '⌄'}</span>
                   </button>

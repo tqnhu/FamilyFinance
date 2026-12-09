@@ -16,7 +16,7 @@ export function useRules(enabled = true) {
     setLoading(false)
     if (error) { setError(error.message); return } // keep what we had: a failed load is not an empty list
     setError(null); setRules((data ?? []) as Rule[])
-  }, [])
+  }, [enabled])
   useEffect(() => { void reload() }, [reload])
   return { rules, loading, error, reload }
 }

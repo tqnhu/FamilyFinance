@@ -15,7 +15,7 @@ npm run dev                  # Vite dev server (port 5173; e2e expects this port
 npx tsc -b                   # type check (the build runs it too)
 npm test                     # vitest, all unit tests
 npx vitest run src/lib/search.test.ts   # one unit test file
-npm run lint                 # oxlint (a few warnings in e2e/*.cjs already exist)
+npm run lint                 # oxlint, warnings fail it (CI runs it)
 npm run build
 ```
 

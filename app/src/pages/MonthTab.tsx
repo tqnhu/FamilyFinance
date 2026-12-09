@@ -106,7 +106,7 @@ export default function MonthTab({ monthKey: key, tags, choice, setChoice }: { m
   const budgetOfSlice = (s: { categoryId: string | null }) => (filtered || !s.categoryId ? 0 : cats.find(c => c.id === s.categoryId)?.budget_cents ?? 0)
   // the days of the month, for the chart under the pie: everyday spending only, like the figure at the top
   const daysIn = new Date(viewed.getFullYear(), viewed.getMonth() + 1, 0).getDate()
-  const monthRows = useMemo(() => (rows ? filterBySearch(filterByTags(splitForComparison(rows, key).cur, choice), query).filter(x => !isSeparateBill(x)) : []), [rows, key, choiceKey, query])
+  const monthRows = useMemo(() => (rows ? filterBySearch(filterByTags(splitForComparison(rows, key).cur, choice), query).filter(x => !isSeparateBill(x)) : []), [rows, key, choice, query])
   const perDay = spendByDay(monthRows, daysIn)
   const dayNow = dayPick?.key === key && perDay[dayPick.day - 1] > 0 ? dayPick.day : null
   const dayDate = (d: number) => new Date(viewed.getFullYear(), viewed.getMonth(), d).toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })

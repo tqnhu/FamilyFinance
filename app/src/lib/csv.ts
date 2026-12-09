@@ -184,7 +184,7 @@ export type Options = { dateOrder: DateOrder; expensesAre: 'negative' | 'positiv
 export function detectSign(t: Table, m: Mapping): 'negative' | 'positive' {
   if (m.direction !== null) return 'negative'
   let neg = 0, pos = 0
-  for (const r of t.rows) { const c = parseAmount(r[m.amount] ?? ''); if (c === null || c === 0) continue; c < 0 ? neg++ : pos++ }
+  for (const r of t.rows) { const c = parseAmount(r[m.amount] ?? ''); if (c === null || c === 0) continue; if (c < 0) neg++; else pos++ }
   return pos > neg ? 'positive' : 'negative'
 }
 

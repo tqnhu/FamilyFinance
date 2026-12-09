@@ -63,7 +63,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
   const rows = showAll || selecting ? shown : shown.slice(0, PAGE)
 
   function toggle(id: string) {
-    setPicked(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n })
+    setPicked(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
   }
   function stopSelecting() { setSelecting(false); setPicked(new Set()); setSheet(false) }
 
