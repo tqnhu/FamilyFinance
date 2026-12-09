@@ -2,8 +2,15 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// The Vercel Sentry integration provides SENTRY_DSN; Vite only exposes VITE_* to the browser,
+// so fall back to it here. A DSN is a public client key, safe to ship in the bundle.
+const sentryDsn = process.env.VITE_SENTRY_DSN ?? process.env.SENTRY_DSN
+
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev').slice(0, 7)) },
+  define: {
+    __APP_VERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'dev').slice(0, 7)),
+    ...(sentryDsn ? { 'import.meta.env.VITE_SENTRY_DSN': JSON.stringify(sentryDsn) } : {}),
+  },
   plugins: [
     react(),
     VitePWA({
