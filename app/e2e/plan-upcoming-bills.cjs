@@ -9,9 +9,7 @@ const daysFromNow = n => new Date(now.getTime() + n * DAY)
 const defaults = () => [['Groceries', 40000], ['Eating out', 10000], ['Transport', 10000], ['Home & bills', 0], ['Health', 0], ['Fun', 8000], ['Kids', 5000], ['Other', 0]].map(([name, b], i) => ({ id: 'c' + i, name, emoji: '🛒', budget_cents: b, archived: false }))
 const PARENT = { user_id: 'u1', family_id: 'f1', display_name: 'Alex', role: 'parent', username: 'alex', created_at: '2026-01-01T00:00:00Z' }
 const PARTNER = { user_id: 'u2', family_id: 'f1', display_name: 'Bo', role: 'parent', username: 'bo', created_at: '2026-01-02T00:00:00Z' }
-const KID = { user_id: 'u3', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia', created_at: '2026-01-03T00:00:00Z' }
 const bill = (id, days, o = {}) => { const d = daysFromNow(days); return { id, name: 'Bill ' + id, category_id: null, amount_cents: 5000, times_per_year: 1, due_month: d.getMonth() + 1, due_day: d.getDate(), archived: false, created_at: o.created_at || new Date(new Date(Date.now() - 40 * 86400000).getFullYear(), new Date(Date.now() - 40 * 86400000).getMonth(), 1).toISOString(), ...o } }
-const req = (id, status, o = {}) => ({ id, child_id: 'u3', jar: 'spend', item: 'Toy ' + id, amount_cents: 500, status, decision_note: '', created_at: daysFromNow(-5).toISOString(), decided_at: null, ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1200 } })
@@ -66,10 +64,6 @@ async function open(path, o = {}) {
   await page.goto(ORIGIN + path); await page.waitForTimeout(1300)
   return { b, page, log, errors, st }
 }
-const card = pg => pg.locator('section.start')
-const steps = async pg => (await card(pg).locator('.start-item').allInnerTexts()).map(x => x.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim())
-const badge = (pg, tab) => pg.locator(`nav.tabs a:has-text("${tab}") .badge-dot`)
-const heads = (s, tb) => s.log.filter(l => l.k === 'HEAD' && l.tb === tb)
 
 
 const tab = pg => pg.locator('main')
@@ -150,7 +144,7 @@ const set = (days, name, o = {}) => ({ ...bill(name, days), name, ...o })
   // accessibility
   s = await open('/plan?tab=bills', { bills: fixtures(), people: [PARENT, PARTNER], expenseCount: 3 }); pg = s.page
   ok(await pg.locator('section[aria-labelledby="coming-title"]').count() === 1 && await pg.locator('button[aria-label="Mark Water paid"]').count() === 1, 'the list is labelled, and each button says which bill it pays')
-  ok((await pg.locator('.urgency').allInnerTexts()).every(t => /overdue|Due/.test(t) && /[⚠️⏰🗓️]/u.test(t)), 'every highlight chip has both words and an icon')
+  ok((await pg.locator('.urgency').allInnerTexts()).every(t => /overdue|Due/.test(t) && /(⚠️|⏰|🗓️)/u.test(t)), 'every highlight chip has both words and an icon')
   await s.b.close()
 
   console.log(results.join('\n')); process.exit(failed ? 1 : 0)

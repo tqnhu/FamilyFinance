@@ -1,8 +1,8 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
-const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7), Y = now.getFullYear()
+const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia' }
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, archived: false }, { id: 'h', name: 'Home & bills', emoji: '🏠', budget_cents: 0, archived: false },
@@ -11,7 +11,6 @@ const baseTags = [{ id: 't1', name: 'Vietnam trip', archived: false }, { id: 't2
 const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-0${Math.min(3, new Date().getDate())}`, bill_id: null, monthly_fee: false, tag_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext(o.touch ? { viewport: { width: 390, height: 1300 }, isMobile: true, hasTouch: true } : { viewport: { width: 390, height: 1300 } })
@@ -68,8 +67,6 @@ async function open(path, o = {}) {
   await page.goto('http://localhost:5173' + path); await page.waitForTimeout(1100)
   return { b, page, log, errors, dialogs, st }
 }
-const posts = (s, tb) => s.log.filter(l => l.k === 'POST' && l.tb === tb)
-const patches = (s, tb = 'expenses') => s.log.filter(l => l.k === 'PATCH' && l.tb === tb)
 
 
 

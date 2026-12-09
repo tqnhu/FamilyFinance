@@ -1,8 +1,8 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
-const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
+const now = new Date()
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, archived: false }, { id: 'e', name: 'Eating out', emoji: '🍕', budget_cents: 0, archived: false }, { id: 't', name: 'Transport', emoji: '🚌', budget_cents: 0, archived: false }, { id: 'f', name: 'Fun', emoji: '🎮', budget_cents: 0, archived: false }, { id: 'o', name: 'Other', emoji: '📦', budget_cents: 0, archived: false }]
 const TAGS = [{ id: 't1', name: 'Sports', archived: false }]
@@ -10,7 +10,6 @@ const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child'
 const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const x = (id, cat, cents, spent_on, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: cents, note: id, spent_on, bill_id: null, monthly_fee: false, tag_id: null, annual_fee: false, edited_at: null, edited_by: null, receipt_path: null, created_at: spent_on + 'T10:00:00Z', ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1500 } })
@@ -96,7 +95,6 @@ const open2 = async o => { const x = await open('/plan?tab=rules', opts(o)); awa
   /* ===== moving, and undoing ===== */
   await pg.click('button.primary:has-text("Move 3 expenses")'); await pg.waitForTimeout(900)
   const b = bulks(s)
-  const byCat = c => b.find(x => x.body.category_id === c && !('tag_id' in x.body))
   ok(b.length === 3, 'three updates: one per distinct change, each for many rows: ' + JSON.stringify(b.map(x => [x.ids, x.body])))
   ok(JSON.stringify(b.find(x => x.ids.includes('e1')).body) === '{"category_id":"g"}' && b.find(x => x.ids.includes('e1')).ids.length === 1, 'Lidl moves to Groceries only')
   ok(JSON.stringify(b.find(x => x.ids.includes('e3')).body) === '{"category_id":"f","annual_fee":true}' && s.log.some(l => l.k === 'POST' && l.tb === 'expense_tags' && JSON.stringify(l.body) === '[{"expense_id":"e3","tag_id":"t1"}]'), 'the rule\'s annual-fee flag is applied to its expense and its tag is added: ' + JSON.stringify(b.find(x => x.ids.includes('e3')).body))

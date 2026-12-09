@@ -1,17 +1,12 @@
 const { chromium } = require('playwright')
-const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil', ORIGIN = 'http://localhost:5173'
 const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const DAY = 86400000, now = new Date()
-const daysFromNow = n => new Date(now.getTime() + n * DAY)
+const now = new Date()
 const defaults = () => [['Groceries', 40000], ['Eating out', 10000], ['Transport', 10000], ['Home & bills', 0], ['Health', 0], ['Fun', 8000], ['Kids', 5000], ['Other', 0]].map(([name, b], i) => ({ id: 'c' + i, name, emoji: '🛒', budget_cents: b, archived: false }))
 const PARENT = { user_id: 'u1', family_id: 'f1', display_name: 'Alex', role: 'parent', username: 'alex', created_at: '2026-01-01T00:00:00Z' }
 const PARTNER = { user_id: 'u2', family_id: 'f1', display_name: 'Bo', role: 'parent', username: 'bo', created_at: '2026-01-02T00:00:00Z' }
-const KID = { user_id: 'u3', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia', created_at: '2026-01-03T00:00:00Z' }
-const bill = (id, days, o = {}) => { const d = daysFromNow(days); return { id, name: 'Bill ' + id, category_id: null, amount_cents: 5000, times_per_year: 1, due_month: d.getMonth() + 1, due_day: d.getDate(), archived: false, created_at: o.created_at || new Date(new Date(Date.now() - 40 * 86400000).getFullYear(), new Date(Date.now() - 40 * 86400000).getMonth(), 1).toISOString(), ...o } }
-const req = (id, status, o = {}) => ({ id, child_id: 'u3', jar: 'spend', item: 'Toy ' + id, amount_cents: 500, status, decision_note: '', created_at: daysFromNow(-5).toISOString(), decided_at: null, ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1200 } })
@@ -66,17 +61,8 @@ async function open(path, o = {}) {
   await page.goto(ORIGIN + path); await page.waitForTimeout(1300)
   return { b, page, log, errors, st }
 }
-const card = pg => pg.locator('section.start')
-const steps = async pg => (await card(pg).locator('.start-item').allInnerTexts()).map(x => x.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim())
-const badge = (pg, tab) => pg.locator(`nav.tabs a:has-text("${tab}") .badge-dot`)
-const heads = (s, tb) => s.log.filter(l => l.k === 'HEAD' && l.tb === tb)
 
 
-const tab = pg => pg.locator('main')
-const comingRows = async pg => (await pg.locator('section[aria-labelledby="coming-title"] .row.item.coming').allInnerTexts()).map(x => x.replace(/\n+/g, ' | '))
-const cardNames = pg => pg.locator('section.card.bill h2').allInnerTexts()
-const urg = (pg, name) => pg.locator(`section.card.bill:has(h2:text-is("${name}"))`).getAttribute('data-urgency')
-const set = (days, name, o = {}) => ({ ...bill(name, days), name, ...o })
 
 
 const pay = (bill, i, cents = 4000) => ({ id: 'p' + bill + i, bill_id: bill, due_on: `2026-0${i + 1}-05`, expense_id: 'x' + bill + i, expenses: { amount_cents: cents, spent_on: `2026-0${i + 1}-05` } })

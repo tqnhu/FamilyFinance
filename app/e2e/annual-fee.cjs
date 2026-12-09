@@ -1,5 +1,5 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
 const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)

@@ -1,5 +1,4 @@
 const { chromium } = require('playwright')
-const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
 const ORIGIN = 'http://localhost:5173'
 const installDialogs = require('./lib/dialogs.cjs')
@@ -68,9 +67,6 @@ async function open(path, o = {}) {
   await page.goto(ORIGIN + path + (o.hash || '')); await page.waitForTimeout(1200)
   return { b, page, log, errors, dialogs, st }
 }
-const calls = (s, k) => s.log.filter(l => l.k === k)
-const rpcs = (s, n) => s.log.filter(l => l.k === 'rpc' && l.n === n)
-const text = pg => pg.locator('main').innerText()
 
 
 const fs = require('fs')

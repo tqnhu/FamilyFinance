@@ -1,5 +1,5 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const fs = require('fs')
 const S = process.argv[2], FX = `${S}/fx`
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'

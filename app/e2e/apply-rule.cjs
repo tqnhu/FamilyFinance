@@ -1,17 +1,15 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
-const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
+const now = new Date()
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const cats = [{ id: 'g', name: 'Groceries', emoji: '🛒', budget_cents: 0, archived: false }, { id: 'e', name: 'Eating out', emoji: '🍕', budget_cents: 0, archived: false }, { id: 't', name: 'Transport', emoji: '🚌', budget_cents: 0, archived: false }, { id: 'f', name: 'Fun', emoji: '🎮', budget_cents: 0, archived: false }, { id: 'o', name: 'Other', emoji: '📦', budget_cents: 0, archived: false }]
 const TAGS = [{ id: 't1', name: 'Sports', archived: false }]
 const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia' }
 const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
-const skipApply = async pg => { await pg.waitForTimeout(300); if (await pg.locator('.sheet h2:text-is("Apply this rule to earlier expenses?")').count()) await pg.locator('.sheet button.link:text-is("Cancel")').click() }
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const x = (id, cat, cents, spent_on, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: cents, note: id, spent_on, bill_id: null, monthly_fee: false, tag_id: null, annual_fee: false, edited_at: null, edited_by: null, receipt_path: null, created_at: spent_on + 'T10:00:00Z', ...o })
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1500 } })
@@ -55,12 +53,8 @@ async function open(path, o = {}) {
   return { b, page, log, errors, st }
 }
 const reqs = (s, k, tb = 'classification_rules') => s.log.filter(l => l.k === k && l.tb === tb)
-const expPosts = s => s.log.filter(l => l.k === 'POST' && l.tb === 'expenses').flatMap(l => Array.isArray(l.body) ? l.body : [l.body])
 const hist = (note, cat, n) => Array.from({ length: n }, () => ({ note, category_id: cat }))
-const R = (id, pattern, category_id, o = {}) => ({ id, pattern, min_cents: null, max_cents: null, category_id, tag_id: null, annual_fee: false, status: 'on', ...o })
 const ymd = new Date().toLocaleDateString('sv')
-const ex = (id, cat) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: 500, note: id, spent_on: ymd, bill_id: null, monthly_fee: false, tag_id: null, annual_fee: false })
-const txt = (pg, sel) => pg.locator(sel).first().innerText().then(t => t.replace(/\s+/g, ' '))
 
 
 const sx = (id, note, cat, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, subcategory_id: null, amount_cents: 3000, note, spent_on: ymd, bill_id: null, monthly_fee: false, tag_id: null, annual_fee: false, ...o })

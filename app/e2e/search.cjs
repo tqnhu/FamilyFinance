@@ -1,9 +1,7 @@
 const { chromium } = require('playwright')
 const { withEt, flat, tagsOf } = require('./etshim.cjs')
-const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
-const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7), Y = now.getFullYear()
-const goYear = async pg => { await pg.locator('.periodbtn').click(); await pg.getByRole('button', { name: /^Whole year/ }).click() }
+const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const KID = { user_id: 'k1', family_id: 'f1', display_name: 'Mia', role: 'child', username: 'mia' }
 const C = (id, name, emoji = '•') => ({ id, name, emoji, budget_cents: 0, archived: false })
@@ -13,8 +11,6 @@ const tags = [{ id: 't1', name: 'Weekly shop', archived: false }, { id: 't2', na
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
 const day = (m, d) => `${ym(m)}-${String(d).padStart(2, '0')}`
-const prevDays = new Date(now.getFullYear(), now.getMonth(), 0).getDate()
-const cut = Math.min(now.getDate(), prevDays) // last month counts up to this day
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: o.width ?? 390, height: 1500 } })

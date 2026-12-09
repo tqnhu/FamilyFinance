@@ -2,7 +2,7 @@ const { chromium } = require('playwright')
 const { withEt, flat } = require('./etshim.cjs')
 const S = process.argv[2]
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
-const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7), Y = now.getFullYear()
+const now = new Date(), ym = o => new Date(now.getFullYear(), now.getMonth() + o, 1).toLocaleDateString('sv').slice(0, 7)
 const P = { user_id: 'p1', family_id: 'f1', display_name: 'Mum', role: 'parent', username: 'mum' }
 const C = (id, name, emoji, budget_cents = 0) => ({ id, name, emoji, budget_cents, archived: false })
 const cats = [C('h', 'Home & bills', '🏠', 30000), C('g', 'Groceries', '🛒', 70000), C('t', 'Transport', '🚌', 0)]

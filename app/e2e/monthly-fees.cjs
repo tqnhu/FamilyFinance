@@ -1,5 +1,5 @@
 const { chromium } = require('playwright')
-const { withEt, flat } = require('./etshim.cjs')
+const { withEt } = require('./etshim.cjs')
 const fs = require('fs')
 const S = process.argv[2], FX = `${S}/fx`
 const SB = 'https://jqvdmqnipozgmhecooil.supabase.co', REF = 'jqvdmqnipozgmhecooil'
@@ -12,7 +12,6 @@ const jpegBytes = fs.readFileSync(`${FX}/small.jpg`)
 const installDialogs = require('./lib/dialogs.cjs')
 const results = []; let failed = false
 const ok = (c, m) => { results.push((c ? 'PASS' : 'FAIL') + ': ' + m); if (!c) failed = true }
-const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 async function open(path, o = {}) {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 1200 } })
@@ -66,8 +65,6 @@ async function open(path, o = {}) {
   await page.goto('http://localhost:5173' + path); await page.waitForTimeout(1100)
   return { b, page, log, errors, dialogs, st }
 }
-const exp = (id, o = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: 'g', amount_cents: 1250, note: 'weekly shop', spent_on: `${ym(0)}-03`, bill_id: null, edited_at: null, edited_by: null, receipt_path: null, ...o })
-const py = (f, xy = '5,5') => require('child_process').execSync('python3 -c "from PIL import Image; im=Image.open(\'' + f + '\'); print(im.format, im.size[0], im.size[1], im.getpixel((' + xy + ')))"').toString().trim()
 
 
 const mk = (id, cat, cents, note, day, extra = {}) => ({ id, family_id: 'f1', member_id: 'p1', category_id: cat, amount_cents: cents, note, spent_on: `${ym(day[0])}-${day[1]}`, bill_id: null, monthly_fee: false, edited_at: null, edited_by: null, receipt_path: null, ...extra })
