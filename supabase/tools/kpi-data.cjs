@@ -38,7 +38,8 @@ function flat(r) {
     only_looked_pct: n(lw.pct_only_looked),
   }
 }
-const history = rows.map(flat)
+// one point per day: if a snapshot was taken twice on the same date (a manual re-run), the latest one wins
+const history = rows.map(flat).filter((h, i, a) => !a.slice(i + 1).some(x => x.date === h.date))
 const latest = rows[rows.length - 1].s, prev = rows.length > 1 ? flat(rows[rows.length - 2]) : null, cur = history[history.length - 1]
 
 // weekly series from the latest snapshot
