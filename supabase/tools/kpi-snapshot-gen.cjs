@@ -1,10 +1,12 @@
-// Regenerates the KPI snapshot function from docs/kpi-queries.sql. Usage: node supabase/tools/kpi-snapshot-gen.cjs supabase/migrations/NNN_kpi_snapshots.sql (run from the repository root; the output is a whole migration, so keep only the function part for a change).
+// Regenerates the KPI snapshot function from docs/kpi-queries.sql. Usage: node supabase/tools/kpi-snapshot-gen.cjs supabase/migrations/NNN_kpi_snapshots.sql (run from the repository root). Add --function-only to write just the function (for a later migration that replaces it, as 026 does).
 const fs=require('fs')
 const src=fs.readFileSync('docs/kpi-queries.sql','utf8').split('\n')
 const blocks=[];let cur=null
 for(const l of src){const m=/^-- (\d+)\. /.exec(l); if(m){cur={n:+m[1],lines:[]};blocks.push(cur)} if(cur)cur.lines.push(l)}
 const parts=[]
+const functionOnlyMode=process.argv.includes('--function-only')
 for(const b of blocks){
+  if(!functionOnlyMode&&b.n>18) continue // query 19 needs ops.sentry_weekly (migration 026); the whole-migration output stays what 025 was
   const sql=b.lines.filter(l=>!/^\s*--/.test(l)).join('\n').trim()
   const stmts=sql.split(/;\s*(?:\n|$)/).map(s=>s.trim()).filter(Boolean)
   stmts.forEach((s,i)=>{
@@ -15,12 +17,13 @@ for(const b of blocks){
   })
 }
 const body=parts.join(',\n')
-const out=`-- Weekly KPI snapshot, taken by the database itself.
+const functionOnly=process.argv.includes('--function-only')
+const full=`-- Weekly KPI snapshot, taken by the database itself.
 -- ops.take_kpi_snapshot() runs the queries of docs/kpi-queries.sql and stores one row of COUNTS AND PERCENTAGES (no names,
 -- emails or amounts; query 15 is reduced to a count) in ops.kpi_snapshots. pg_cron runs it every Monday at 05:00 UTC.
 -- The "ops" schema is not exposed through the API, the table has row-level security and no policies, and nobody except the
 -- database owner can run the function or read the table. Read it from the SQL editor or the Supabase connection.
--- If you change docs/kpi-queries.sql, regenerate this function from it (the keys q1 to q18 follow the query numbers).
+-- If you change docs/kpi-queries.sql, regenerate this function from it (the keys q1 to q19 follow the query numbers).
 
 create schema if not exists ops;
 revoke all on schema ops from public, anon, authenticated;
@@ -56,5 +59,8 @@ begin
   end if;
 end $$;
 `
+const fn=full.slice(full.indexOf('create function ops.take_kpi_snapshot'), full.indexOf('-- Schedule it where pg_cron')).replace('create function','create or replace function')
+const out=functionOnly?`-- Replaces ops.take_kpi_snapshot() so the weekly snapshot also holds query 19 (errors per week, from Sentry). Generated from docs/kpi-queries.sql by supabase/tools/kpi-snapshot-gen.cjs --function-only.
+\n${fn}`:full
 fs.writeFileSync(process.argv[2],out)
 console.log(blocks.length,'queries,',parts.length,'keys', out.split('\n').length,'lines')

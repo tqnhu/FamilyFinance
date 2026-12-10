@@ -279,3 +279,13 @@ from seen s
 left join acted a on a.week = s.week and a.member_id = s.member_id
 group by s.week
 order by s.week desc;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- 19. ERRORS PER WEEK (from Sentry): the number of errors the app reported in each full week, and how many new problems
+--     (issues) appeared. A weekly edge function (sentry-errors) pulls the two numbers from Sentry into ops.sentry_weekly.
+--     Counts only: no error text, user or URL is stored. Empty until the function has run once.
+-- ---------------------------------------------------------------------------------------------------------------------
+select week, errors, new_issues
+from ops.sentry_weekly
+order by week desc
+limit 8;

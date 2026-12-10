@@ -36,6 +36,7 @@ function flat(r) {
     retention_families: n(q('q14').families_old_enough), retention_pct: n(q('q14').week_4_retention_pct),
     at_risk: n((s.q15 || {}).families_at_risk) ?? 0, photos: n(q('q16').photos),
     only_looked_pct: n(lw.pct_only_looked),
+    errors_last_week: n(((s.q19 || [])[0] || {}).errors), new_issues_last_week: n(((s.q19 || [])[0] || {}).new_issues), errors_week: ((s.q19 || [])[0] || {}).week ?? null,
   }
 }
 // one point per day: if a snapshot was taken twice on the same date (a manual re-run), the latest one wins
@@ -88,7 +89,7 @@ row(15, 'Families at risk', String(cur.at_risk))
 row(16, 'Receipt photo storage', `${cur.photos} photos (${first(latest.q16).total_size || 'n/a'})`)
 row(17, 'Review opened by a parent', (latest.q17 || []).slice(0, 2).map(x => `${x.month.slice(0, 7)}: ${x.opened_review} of ${x.families_with_a_parent_in_the_app} families`).join('; ') || 'no data')
 row(18, 'People who only look', (latest.q18 || []).slice(0, 2).map(x => `week of ${x.week}: ${x.only_looked} of ${x.members_who_opened_the_app} (${pct(x.pct_only_looked)})`).join('; ') || 'no data')
-row(19, 'Errors per week', 'Read in Sentry (not in the database): note the count of new issues this week by hand')
+row(19, 'Errors per week (from Sentry)', (latest.q19 || []).slice(0, 2).map(x => `week of ${x.week}: ${x.errors} errors, ${x.new_issues} new problems`).join('; ') || 'not recorded yet (the Sentry sync has not run)')
 L.push('')
 const watch = []
 if ((cur.families_that_logged ?? 0) < 3) watch.push(`Small sample: only ${cur.families_that_logged ?? 0} active famil${cur.families_that_logged === 1 ? 'y' : 'ies'}, so every percentage is one family's behaviour.`)

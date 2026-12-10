@@ -80,6 +80,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 48 | Error reporting: a calm fallback when a screen or the whole app breaks, reported to Sentry without personal data (reference code on both) | ✅ Done (live) | Medium | S–M | none |
 | 49 | Customise Home, per device: show or hide and reorder the Home cards (Latest expenses, Tags, Categories, Note and so on) with ↑↓ buttons, saved on this device only. A "Customise" button beside Add expense on wide screens, a "Customise this page" link on phones. Left to spend and Bills coming up stay locked. Mock-ups are in the Layouts canvas (Sheet, SheetPhone, Entry) | 📋 Planned (mocked up, waiting for "build") | Medium | M | none |
 | 50 | Weekly KPI snapshot by the database itself: pg_cron runs the 18 KPI queries every Monday and keeps one row of counts per week in a private `ops` schema (migration 025); a weekly Claude task reads it, updates the KPI log and the KPI dashboard | ✅ Done: migration 025 applied, first snapshot taken 2026-12-10 | High (shows what to build next) | S–M | none |
+| 51 | Errors per week into the weekly KPI snapshot: an edge function (`sentry-errors`) asks Sentry for the error and new-problem counts of the last full weeks and saves just those numbers in the private `ops` schema (migration 026); pg_cron calls it every Monday before the snapshot | 🔨 Built, waiting for migration 026, the function deploy and four secrets (see docs/kpi-weekly.md) | Medium | S | owner adds the Sentry token and secrets |
 
 ## 2. Done in the latest release
 
@@ -300,7 +301,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 * **Reliability.** Calm fallback screens when a screen or the whole app breaks, reported to Sentry with nothing personal and a reference code (live and verified).
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 550 database checks, 349 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
+* **Quality.** 562 database checks, 356 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 
@@ -355,7 +356,7 @@ Data today: ✅ the database already holds it, 🟡 partly, 🔴 needs new track
 | | Families at risk: were active, quiet for 14 days | A list to reach out to, or to trigger a reminder (#5) | ✅ | Track only |
 | **Health** | Share of expenses edited after saving | A high number means entry is error-prone | ✅ | Under 10% |
 | | Receipt storage used | Free storage allowance runs out | ✅ | Watch |
-| | Errors per week | Problems found before families report them | 🟡 Recorded in Sentry (#18 is live), not in the database, so the weekly snapshot and dashboard cannot count it; read it in Sentry and note it in the KPI log | Near zero |
+| | Errors per week | Problems found before families report them | ✅ Sentry (#18) counts them; a weekly edge function copies the counts into the database (#51), so the snapshot, KPI log and dashboard show them | Near zero |
 
 ### Which roadmap item moves which number
 
@@ -369,7 +370,7 @@ Data today: ✅ the database already holds it, 🟡 partly, 🔴 needs new track
 | #7 Automatic monthly fees | Logging consistency, budget adherence |
 | #8 Budgets from history | Budgets within budget, adoption |
 | #13 Data export | Retention (trust) |
-| #18 Error reporting (done) | Errors per week (counted in Sentry) |
+| #18 Error reporting (done), #51 Sentry counts in the database | Errors per week |
 
 ### Gaps in what we can measure
 

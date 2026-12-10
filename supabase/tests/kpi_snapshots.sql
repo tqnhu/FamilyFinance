@@ -5,8 +5,8 @@ create function pg_temp.ok(c boolean, msg text) returns void language plpgsql as
 -- the owner can take a snapshot, and it holds every query's answer
 select ops.take_kpi_snapshot() as sid \gset
 select pg_temp.ok((select count(*) from ops.kpi_snapshots) = 1, 'taking a snapshot stores one row');
-select pg_temp.ok((select count(*) from ops.kpi_snapshots s, jsonb_object_keys(s.snapshot) k where s.id = :sid) = 20,
-  'the row has the date and all 19 answers (queries 1 to 18, 13 in two parts)');
+select pg_temp.ok((select count(*) from ops.kpi_snapshots s, jsonb_object_keys(s.snapshot) k where s.id = :sid) = 21,
+  'the row has the date and all 20 answers (queries 1 to 19, 13 in two parts)');
 select pg_temp.ok((select snapshot -> 'q7' -> 0 ? 'families' from ops.kpi_snapshots where id = :sid), 'feature adoption reports the number of families');
 select pg_temp.ok((select jsonb_typeof(snapshot -> 'q15') = 'object' and snapshot -> 'q15' ? 'families_at_risk' from ops.kpi_snapshots where id = :sid),
   'families at risk is only a count, never a family id');
