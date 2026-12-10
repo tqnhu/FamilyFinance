@@ -180,35 +180,83 @@ Shows where the money went and what share that is.
 
 ### B. Core product
 
-**#7 Monthly fees recorded automatically 📋.** Today a parent taps Mark paid each month. It can reuse the approach allowances use (do the work when someone opens the screen), so no new infrastructure. The care is in amounts that vary, repeating the same month twice, and marking the amount as an estimate that can be corrected.
+Open items come first, then what is already built.
 
-**#8 Budgets suggested from history 🟡.** Plan → Year (#46) now suggests next year's everyday budgets from the average spent (or the busiest months), which covers most of this. What is left is the shorter offer for new families: "set budgets from the last three months". Client only.
+#### Still to do
 
-**#9 Receipt reading ❓.** Two routes. In-browser reading is free and private but less accurate and adds a large download. An AI vision service is accurate but needs a server holding a key, costs per receipt, and sends receipts to a third party. Either way a "check and confirm" screen is needed. **Needs from you:** which route.
+**#7 Monthly fees recorded automatically 📋.** Today a parent taps Mark paid every month. Do it the way allowances work: when someone opens the screen, record what is due, so no new infrastructure is needed. The care is in three places: amounts that vary, the same month recorded twice, and showing the amount as an estimate that can be corrected.
 
-**#10 Offline entry 💡.** Log an expense with no signal and sync later. A local queue, conflict handling and background sync, with limits on iPhones.
+**#8 Budgets suggested from history 🟡.** Mostly covered: Plan → Year (#46) suggests next year's everyday budgets from the average spent, or from the busiest months. What is left is a shorter offer for new families, "set budgets from the last three months". Client only.
 
-**#11 Other languages ❓.** Vietnamese first if relatives or kids need it. Move every on-screen text into translation files, then translate and maintain them. Money stays in euros. **Needs from you:** who will use it.
+**#9 Receipt reading ❓.** Two routes, and the choice is yours.
 
-**#12 More than one tag per expense ✅.** Decided: a join table `expense_tags(expense_id, tag_id)` (migration 017, `expenses.tag_id` removed), at most 5 tags per expense, and an expense counts in FULL under every tag it carries (no equal split). So per-tag totals can overlap and add up to more than total spending; choosing several tags in the Review filter narrows the view to expenses that have ALL of them (migration 018); "No tag" stands alone. A "group by tag" view of Month was not built because of that overlap. Review's old Tags tab is replaced by a tag filter on Month and Year, and tag and rule management lives in Settings, Configuration.
+* **In the browser:** free and private, but less accurate, and it adds a large download.
+* **An AI vision service:** accurate, but it needs a server that holds a key, costs per receipt, and sends receipts to a third party.
 
-**#13 Data export ✅.** Settings, My profile, "Your data": download CSV files, built on the phone from what the person may already see. Everyone: their expenses (a parent gets the whole family's), oldest first, with date, amount in euros, category, note, tags, who spent it, kind (everyday, monthly bill, yearly bill, annual fee), whether there is a receipt, and when it was added or edited. Parents also: categories with budgets, and bills with how often and the yearly cost. Long histories are fetched in pages of 1,000. Text that a spreadsheet could run as a formula (starting with = + - or @) gets a leading apostrophe, and a byte-order mark makes Excel read accents. Not included: receipt photos, jars, goals and requests; a full zip of everything is a later step if people ask.
+Either way a "check and confirm" screen is needed before anything is saved. **Needs from you:** which route.
 
-**#24 Income tracking 📋.** The breakdown shows shares of *spending*. Showing shares of *income* (and a Savings slice, as bank apps do) needs a way to record income: a new table, a screen to add or repeat it, and a decision on who may see it (a child should not see parents' income). Planned for later, after the breakdown has been used for a while.
+**#10 Offline entry 💡.** Log an expense with no signal and send it later. This needs a local queue, conflict handling and background sync, and iPhones limit what a web app can do in the background.
 
-**#26 Automatic classification ✅ (phases 1 to 3 are live; phase 4 is for later).** Sort expenses into categories (and optionally a tag or the annual-fee flag) from predefined rules and from what the family has taught it. UI proposal: [Automatic classification mock-ups](https://claude.ai/artifact/LKEbsgq2CgqB8qMwNjyur1) (sample data).
+**#11 Other languages ❓.** Vietnamese first, if relatives or kids need it. All on-screen text moves into translation files, which then have to be translated and kept up to date. Money stays in euros. **Needs from you:** who would use it.
 
-* **Today.** Only the bank import suggests a category, from the last 1,000 notes plus a built-in shop list that is matched by category *name* (rename "Groceries" and its keywords stop working). Adding an expense by hand suggests nothing, nothing is explained, nothing can be edited, and a correction is not remembered.
-* **How it decides, in order.** (1) The family's own rules, most specific first. (2) What it learned from the family's corrections (at least 3 consistent examples and no contradicting ones). (3) Starter rules for common shops. If none is sure it leaves the category empty and asks. A guess is never saved without being shown first.
-* **Every suggestion says why**: *Rule*, *Learned* (with how many times) or *Unsure*, with a "Why this suggestion?" link.
-* **Learning is deliberate.** Only a category the person changes on the expense form or in the import review, and only after "Remember this choice?". Nothing is learned silently. Learned patterns wait in Plan → Rules → "Learned from you" until a parent presses "Make a rule".
-* **Rules.** "When the description contains … (and the amount is between … and …), put it in category …, with tag …, as an annual fee". Case, accents and spaces are ignored. Each can be switched off. A preview shows which earlier expenses it would match. Parents manage rules; children only receive suggestions.
-* **Where it shows.** Add expense (preselected chip), the import review (a "sorted automatically" summary, a "Needs you" filter), Plan → Rules, and a "Tidy up Other" screen that proposes categories for past expenses with a preview and an undo.
-* **Phases.** (1) ✅ **Done.** One shared engine (`lib/classify.ts`) used by Add expense and the import. A European starter list (NL, BE, DE, FR, ES, IT, UK/IE, Nordics, PL, AT, CH) that understands other names for a category (Food, Supermarket, Leisure, Travel…). Every suggestion has a label (Rule, Learned, Unsure, Your choice) and a reason. Confident suggestions are pre-selected on the expense form (3 or more consistent earlier expenses, or a starter rule); weaker ones (2 examples) are only offered with a "Use" button. Children get suggestions too. The import shows "N of M sorted automatically" and a "Needs you" filter. No database change. What it learns still comes from the expenses the family has saved (their latest 1,000); a starter rule is found by category *name*, so a category with an unrelated name gets no starter suggestions until a real category id link exists (phase 2). (2) ✅ **Built (apply migration 015 to use it).** A `classification_rules` table (family, text, optional amount range, category, tag, annual-fee flag, on / off / dismissed; at most 300 per family; everyone in the family can read, only parents change). **Plan → Rules**: a summary of how much is in Other, "Learned from you" (a text seen at least 3 times and nearly always in one category, not already a rule or a starter shop) with Make a rule / Not this one (a turned-down pattern is never offered again), Your rules (on/off switch, edit, delete, a preview of earlier expenses it matches) and the starter list. **Remember this choice?** appears on the expense form when a parent changes a suggestion (a known shop is remembered by its name alone), and the bank import has a "Remember the categories I choose here" option, one rule per shop. A rule can also set a tag and the annual-fee flag. Rules always win over history and the starter list. Children get the suggestions but never see or change rules. Until the migration is applied everything else works and the Rules tab explains it cannot save. (3) ✅ **Done.** **Tidy up Other** (Plan → Rules → "Tidy up Other…"): the expenses filed under Other (not bill payments, up to 500, newest first) that a rule, the family's history or the starter list can now place. Other is never suggested, and what was filed in Other teaches nothing. Each row shows where it would go and why; the sure ones (rules, starter shops, three or more consistent examples) are ticked, the weaker ones are offered unticked and marked "maybe". Nothing changes until "Move N expenses" is pressed. A rule's tag and annual-fee flag are applied too (an existing tag is never overwritten). Updates are grouped, so many rows move per request. Straight afterwards an **Undo this move** puts back exactly what was changed (category, and the tag and flag only where they were set). The undo is available while the screen is open; after that, change expenses one by one on Home. Moved expenses show as "edited by" the parent. 5 unit tests and 26 browser checks. (4) Later: more starter lists by country; possibly suggestions from the amount or day of month (recurring payments).
-* **Privacy and safety.** Everything runs inside the family's own data; no description is sent to a third party. Rules are family-wide and row-secured like categories. Wrong suggestions are caught by the review step, and re-sorting past expenses always previews first.
-* **Not built yet (phase 4).** More starter lists by country, rules that suggest from the day of the month or a repeating amount, and an undo that survives leaving the screen.
-* **Measuring it.** Share of expenses in Other (already measurable), and, once usage events exist (#22), how often a suggestion is accepted.
-* **Decided.** European starter list; children get suggestions; confident suggestions are pre-selected and weaker ones only offered.
+**#24 Income tracking 📋.** The breakdown shows shares of *spending*. Showing shares of *income*, with a Savings slice as bank apps do, needs:
+
+* a way to record income (a new table and a screen to add or repeat it);
+* a decision on who may see it, since a child should not see the parents' income.
+
+Planned for later, once the breakdown has been in use for a while.
+
+#### Built
+
+**#12 More than one tag per expense ✅.**
+
+* **Storage:** a join table `expense_tags(expense_id, tag_id)` (migration 017; `expenses.tag_id` was removed). At most 5 tags per expense.
+* **Totals:** an expense counts in full under every tag it carries, with no equal split. Per-tag totals can overlap and add up to more than total spending.
+* **Filtering:** choosing several tags in Review narrows the view to expenses that have *all* of them (migration 018). "No tag" stands alone.
+* **Not built:** a "group by tag" view of Month, because of that overlap.
+* **Where things live:** Review's old Tags tab became a tag filter on Month and Year. Tag and rule management is in Settings, Configuration.
+
+**#13 Data export ✅.** Settings → My profile → "Your data" downloads CSV files, built on the phone from what the person may already see.
+
+* **Everyone:** their expenses, oldest first (a parent gets the whole family's), with date, amount in euros, category, note, tags, who spent it, kind (everyday, monthly bill, yearly bill, annual fee), whether there is a receipt, and when it was added or edited.
+* **Parents also:** categories with budgets, and bills with how often and the yearly cost.
+* **Details:** long histories are fetched in pages of 1,000. Text that a spreadsheet could run as a formula (starting with `=`, `+`, `-` or `@`) gets a leading apostrophe, and a byte-order mark makes Excel read accents correctly.
+* **Not included:** receipt photos, jars, goals and requests. A full zip of everything is a later step if people ask.
+
+**#26 Automatic classification ✅ (phases 1 to 3 live; phase 4 later).** Expenses are sorted into categories, and optionally given a tag or the annual-fee flag, from rules and from what the family has taught it. Mock-ups: [Automatic classification](https://claude.ai/artifact/LKEbsgq2CgqB8qMwNjyur1) (sample data). An optional AI step is listed separately as #41.
+
+*How it decides, in order:*
+
+1. The family's own rules, most specific first.
+2. What it learned from the family's corrections (at least 3 consistent examples and none that contradict them).
+3. Starter rules for common shops.
+
+If none is sure, the category stays empty and the person is asked. A guess is never saved without being shown first.
+
+*What the person sees:*
+
+* Every suggestion says why: **Rule**, **Learned** (with how many times) or **Unsure**, plus a "Why this suggestion?" link.
+* Confident suggestions are pre-selected on the expense form (3 or more consistent earlier expenses, or a starter rule). Weaker ones (2 examples) are only offered with a "Use" button.
+* Children get suggestions too, but never see or change rules.
+
+*Learning is deliberate.* Only a category the person changes on the expense form or in the import review is learned, and only after "Remember this choice?". Nothing is learned silently. Learned patterns wait in Plan → Rules → "Learned from you" until a parent presses "Make a rule".
+
+*Rules.* "When the description contains … (and the amount is between … and …), put it in category …, with tag …, as an annual fee." Case, accents and spaces are ignored. Each rule can be switched off, and a preview shows which earlier expenses it would match. Parents manage rules.
+
+*Where it shows:* Add expense (a pre-selected chip), the bank import (an "N of M sorted automatically" summary and a "Needs you" filter), Plan → Rules, and Tidy up Other.
+
+*The phases:*
+
+* **Phase 1 ✅.** One shared engine (`lib/classify.ts`) used by Add expense and the import, a European starter list (NL, BE, DE, FR, ES, IT, UK/IE, Nordics, PL, AT, CH) that also understands other names for a category (Food, Supermarket, Leisure, Travel…), and a label and reason on every suggestion. No database change. What it learns still comes from the family's latest 1,000 saved expenses.
+* **Phase 2 ✅ (apply migration 015 to use it).** A `classification_rules` table: family, text, optional amount range, category, tag, annual-fee flag, and a status of on, off or dismissed. At most 300 rules per family; everyone in the family can read them and only parents change them. Plan → Rules shows how much is in Other, "Learned from you" (a text seen at least 3 times and nearly always in one category, not already a rule or a starter shop) with Make a rule / Not this one (a turned-down pattern is never offered again), Your rules (switch, edit, delete, preview) and the starter list. "Remember this choice?" appears on the expense form when a parent changes a suggestion, and the import has a "Remember the categories I choose here" option, one rule per shop. Rules always win over history and the starter list. Until the migration is applied everything else works and the Rules tab explains that it cannot save.
+* **Phase 3 ✅.** **Tidy up Other** (Plan → Rules → "Tidy up Other…") proposes categories for past expenses filed under Other (not bill payments; up to 500, newest first). Other is never suggested, and what was filed in Other teaches nothing. Each row says where it would go and why. The sure ones (rules, starter shops, 3 or more consistent examples) are ticked, and weaker ones are unticked and marked "maybe". Nothing changes until "Move N expenses" is pressed. A rule's tag and annual-fee flag are applied too, and an existing tag is never overwritten. Updates are grouped, so many rows move per request, and moved expenses show as "edited by" the parent. **Undo this move** restores exactly what changed, but only while the screen is open. 5 unit tests and 26 browser checks.
+* **Phase 4 (later).** More starter lists by country, suggestions from the amount or the day of the month (recurring payments), and an undo that survives leaving the screen.
+
+*Privacy and safety.* The rules engine runs inside the family's own data, and no description leaves it. Rules are family-wide and protected by row-level security like categories. Wrong suggestions are caught by the review step, and re-sorting past expenses always previews first.
+
+*Measuring it.* The share of expenses in Other is measurable already. How often a suggestion is accepted becomes measurable with the usage events from #22.
+
+*Decided.* A European starter list. Children get suggestions. Confident suggestions are pre-selected and weaker ones are only offered.
 
 ### C. Account and family management
 
