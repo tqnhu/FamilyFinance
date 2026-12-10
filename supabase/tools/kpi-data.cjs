@@ -54,7 +54,11 @@ const consistency = (latest.q8 || []).map(x => ({ weeks_with_3_plus_expenses: n(
 
 fs.mkdirSync(outDir, { recursive: true })
 const w = (f, v) => fs.writeFileSync(path.join(outDir, f), JSON.stringify(v))
-w('kpi-history.json', history); w('kpi-weeks.json', weeks); w('kpi-adoption.json', adoption); w('kpi-consistency.json', consistency)
+// manual readings from before the database took snapshots (supabase/tools/kpi-baseline.json), kept for the trend
+const baseFile = path.join(__dirname, 'kpi-baseline.json')
+const baseline = fs.existsSync(baseFile) ? JSON.parse(fs.readFileSync(baseFile, 'utf8')).filter(b => !history.some(h => h.date === b.date)) : []
+const historyOut = baseline.concat(history).sort((a, b) => a.date < b.date ? -1 : 1)
+w('kpi-history.json', historyOut); w('kpi-weeks.json', weeks); w('kpi-adoption.json', adoption); w('kpi-consistency.json', consistency)
 
 // the log section
 const pct = (v) => v === null ? 'n/a' : v + '%'
