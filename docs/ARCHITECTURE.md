@@ -26,6 +26,13 @@ flowchart LR
     STORE["Storage API<br/>private bucket: receipts"]
     PG[("Postgres<br/>13 tables, 2 views<br/>row-level security, 25 callable functions, 1 trigger")]
     MAIL["Email sender<br/>sign-up confirmation"]
+    EDGE["Edge functions<br/>suggest-categories (AI help)<br/>sentry-errors (weekly KPI)"]
+    CRON["pg_cron, pg_net, Vault<br/>weekly jobs"]
+    OPS[("ops schema, private<br/>kpi_snapshots, sentry_weekly")]
+  end
+  subgraph Outside["Other services"]
+    SENTRY["Sentry<br/>error reports and weekly counts"]
+    GEMINI["Google Gemini<br/>optional AI help"]
   end
   UI --> LIB
   UI --> SDK
@@ -37,6 +44,14 @@ flowchart LR
   STORE -- "policies read the expenses table" --> PG
   AUTH --> PG
   AUTH --> MAIL
+  LIB -- "scrubbed error reports only" --> SENTRY
+  SDK -- "AI help, parents only" --> EDGE
+  EDGE --> GEMINI
+  CRON -- "Monday 04:30 UTC" --> EDGE
+  EDGE -- "read-only token, counts only" --> SENTRY
+  EDGE -- "direct database connection" --> OPS
+  CRON -- "Monday 05:00 UTC snapshot" --> OPS
+  OPS -.- PG
 ```
 
 **How the parts communicate**
@@ -48,9 +63,15 @@ flowchart LR
 | Browser | Supabase REST | HTTPS with the JWT. Reads and simple writes on tables, plus `POST /rpc/<function>` | Row-level security decides what each person sees and changes. |
 | Browser | Supabase Storage | HTTPS: `upload`, `createSignedUrl`, `remove` | Receipt photos only. Links to a photo expire after 10 minutes. |
 | Supabase | Email | SMTP, handled by Supabase | Sign-up confirmation. |
+| Browser | Sentry | HTTPS, only when `VITE_SENTRY_DSN` is set | Failures, after `lib/errorScrub.ts` removed names, notes, amounts, emails and the signed-in user. |
+| Browser | Edge function `suggest-categories` | `supabase.functions.invoke`, with the JWT | Optional AI help for unsure bank rows; parents only, limits enforced by the database. Calls Google Gemini. |
+| Database (pg_cron, pg_net) | Edge function `sentry-errors` | HTTPS POST with a shared secret, every Monday 04:30 UTC | Address and secret are kept in Supabase Vault. See "Weekly KPIs and errors per week" in section 5. |
+| Edge function `sentry-errors` | Sentry API | HTTPS with a read-only token | Reads counts of errors and new problems per week. No error text, user or address is read. |
+| Edge function `sentry-errors` | Postgres | Direct connection (`SUPABASE_DB_URL`) | The private `ops` schema is not exposed through the API, so the function connects to the database itself. |
 
 Things the app deliberately does **not** do today: no realtime subscriptions, no push or email notifications from the app,
-no scheduled jobs, no serverless functions, no webhooks, no offline data. Every screen loads its data when opened and
+no webhooks, no offline data. The only server-side code is two Supabase edge functions, and the only scheduled work is two
+weekly jobs inside the database (the Sentry sync and the KPI snapshot, both for measuring the app, never for families). Every screen loads its data when opened and
 reloads after the person changes something. The tab-bar counts refresh on navigation, when the app returns to the front, and right after
 an action that changes them. Weekly allowances are paid lazily: the first person who opens the Jars screen after a
 payday triggers `settle_allowance()`.
@@ -58,7 +79,9 @@ payday triggers `settle_allowance()`.
 Build-time configuration is two public values, `VITE_SUPABASE_URL` and the publishable (anon) key. They are safe in the
 browser because every table is protected by row-level security. The service-role key is never used.
 
-Optionally a third, `VITE_SENTRY_DSN` (Sentry's public address; the build also accepts `SENTRY_DSN`, which the Vercel Sentry integration provides): when set, failures are reported through `lib/errorReport.ts` after `lib/errorScrub.ts` removes anything personal; when empty, nothing is sent and Sentry is not even in the download. Screens are wrapped in `components/ErrorBoundary.tsx`, with the whole app wrapped once more.
+Optionally a third, `VITE_SENTRY_DSN` (Sentry's public address; the build also accepts `SENTRY_DSN`, which the Vercel Sentry integration provides): when set, failures are reported through `lib/errorReport.ts` after `lib/errorScrub.ts` removes anything personal; when empty, nothing is sent and Sentry is not even in the download. Screens are wrapped in `components/ErrorBoundary.tsx`, with the whole app wrapped once more; a screen that breaks shows a calm fallback with a reference code that is also sent to Sentry.
+
+Server-side secrets never reach the browser or the repository: the edge functions read theirs from Supabase's secrets (`GEMINI_API_KEY`; `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_SYNC_SECRET`, optional `SENTRY_API_BASE`), and the database job reads the function's address and shared secret from Vault.
 
 ## 2. The API
 
@@ -233,6 +256,7 @@ Also: view `jar_balances` (sum of `jar_entries` per child and jar), view `goal_t
 * **Up to 5 tags per expense**, in the join table `expense_tags(expense_id, tag_id)` (a trigger enforces the limit; RLS follows the expense). An expense counts in full under each of its tags, so tag totals can add up to more than total spending; a filter over several tags keeps only expenses that have ALL the chosen tags (`year_summary_by_tag`, `tags_total`, `expenses_with_tags`; "No tag" stands alone). Bill payments get the bill's tag from `mark_bill_paid`. The app asks for `*, expense_tags(tag_id)` and turns it into `tag_ids`.
 * **Edits are stamped.** A trigger records who changed an expense's amount, category, note or date, and when. Clients cannot
   write that stamp.
+* **A private `ops` schema for measuring the app** (migrations 025 and 026). It holds `kpi_snapshots` (one JSON row of counts per week, taken by `ops.take_kpi_snapshot()`) and `sentry_weekly` (errors and new problems per week, saved by `ops.record_sentry_week()`). The API does not expose the schema, its tables have row-level security with no policy, and anon and signed-in roles have no rights on it, so only the database owner and the service connection can read or run anything there. It holds counts and percentages only: no names, emails, amounts or error text. `ops.sync_sentry()` starts the Sentry sync; it does nothing until the Vault secrets exist.
 
 ## 4. Security model
 
@@ -246,6 +270,8 @@ There are two roles, **parent** and **child**, stored on the member row. Rules a
 | Invite codes | 12 characters (48 bits) from a secure generator, matched ignoring case, spaces and dashes. 30 well-formed wrong guesses per hour per account, checked before the code is looked up. |
 | Storage policies | A receipt photo is readable and writable only by someone who may see its expense. The bucket is private and links expire. |
 | Function permissions | Signed-out visitors can call exactly one function (`email_for_username`, needed to sign in with a username). Every other function, including the helpers used by the row rules, requires a signed-in account. Every `SECURITY DEFINER` function has a fixed `search_path`. Checked against Supabase's security advisor. |
+| Private `ops` schema | The weekly KPI numbers and Sentry counts sit in a schema the API does not expose, with no access for signed-out or signed-in people. Functions there are not executable by them. |
+| Edge function secrets | `sentry-errors` has no user sign-in; it is deployed with JWT verification off and checks a long shared secret itself (compared in constant time). Without the right `x-sync-secret` header it answers 401 and does nothing. Its Sentry token has read scopes only. |
 | Public values only in the browser | The anon key is public by design. The service-role key is not used anywhere. |
 
 ## 5. Key flows
@@ -328,6 +354,28 @@ sequenceDiagram
   Note over A,D: Monthly fees now count in Home, the Month tab and category pages.<br/>Yearly bills count in the Year view and tag totals.
 ```
 
+**Weekly KPIs and errors per week** (migrations 025 and 026, `docs/kpi-weekly.md`) measure the app without any third-party analytics. Each Monday, in order:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant C as pg_cron (database)
+  participant E as Edge function sentry-errors
+  participant S as Sentry API
+  participant O as ops schema (private)
+  participant T as Claude weekly task
+  participant R as GitHub repo and KPI dashboard
+  C->>E: 04:30 UTC, ops.sync_sentry() posts with the shared secret (pg_net, Vault)
+  E->>S: errors and new problems for the last 8 complete weeks (read-only token)
+  S-->>E: counts
+  E->>O: ops.record_sentry_week() for each week (direct connection)
+  C->>O: 05:00 UTC, ops.take_kpi_snapshot() runs the 19 queries into one row
+  T->>O: 06:00 UTC, reads all snapshots (Supabase connector)
+  T->>R: new section in docs/kpi-log.md pushed to main, data files uploaded to the dashboard
+```
+
+The 19 queries are in `docs/kpi-queries.sql`; query 19 reads the Sentry counts. `supabase/tools/kpi-snapshot-gen.cjs` turns the queries into the snapshot function and `supabase/tools/kpi-data.cjs` turns snapshots into the dashboard files and the log section (one history point per day, plus the hand-run 3 December reading in `kpi-baseline.json`). The dashboard is a private artifact with tiles grouped like the metrics in the roadmap (north star, onboarding, engagement, kids, spending, retention, health) and small trend charts. If the Claude task fails, nothing is lost: the snapshots stay in the database and the next run catches up.
+
 **Suggesting categories** (`lib/classify.ts`) runs in the browser. In order: (1) the family's own rules (`classification_rules`: text to look for, optional amount range, category, tag, annual-fee flag; the most specific rule wins; `off` and `dismissed` rules are skipped); (2) the family's own latest 1,000 categorised notes, turned into a word index and scored; (3) a built-in European shop list matched against the family's category names. It returns a category, a confidence (high = pre-selected, medium = offered), a one-line reason and, for a rule, its tag and annual-fee flag. It is used when adding an expense and in the bank import. A parent who changes a suggestion can choose Remember (one rule per shop), and Plan → Rules lists patterns the family keeps repeating so a parent can turn them into rules. Nothing is sent to a third party.
 
 **CSV bank import** is entirely client-side until the last step: the file is read and parsed in the browser (never
@@ -380,10 +428,12 @@ Each row can be marked as an **annual fee** (ticked automatically when the descr
 ## 8. Operations
 
 * **Schema:** `supabase/schema.sql` builds a new project in one go. An existing project upgrades by running
-  `supabase/migrations/002` to `022` in order (each is safe to run once).
-* **Tests:** 444 database checks (`supabase/tests`, run on a scratch Postgres with a stand-in for Supabase's auth and
-  storage), 275 unit tests (`app/src/lib`), and about 695 browser checks against a stubbed backend (`app/e2e`). GitHub Actions (`.github/workflows/tests.yml`) runs all three, plus the type check and the build, on every push.
-* **Secrets:** none are stored in the repository. The committed `.env` holds only the public URL and publishable key.
+  `supabase/migrations/002` to `026` in order (each is safe to run once). The live project records its migrations under timestamp versions, so migrations are applied by hand or through the Supabase tooling, not with `supabase db push`.
+* **Tests:** 562 database checks (`supabase/tests`, run on a scratch Postgres with a stand-in for Supabase's auth and
+  storage), 356 unit tests (`app/src/lib`, which also cover the pure logic of both edge functions), and about 1,115 browser checks against a stubbed backend (`app/e2e`). GitHub Actions (`.github/workflows/tests.yml`) runs all three, plus lint (warnings fail it), the type check and the build, on every push.
+* **Scheduled work:** pg_cron job `sentry-weekly` (Monday 04:30 UTC), pg_cron job `kpi-weekly` (Monday 05:00 UTC), and a Claude scheduled task (Monday 06:00 UTC) that refreshes the KPI log and dashboard.
+* **Error reporting:** Sentry through the Vercel integration (`SENTRY_DSN`, picked up at build time). Source maps are not uploaded, so stack traces are minified.
+* **Secrets:** none are stored in the repository. The committed `.env` holds only the public URL and publishable key. Edge function secrets are in Supabase, the shared sync secret and function address in Vault.
 
 ## 9. Known limits
 
@@ -397,4 +447,6 @@ Each row can be marked as an **annual fee** (ticked automatically when the descr
 * One tag per expense. One family per account. Euro only. English only.
 * Monthly fees are recorded when a parent taps Mark paid, not automatically.
 * Receipt photos are stored but not read automatically.
+* KPIs come from very few families, so read counts rather than percentages. Weekly error counts exist only from the week Sentry was connected (9 December 2026), and only complete weeks are counted.
+* The Sentry sync and the KPI refresh depend on secrets and connectors outside the repository (Supabase secrets, Vault, the Claude task's Supabase connector and repository access). If one is missing, the sync quietly does nothing and the KPI log says "not recorded yet".
 * A photo can be left behind in storage if an expense is removed some way other than through the app.
