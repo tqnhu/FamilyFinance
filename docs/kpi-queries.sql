@@ -2,7 +2,8 @@
 --
 -- HOW TO USE
 --   Paste one query at a time into the Supabase SQL editor (it runs as the database owner, which is what reads auth.users).
---   Run them weekly (queries 1 to 6) and monthly (the rest). About 15 minutes. Queries 17 and 18 need migration 019 (usage events).
+--   From migration 025 the database runs all of them itself every Monday (pg_cron) and keeps one row of counts per week in
+--   ops.kpi_snapshots. Paste a query below only for a one-off look. If you change one, regenerate ops.take_kpi_snapshot() from it. Queries 17 and 18 need migration 019 (usage events).
 --
 -- PRIVACY AND SAFETY
 --   * Every query returns COUNTS AND PERCENTAGES per family or per week. None returns a name, an email address or an amount.

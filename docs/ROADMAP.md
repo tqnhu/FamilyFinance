@@ -79,6 +79,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 47 | Search is simpler and always open: a plain "Search" box with a magnifier inside and a ✕ only while there is text, no instruction line. In Review it sits next to By category (matches are counted there and listed under their category) and the wide Expenses card is gone; All months has no category or tag pickers (amounts such as `>20` still work); on Home the Tag dropdown became a Tags card of chips above the expenses | Done |
 | 48 | Error reporting: a calm fallback when a screen or the whole app breaks, reported to Sentry without personal data (reference code on both) | ✅ Done (live) | Medium | S–M | none |
 | 49 | Customise Home, per device: show or hide and reorder the Home cards (Latest expenses, Tags, Categories, Note and so on) with ↑↓ buttons, saved on this device only. A "Customise" button beside Add expense on wide screens, a "Customise this page" link on phones. Left to spend and Bills coming up stay locked. Mock-ups are in the Layouts canvas (Sheet, SheetPhone, Entry) | 📋 Planned (mocked up, waiting for "build") | Medium | M | none |
+| 50 | Weekly KPI snapshot by the database itself: pg_cron runs the 18 KPI queries every Monday and keeps one row of counts per week in a private `ops` schema (migration 025); a weekly Claude task reads it, updates the KPI log and the KPI dashboard | 🔨 Built, waiting for migration 025 to be applied to the live project | High (shows what to build next) | S–M | apply migration 025 |
 
 ## 2. Done in the latest release
 
@@ -278,7 +279,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 
 **#21 Privacy policy and terms 💡.** Not needed for your own family. Required before opening the app to others, because it holds children's data. The writing is S and may need legal review.
 
-**#22 Measure it ✅.** [kpi-queries.sql](kpi-queries.sql) holds 18 read-only queries behind the metrics in section 7, checked against a scratch database; run them weekly in the SQL editor. Usage events are built (migration 019): when a person opens Home, Jars, Goals, Review, Plan or Settings, the app tells the database once per screen and person per page load (`record_usage`), and the database keeps one row per person, screen and day (`usage_events`: family, member, screen, day; no amount, note, name or email). Clients cannot read or write the table; only the owner reads it in the SQL editor. Decisions taken: children's visits are recorded the same way, as a count per member; rows older than 400 days are deleted now and then by the function itself (no scheduled job); nothing about it is shown in the app. Two queries use it: monthly review opened (#17) and people who only look (#18). Events start from the day the migration is applied, so those two have no history before it.
+**#22 Measure it ✅.** [kpi-queries.sql](kpi-queries.sql) holds 18 read-only queries behind the metrics in section 7, checked against a scratch database; the database now runs them itself every Monday (#50). Usage events are built (migration 019): when a person opens Home, Jars, Goals, Review, Plan or Settings, the app tells the database once per screen and person per page load (`record_usage`), and the database keeps one row per person, screen and day (`usage_events`: family, member, screen, day; no amount, note, name or email). Clients cannot read or write the table; only the owner reads it in the SQL editor. Decisions taken: children's visits are recorded the same way, as a count per member; rows older than 400 days are deleted now and then by the function itself (no scheduled job); nothing about it is shown in the app. Two queries use it: monthly review opened (#17) and people who only look (#18). Events start from the day the migration is applied, so those two have no history before it.
 
 ## 4. Suggested order
 
@@ -299,7 +300,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 * **Reliability.** Calm fallback screens when a screen or the whole app breaks, reported to Sentry with nothing personal and a reference code (live and verified).
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 540 database checks, 349 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
+* **Quality.** 550 database checks, 349 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 
@@ -317,7 +318,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 | Breakdown scope | Spending only; income is planned later (#24) | The app has no income today | A parent asks to see spending against income |
 | Notifications | In-app badges now, email later | Email needs infrastructure and an email provider | #1 is done |
 | KPIs | First-party and family-level; north star is weekly engaged families; targets are provisional | Privacy for a family and children's app, and only a few families so far | There are enough families for the percentages to mean something |
-| KPI queries | Run by hand in the SQL editor, never stored as views or functions | They read across all families, and the public schema is exposed through the API | A real admin area exists |
+| KPI queries | Run every Monday by the database itself (pg_cron, migration 025) into a private `ops` schema that the API does not expose; one row of counts per week. The SQL editor still works for a one-off run | A weekly habit nobody has to remember, and no result can be lost. Nothing in `public`, because the API exposes it and the queries read across all families | A real admin area exists |
 | Checklist and badge memory | On the device, not in the family's data | No new database tables needed | A family wants it shared between phones |
 
 ## 7. Measuring success (KPIs)
