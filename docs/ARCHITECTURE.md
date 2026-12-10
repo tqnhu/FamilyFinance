@@ -45,6 +45,7 @@ flowchart LR
   AUTH --> PG
   AUTH --> MAIL
   LIB -- "scrubbed error reports only" --> SENTRY
+  SENTRY -. "Vercel integration: DSN and project settings as build variables" .-> STATIC
   SDK -- "AI help, parents only" --> EDGE
   EDGE --> GEMINI
   CRON -- "Monday 04:30 UTC" --> EDGE
@@ -63,7 +64,8 @@ flowchart LR
 | Browser | Supabase REST | HTTPS with the JWT. Reads and simple writes on tables, plus `POST /rpc/<function>` | Row-level security decides what each person sees and changes. |
 | Browser | Supabase Storage | HTTPS: `upload`, `createSignedUrl`, `remove` | Receipt photos only. Links to a photo expire after 10 minutes. |
 | Supabase | Email | SMTP, handled by Supabase | Sign-up confirmation. |
-| Browser | Sentry | HTTPS, only when `VITE_SENTRY_DSN` is set | Failures, after `lib/errorScrub.ts` removed names, notes, amounts, emails and the signed-in user. |
+| Sentry | Vercel (build) | The Sentry integration in Vercel writes environment variables into the project (`SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_PUBLIC_KEY`, `SENTRY_AUTH_TOKEN`, and log-drain and trace addresses) | Only `SENTRY_DSN` is used, read by `vite.config.ts` at build time and baked into the app (`VITE_SENTRY_DSN` wins if both are set). The other values are unused; the token would be needed to upload source maps. Vercel is not in the path of an error report. |
+| Browser | Sentry | HTTPS, only when a DSN was set at build time | Failures, after `lib/errorScrub.ts` removed names, notes, amounts, emails and the signed-in user. |
 | Browser | Edge function `suggest-categories` | `supabase.functions.invoke`, with the JWT | Optional AI help for unsure bank rows; parents only, limits enforced by the database. Calls Google Gemini. |
 | Database (pg_cron, pg_net) | Edge function `sentry-errors` | HTTPS POST with a shared secret, every Monday 04:30 UTC | Address and secret are kept in Supabase Vault. See "Weekly KPIs and errors per week" in section 5. |
 | Edge function `sentry-errors` | Sentry API | HTTPS with a read-only token | Reads counts of errors and new problems per week. No error text, user or address is read. |
@@ -432,7 +434,7 @@ Each row can be marked as an **annual fee** (ticked automatically when the descr
 * **Tests:** 562 database checks (`supabase/tests`, run on a scratch Postgres with a stand-in for Supabase's auth and
   storage), 356 unit tests (`app/src/lib`, which also cover the pure logic of both edge functions), and about 1,115 browser checks against a stubbed backend (`app/e2e`). GitHub Actions (`.github/workflows/tests.yml`) runs all three, plus lint (warnings fail it), the type check and the build, on every push.
 * **Scheduled work:** pg_cron job `sentry-weekly` (Monday 04:30 UTC), pg_cron job `kpi-weekly` (Monday 05:00 UTC), and a Claude scheduled task (Monday 06:00 UTC) that refreshes the KPI log and dashboard.
-* **Error reporting:** Sentry through the Vercel integration (`SENTRY_DSN`, picked up at build time). Source maps are not uploaded, so stack traces are minified.
+* **Error reporting:** Sentry through the Vercel integration (`SENTRY_DSN`, picked up at build time; the integration is managed in Vercel and Sentry, not in this repository). The weekly error counts do not use the integration's token: the `sentry-errors` function has its own read-only token in Supabase. Source maps are not uploaded, so stack traces are minified.
 * **Secrets:** none are stored in the repository. The committed `.env` holds only the public URL and publishable key. Edge function secrets are in Supabase, the shared sync secret and function address in Vault.
 
 ## 9. Known limits
