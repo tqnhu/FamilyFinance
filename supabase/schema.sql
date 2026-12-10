@@ -1649,7 +1649,7 @@ end $$;
 -- ---------------------------------------------------------------------------------------------------------------------
 -- Migration 026: errors per week from Sentry
 -- ---------------------------------------------------------------------------------------------------------------------
--- Errors per week, pulled from Sentry by the sentry-errors edge function (KPI "Errors per week", roadmap #18 and #51).
+-- Errors per week, pulled from Sentry by the sentry-errors edge function (KPI "Errors per week", roadmap #18 and #48).
 -- The function reads Sentry's COUNTS (errors per week, new problems per week) and stores only those two numbers per week, in
 -- the private "ops" schema from migration 025: not exposed by the API, row-level security with no policy, nobody but the owner.
 --  * ops.sentry_weekly           one row per week (the Monday), errors and new_issues
