@@ -2,22 +2,22 @@
 
 One snapshot per week. The database takes it itself every Monday (migration 025, `ops.kpi_snapshots`) from [kpi-queries.sql](kpi-queries.sql), and a weekly Claude task adds the section below and refreshes the [KPI dashboard](kpi-weekly.md). Counts and percentages only: no names, emails or amounts. Add a new section at the top each time, so the changes are easy to compare. With only a few families, read the counts, not the percentages.
 
-## 2026-12-10 (snapshot 1, taken by the database)
+## 2026-12-10 (snapshot 2, taken by the database)
 
 Who: 2 families. 1 logged expenses in the last 30 days (156 expenses).
 
 | # | Measure | Result |
 |---|---|---|
-| 1 | Weekly engaged families (2+ members active) | Last full week (2026-11-30): 1 engaged of 1 active. Recent weeks: 2026-12-07: 1 engaged of 1 active; 2026-11-30: 1 engaged of 1 active; 2026-11-23: 1 engaged of 1 active; 2026-11-16: 0 engaged of 1 active; 2026-11-09: 1 engaged of 1 active; 2026-11-02: 1 engaged of 1 active |
-| 2 | Activation within 7 days (3 expenses and 2 members) | 0% of 2 families old enough |
+| 1 | Weekly engaged families (2+ members active) | Last full week (2026-11-30): 1 engaged of 1 active (same as last time). Recent weeks: 2026-12-07: 1 engaged of 1 active; 2026-11-30: 1 engaged of 1 active; 2026-11-23: 1 engaged of 1 active; 2026-11-16: 0 engaged of 1 active; 2026-11-09: 1 engaged of 1 active; 2026-11-02: 1 engaged of 1 active |
+| 2 | Activation within 7 days (3 expenses and 2 members) | 0% of 2 families old enough (same as last time) |
 | 3 | Time to first expense | 0.9 hours (median) |
 | 4 | Sign-ups, last 30 days | 0 signed up, 0 confirmed their email, 0 reached a family |
 | 5 | Join friction, last 30 days | 0 wrong invite codes; 2 people got in |
 | 6 | Child purchase requests, last 90 days | 2 requests, 2 answered, median 21.6 hours, 50% within 24 hours |
 | 7 | Features used (families) | tags 1, bills 1, goals 1, allowance 1, csv import 1, receipt photos 0, savings match 0 (of 2) |
 | 8 | Logging consistency, last 8 weeks (families by weeks with 3+ expenses) | 1 with 3; 1 with 0 |
-| 9 | Shared use, last 30 days | 100% of 1 active families had 2+ people logging |
-| 10 | Data-entry friction, last 30 days | 156 expenses: 24.4% corrected afterwards, 7.7% filed under Other, 0% uncategorised |
+| 9 | Shared use, last 30 days | 100% of 1 active families had 2+ people logging (same as last time) |
+| 10 | Data-entry friction, last 30 days | 156 expenses: 24.4% corrected afterwards (same as last time), 7.7% filed under Other, 0% uncategorised |
 | 11 | Budget adherence, this month | 12 of 12 budgeted categories within budget |
 | 12 | Bills paid on time, last 12 months | 1 of 2 payments |
 | 13 | Children | Participation in the last full week: 0%. Voluntary saving, last 90 days: 18.2% |
@@ -30,8 +30,9 @@ Who: 2 families. 1 logged expenses in the last 30 days (156 expenses).
 
 Worth watching next time:
 - Small sample: only 1 active family, so every percentage is one family's behaviour.
-- No sign-ups in the last 30 days.
-- Activation reads 0 of 2 now, against 1 of 2 on 2026-12-03. The older family has only 2 expenses in its first 7 days today (it needs 3), and the newer one has none, so an early expense was probably deleted or moved since. Deleted rows leave no trace, so this cannot be confirmed.
+- Against 2026-12-03: expenses 152 to 156, corrected afterwards 25.0% to 24.4%, filed under Other 7.9% to 7.7%, voluntary saving by children 22.2% to 18.2%. Small moves.
+- Sign-ups in the last 30 days went from 4 to 0 (older sign-ups dropped out of the window); activation reads 0 of 2 against 1 of 2 last week; bills on time 1 of 2 payments against 1 of 3; people who only look 0 of 2 in the week of 2026-11-30 against 1 of 2 last week.
+- No new families joined. Child participation is 0% for the last full week (2026-11-30) but 100% in the week of 2026-12-07.
 
 ## 2026-12-03 (first snapshot)
 
