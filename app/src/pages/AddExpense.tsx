@@ -2,7 +2,7 @@ import Modal from '../components/Modal'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth'
-import { euro, monthStart, nextMonthStart, parseEuro, today } from '../lib/money'
+import { ambiguousAmountHint, euro, monthStart, nextMonthStart, parseEuro, today } from '../lib/money'
 import type { Category, Expense } from '../lib/types'
 import { changes, isSeparateBill } from '../lib/expense'
 import { compressToJpeg } from '../lib/image'
@@ -138,7 +138,7 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
     e?.preventDefault()
     const when = dateOverride ?? date
     const cents = parseEuro(amount)
-    if (!cents) return setErr('Enter an amount greater than 0.')
+    if (!cents) return setErr(ambiguousAmountHint(amount) ?? 'Enter an amount greater than 0.')
     if (!cat && !(expense && expense.category_id === null)) return setErr('Pick a category.')
     setBusy(true); setErr('')
 

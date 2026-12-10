@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { euroTidy, monthStart, nextMonthStart, parseEuro } from './money'
+import { ambiguousAmountHint, euroTidy, monthStart, nextMonthStart, parseEuro } from './money'
 import { estimate, neededPerWeek } from './goals'
 import type { Category, Expense } from './types'
 import { looksAnnual } from './csv'
@@ -18,6 +18,22 @@ describe('parseEuro', () => {
   it('accepts dot and comma decimals', () => { expect(parseEuro('12.5')).toBe(1250); expect(parseEuro('12,50')).toBe(1250) })
   it('rounds to whole cents without float errors', () => { expect(parseEuro('0.07')).toBe(7); expect(parseEuro('19.99')).toBe(1999) })
   it('rejects zero, negatives and junk', () => { for (const v of ['0', '-3', 'abc', '', ' ']) expect(parseEuro(v)).toBeNull() })
+  it('reads thousands separators', () => {
+    expect(parseEuro('1.234,50')).toBe(123450); expect(parseEuro('1,234.50')).toBe(123450)
+    expect(parseEuro('1.000.000')).toBe(100000000); expect(parseEuro('1,000,000')).toBe(100000000)
+    expect(parseEuro('1000')).toBe(100000); expect(parseEuro(' 7 ')).toBe(700)
+  })
+  it('refuses "1,000" and "1.000" instead of guessing one euro or one thousand', () => {
+    for (const v of ['1,000', '1.000', '12.345', '999,999']) expect(parseEuro(v)).toBeNull()
+    expect(parseEuro('0.125')).toBe(13); expect(parseEuro('.5')).toBe(50); expect(parseEuro('5.')).toBe(500)
+  })
+  it('explains the "1,000" refusal', () => {
+    expect(ambiguousAmountHint('1,000')).toBe('Is that €1,000.00 or €1.00? Type 1000 or 1.00.')
+    expect(ambiguousAmountHint('12')).toBeNull(); expect(ambiguousAmountHint('1.234,50')).toBeNull(); expect(ambiguousAmountHint('0.125')).toBeNull()
+  })
+  it('refuses exponent, hex, signs and malformed groups', () => {
+    for (const v of ['1e3', '0x10', '+5', '1 000', '1.2.3', '1,00.00', '1.234,5,6', '1.23,456', ',', '.']) expect(parseEuro(v)).toBeNull()
+  })
 })
 
 describe('month bounds', () => {
