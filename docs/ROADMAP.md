@@ -355,7 +355,7 @@ Data today: ✅ the database already holds it, 🟡 partly, 🔴 needs new track
 | | Families at risk: were active, quiet for 14 days | A list to reach out to, or to trigger a reminder (#5) | ✅ | Track only |
 | **Health** | Share of expenses edited after saving | A high number means entry is error-prone | ✅ | Under 10% |
 | | Receipt storage used | Free storage allowance runs out | ✅ | Watch |
-| | Errors per week | Problems found before families report them | 🔴 (needs #18) | Near zero |
+| | Errors per week | Problems found before families report them | 🟡 Recorded in Sentry (#18 is live), not in the database, so the weekly snapshot and dashboard cannot count it; read it in Sentry and note it in the KPI log | Near zero |
 
 ### Which roadmap item moves which number
 
@@ -369,6 +369,7 @@ Data today: ✅ the database already holds it, 🟡 partly, 🔴 needs new track
 | #7 Automatic monthly fees | Logging consistency, budget adherence |
 | #8 Budgets from history | Budgets within budget, adoption |
 | #13 Data export | Retention (trust) |
+| #18 Error reporting (done) | Errors per week (counted in Sentry) |
 
 ### Gaps in what we can measure
 

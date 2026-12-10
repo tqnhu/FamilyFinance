@@ -26,6 +26,7 @@ Who: 2 families. 1 logged expenses in the last 30 days (156 expenses).
 | 16 | Receipt photo storage | 0 photos (0 bytes) |
 | 17 | Review opened by a parent | 2026-12: 1 of 1 families; 2026-11: 1 of 1 families |
 | 18 | People who only look | week of 2026-12-07: 0 of 3 (0%); week of 2026-11-30: 0 of 2 (0%) |
+| 19 | Errors per week | Read in Sentry (not in the database): note the count of new issues this week by hand |
 
 Worth watching next time:
 - Small sample: only 1 active family, so every percentage is one family's behaviour.
