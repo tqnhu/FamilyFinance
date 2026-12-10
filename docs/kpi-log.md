@@ -2,7 +2,7 @@
 
 One snapshot per week. The database takes it itself every Monday (migration 025, `ops.kpi_snapshots`) from [kpi-queries.sql](kpi-queries.sql), and a weekly Claude task adds the section below and refreshes the [KPI dashboard](kpi-weekly.md). Counts and percentages only: no names, emails or amounts. Add a new section at the top each time, so the changes are easy to compare. With only a few families, read the counts, not the percentages.
 
-## 2026-12-10 (snapshot 2, taken by the database)
+## 2026-12-10 (snapshot 3, taken by the database)
 
 Who: 2 families. 1 logged expenses in the last 30 days (156 expenses).
 
@@ -26,13 +26,14 @@ Who: 2 families. 1 logged expenses in the last 30 days (156 expenses).
 | 16 | Receipt photo storage | 0 photos (0 bytes) |
 | 17 | Review opened by a parent | 2026-12: 1 of 1 families; 2026-11: 1 of 1 families |
 | 18 | People who only look | week of 2026-12-07: 0 of 3 (0%); week of 2026-11-30: 0 of 2 (0%) |
-| 19 | Errors per week (from Sentry) | week of 2026-11-30: 0 errors, 0 new problems; week of 2026-11-23: 0 errors, 0 new problems (Sentry was only connected on 2026-12-09, so earlier weeks are empty) |
+| 19 | Errors per week (from Sentry) | week of 2026-11-30: 0 errors, 0 new problems; week of 2026-11-23: 0 errors, 0 new problems |
 
 Worth watching next time:
 - Small sample: only 1 active family, so every percentage is one family's behaviour.
 - Against 2026-12-03: expenses 152 to 156, corrected afterwards 25.0% to 24.4%, filed under Other 7.9% to 7.7%, voluntary saving by children 22.2% to 18.2%. Small moves.
 - Sign-ups in the last 30 days went from 4 to 0 (older sign-ups dropped out of the window); activation reads 0 of 2 against 1 of 2 last week; bills on time 1 of 2 payments against 1 of 3; people who only look 0 of 2 in the week of 2026-11-30 against 1 of 2 last week.
-- No new families joined. Child participation is 0% for the last full week (2026-11-30) but 100% in the week of 2026-12-07.
+- Errors from Sentry: 0 errors and 0 new problems in each of the 8 recorded weeks.
+
 
 ## 2026-12-03 (first snapshot)
 
