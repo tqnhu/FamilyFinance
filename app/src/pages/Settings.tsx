@@ -17,17 +17,25 @@ export default function Settings() {
   const isParent = member?.role === 'parent'
   const asked = params.get('tab')
   const tab = asked === 'family' ? 'family' : asked === 'config' && isParent ? 'config' : 'profile' // the rules and tags are for parents
-  const tabs = [['profile', 'My profile'], ['family', 'Family'], ...(isParent ? [['config', 'Configuration']] : [])] as const
+  const tabs = [
+    ['profile', 'My profile', 'Name, username, password, sign-out'],
+    ['family', 'Family', 'Members and invite codes'],
+    ...(isParent ? [['config', 'Configuration', 'Tags, automatic categories, Apple Pay']] : []),
+  ] as const
   return (
-    <>
+    <div className="settings-wide">
       <h1 className="page-title">Settings</h1>
       <div className="seg" role="tablist">
-        {tabs.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setParams({ tab: id }, { replace: true })}>{label}</button>
+        {tabs.map(([id, label, about]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setParams({ tab: id }, { replace: true })}>
+            <span>{label}</span><span className="seg-about">{about}</span>{id === 'config' && <span className="seg-about seg-note">Parents only</span>}
+          </button>
         ))}
       </div>
-      {tab === 'profile' ? <ProfileTab /> : tab === 'family' ? <FamilyTab /> : <ConfigTab />}
-    </>
+      <div className="settings-cols">
+        {tab === 'profile' ? <ProfileTab /> : tab === 'family' ? <FamilyTab /> : <ConfigTab />}
+      </div>
+    </div>
   )
 }
 

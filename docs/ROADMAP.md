@@ -323,7 +323,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 * **Reliability.** Calm fallback screens when a screen or the whole app breaks, reported to Sentry with nothing personal and a reference code (live and verified).
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 562 database checks, 376 unit tests and about 1,151 browser checks, plus architecture and user-journey documents.
+* **Quality.** 562 database checks, 376 unit tests and about 1,158 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

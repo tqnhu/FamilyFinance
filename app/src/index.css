@@ -748,3 +748,21 @@ button.primary { font-weight:700 }
 .errfb code { background:var(--bg); border-radius:8px; padding:6px 10px; font-size:.8rem }
 .errfb-app { min-height:100vh; justify-content:center; margin-top:0; padding:24px } .errfb-brand { color:var(--brand); font:600 1.25rem var(--head-font, inherit); margin-bottom:22px }
 @media (min-width:600px) { .errfb-actions { flex-direction:row; justify-content:center } .errfb-actions button { width:auto; padding:0 22px } }
+
+/* Settings, wide: a side menu (each section with a line about it) and the cards in two columns (mock-up "Settings on wide screens", option A) */
+.seg-about { display:none }
+@media (min-width:900px) {
+  main:has(.settings-wide) { max-width:1120px; padding-left:24px; padding-right:24px }
+  .settings-wide { display:grid; grid-template-columns:240px minmax(0,1fr); column-gap:32px; align-items:start }
+  .settings-wide > .page-title { grid-column:1; grid-row:1; margin:8px 0 14px }
+  .settings-wide > .seg { grid-column:1; grid-row:2; flex-direction:column; gap:6px; background:none; padding:0; margin:0; border-radius:0 }
+  .settings-wide > .seg button { flex:none; display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; padding:12px 14px; border:1px solid transparent; border-radius:12px; color:var(--fg) }
+  .settings-wide > .seg button:hover { background:color-mix(in srgb, var(--fg) 5%, transparent) }
+  .settings-wide > .seg button.on { background:var(--soft); border-color:var(--soft-line); color:var(--brand); box-shadow:none; font-weight:700 }
+  .settings-wide .seg-about { display:block; font-size:.8rem; font-weight:400; color:var(--muted) }
+  .settings-wide .seg-note { margin-top:4px; font-size:.75rem }
+  .settings-wide > .settings-cols { grid-column:2; grid-row:1 / span 3; columns:2; column-gap:20px; padding-top:8px }
+  .settings-cols > * { break-inside:avoid }
+  .settings-cols > .card { margin-top:0; margin-bottom:20px }
+  .settings-cols:has(.tidy-title) { columns:auto }
+}

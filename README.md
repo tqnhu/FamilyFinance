@@ -7,7 +7,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Live database** | Up to date through migration 024 (`supabase/migrations/`) |
-| **Tests** | 562 database checks, 376 unit tests, about 1,151 browser checks; GitHub runs all of them on every push |
+| **Tests** | 562 database checks, 376 unit tests, about 1,158 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## Documents
@@ -54,6 +54,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - A month picker (the month name opens a grid of months with their totals), what is left to spend with days left and a daily figure, then the categories, tightest first (one list on a phone, tiles on wide screens). Tap one for budget left, comparison with last month, tags and its expenses.
 - **Search:** a magnifier next to the list title grows into a box. Type words from the note, or amounts: `12.50`, `>20`, `<5`, `10-50`.
 - On screens 900 px and wider: a top band (left to spend, this month against last, a pie of where it went), tiles four across, and Bills coming up, Recent and Get started in a side column.
+- Settings on screens 900 px and wider: a side menu (My profile, Family, Configuration, each with a line about it) and the cards in two columns. A phone keeps the three tabs.
 
 ### Review (parents)
 - One period button opens a grid of months or the whole year; arrows step.
