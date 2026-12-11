@@ -93,7 +93,7 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
 
   // 7. settings card
   s = await open('/'); pg = s.page
-  await pg.goto('http://localhost:5173/settings'); await pg.waitForTimeout(1000)
+  await pg.goto('http://localhost:5173/settings?tab=config'); await pg.waitForTimeout(1000)
   const t = await pg.locator('main').innerText()
   ok(t.includes('Add from Apple Pay') && t.includes('Open URLs') && t.includes('does not appear in Shortcuts'), 'Settings has the Add from Apple Pay card with the steps and the note about Shortcuts')
   await pg.click('button:text-is("Copy the link")'); await pg.waitForTimeout(300)
