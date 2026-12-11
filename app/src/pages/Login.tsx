@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react'
+import { euro } from '../lib/money'
+import { peekQuickAdd, stashQuickAdd } from '../lib/quickAdd'
 import { supabase } from '../lib/supabase'
 import { PASSWORD_MIN, RESET_SENT, RESET_WAIT, isRateLimit } from '../lib/profile'
 
@@ -9,6 +11,8 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [msg, setMsg] = useState('')
   const [sent, setSent] = useState(false)
+  // An Apple Pay link opened while signed out: keep its values for 30 minutes (the sign-in may leave the page) and say so.
+  const [quick] = useState(() => { stashQuickAdd(window.location.search); return peekQuickAdd(window.location.search) })
 
   async function google() {
     setMsg('')
@@ -89,6 +93,9 @@ export default function Login() {
     <main className="card narrow">
       <h1>💶 FamilyFinance</h1>
       <p className="muted">Track spending and save together.</p>
+      {quick && <p className="status small" role="status">{quick.amount
+        ? `Sign in to add ${euro(Math.round(Number(quick.amount) * 100))} from Apple Pay. We carry on to the form afterwards.`
+        : 'Sign in to add your Apple Pay payment. We carry on to the form afterwards.'}</p>}
       <form onSubmit={submit}>
         <label>{mode === 'in' ? 'Email or username' : 'Email'}
           <input type={mode === 'in' ? 'text' : 'email'} required autoCapitalize="none" autoCorrect="off" autoComplete={mode === 'in' ? 'username' : 'email'}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { WITH_TAGS, withTags } from '../lib/expenseTags'
@@ -7,6 +7,7 @@ import { euro, euroTidy, monthStart, nextMonthStart } from '../lib/money'
 import { isoDate } from '../lib/bills'
 import { isSeparateBill } from '../lib/expense'
 import type { Category, Expense, Member } from '../lib/types'
+import { takeQuickAdd, withoutQuickAdd, type QuickAdd } from '../lib/quickAdd'
 import AddExpense from './AddExpense'
 import DueSoon from '../components/DueSoon'
 import ExpenseList from '../components/ExpenseList'
@@ -29,7 +30,19 @@ export default function Dashboard() {
   const [adding, setAdding] = useState(false)
   const [version, setVersion] = useState(0) // bumped after each load so the checklist re-checks what is done
   const [editing, setEditing] = useState<Expense | null>(null)
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  // An Apple Pay quick-add link (ROADMAP #53) opens the form once, filled in; the link's parts are then removed from the address.
+  const [quick, setQuick] = useState<QuickAdd | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const quickTaken = useRef(false)
+  useEffect(() => {
+    if (quickTaken.current) return
+    quickTaken.current = true
+    const q = takeQuickAdd(window.location.search)
+    if (!q) return
+    setQuick(q)
+    setParams(new URLSearchParams(withoutQuickAdd(window.location.search)), { replace: true })
+  }, [setParams])
   // 0 = this month, -1 = last month, ... (so older mistakes can be fixed too). A ?month=YYYY-MM in the address opens that month (the back link of a category page uses it).
   const [offset, setOffset] = useState(() => monthOffset(params.get('month')) ?? 0)
   const isParent = member?.role === 'parent'
@@ -44,7 +57,7 @@ export default function Dashboard() {
         .order('spent_on', { ascending: false }).order('created_at', { ascending: false }),
       supabase.from('members').select('*'),
     ])
-    setCats(c.data ?? []); setExpenses(withTags(e.data) as unknown as Expense[]); setPeople(m.data ?? []); setVersion(v => v + 1)
+    setCats(c.data ?? []); setExpenses(withTags(e.data) as unknown as Expense[]); setPeople(m.data ?? []); setVersion(v => v + 1); setLoaded(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offset])
   useEffect(() => { void load() }, [load])
@@ -188,7 +201,7 @@ export default function Dashboard() {
       )}
 
       <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}><span aria-hidden="true">+</span>Add expense</button>
-      {adding && <AddExpense cats={cats.filter(c => !c.archived)} defaultDate={isCurrent ? undefined : lastDayOfViewed} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load() }} />}
+      {(adding || (quick && loaded)) && <AddExpense cats={cats.filter(c => !c.archived)} defaultDate={isCurrent ? undefined : lastDayOfViewed} prefill={quick ?? undefined} onClose={() => { setAdding(false); setQuick(null) }} onSaved={() => { setAdding(false); setQuick(null); void load() }} />}
       {editing && <AddExpense expense={editing} cats={editCats(editing)} nameOf={nameOf} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />}
     </>
   )

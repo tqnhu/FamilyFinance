@@ -20,7 +20,7 @@ Each check does one of two things:
 | **What is on screen** | "the pie has 5 slices", "the button says *Import 35 expenses*" |
 | **What was sent to the database** | "saving sends the new category and amount, and nothing else" |
 
-**About 1,115 checks in 33 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
+**About 1,149 checks in 34 scripts.** Each script prints `PASS:` or `FAIL:` per check and exits with an error if any failed.
 
 ---
 
@@ -97,6 +97,7 @@ The number is how many checks the script has.
 |---|---:|---|
 | `account-settings` | 74 | The account menu, profile, family settings, forgot-password |
 | `join-family` | 15 | Joining a family |
+| `apple-pay` | 23 | Apple Pay quick-add: the link fills the form, unclear amounts, duplicate warning, signed-out carry-over, Settings card |
 | `google-signin` | 11 | The "Continue with Google" button: where it sits, which screens, where it sends the browser |
 | `export-data` | 15 | CSV export: downloads, paging, formula-safe cells, a child's limits |
 

@@ -20,6 +20,7 @@ import { leftAfter } from '../lib/learning'
 import MoveMonthSheet from '../components/MoveMonthSheet'
 import { monthName, monthOfDate } from '../lib/moveMonth'
 import { useConfirm } from '../components/Confirm'
+import { findDuplicate, type QuickAdd } from '../lib/quickAdd'
 
 type Props = {
   cats: Category[]
@@ -33,17 +34,19 @@ type Props = {
   defaultDate?: string
   /** Category to start a new expense in (the category page uses it). */
   defaultCategory?: string
+  /** Values from an Apple Pay quick-add link: they only fill in the form, nothing is saved until the person saves. */
+  prefill?: QuickAdd
 }
 
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IE', { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, defaultDate, defaultCategory }: Props) {
+export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, defaultDate, defaultCategory, prefill }: Props) {
   const { confirm, notify } = useConfirm()
   const { member } = useAuth()
   const editing = Boolean(expense)
-  const [amount, setAmount] = useState(expense ? (expense.amount_cents / 100).toFixed(2) : '')
+  const [amount, setAmount] = useState(expense ? (expense.amount_cents / 100).toFixed(2) : prefill?.amount ?? '')
   const [cat, setCat] = useState<string>(expense?.category_id ?? defaultCategory ?? '')
-  const [note, setNote] = useState(expense?.note ?? '')
+  const [note, setNote] = useState(expense?.note ?? prefill?.note ?? '')
   const [date, setDate] = useState(expense?.spent_on ?? defaultDate ?? today())
   const [subPick, setSubPick] = useState<string>(expense?.subcategory_id ?? '')
   const [tagIds, setTagIds] = useState<string[]>(expense?.tag_ids ?? [])
@@ -172,6 +175,23 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
       return onSaved()
     }
 
+    // Opened from a link, the same payment can arrive twice (the automation may fire twice): ask before saving a copy.
+    if (prefill) {
+      const { data } = await supabase.from('expenses').select('note, created_at').eq('spent_on', when).eq('amount_cents', cents)
+      const same = findDuplicate((data ?? []) as { note: string; created_at?: string }[], note)
+      if (same) {
+        setBusy(false)
+        const at = same.created_at ? new Date(same.created_at).toLocaleTimeString('en-IE', { hour: '2-digit', minute: '2-digit' }) : ''
+        const ok = await confirm({
+          title: 'Possible duplicate',
+          body: `You already have ${euro(cents)} for “${same.note || 'no note'}” ${when === today() ? 'today' : `on ${fmt(when)}`}${at ? `, added at ${at}` : ''}. Save this one as well?`,
+          action: 'Save anyway', cancel: 'Go back',
+        })
+        if (!ok) return
+        setBusy(true)
+      }
+    }
+
     // New expense. The id is chosen here so the photo can be stored under it once the expense exists.
     const id = crypto.randomUUID()
     const { error } = await supabase.from('expenses').insert({
@@ -216,6 +236,8 @@ export default function AddExpense({ cats, onClose, onSaved, expense, nameOf, de
   return (
     <>
     <Modal title={editing ? 'Edit expense' : 'Add expense'} onClose={onClose} as="form" onSubmit={save}>
+        {prefill && !editing && <p className="status small" role="status"><strong>Filled in from Apple Pay.</strong> Check it, choose the category and save.</p>}
+        {prefill?.problem && !amount && <p className="error small" role="alert">{prefill.problem}</p>}
         <label>Amount (€)<input autoFocus inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /></label>
         <label>Note (optional)<input value={note} onChange={e => setNote(e.target.value)} /></label>
         <label>Date<input type="date" value={date} max={today()} onChange={e => setDate(e.target.value)} /></label>

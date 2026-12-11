@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import Modal from './Modal'
 
-type Ask = { title: string; body?: string; action: string; danger?: boolean }
+type Ask = { title: string; body?: string; action: string; danger?: boolean; /** Wording of the other button (default: Keep it as it is). */ cancel?: string }
 type Ctx = { confirm: (a: Ask) => Promise<boolean>; notify: (message: string, title?: string) => Promise<void> }
 type Open = { kind: 'confirm'; ask: Ask } | { kind: 'notice'; title: string; message: string }
 
@@ -23,7 +23,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <Modal title={open.ask.title} onClose={() => close(false)}>
           {open.ask.body && <p className="muted">{open.ask.body}</p>}
           <div className="dialog-actions">
-            <button type="button" data-autofocus onClick={() => close(false)}>Keep it as it is</button>
+            <button type="button" data-autofocus onClick={() => close(false)}>{open.ask.cancel ?? 'Keep it as it is'}</button>
             <button type="button" className={open.ask.danger ? 'danger' : 'primary'} onClick={() => close(true)}>{open.ask.action}</button>
           </div>
         </Modal>
