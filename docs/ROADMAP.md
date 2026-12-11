@@ -281,6 +281,8 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 
 **#21 Privacy policy and terms 💡.** Not needed for your own family. Required before opening the app to others, because it holds children's data. The writing is S and may need legal review.
 
+**#50 Sign in with Google ✅ (needs setup).** The login screen has a "Continue with Google" button under the email form (mock-up B), on both Sign in and Create account. It calls Supabase Auth's Google provider and comes back to the app; a new Google user then goes through Setup and Choose username like anyone else. Email or username with a password stays, since children often have no Google account. No database change. Browser checks: 11 (`google-signin`). **It does nothing useful until the one-time setup is done** (owner only): (1) Google Cloud: create an OAuth client "Web application" and the consent screen (basic scopes only; publish it from Testing to Production); allow the redirect `https://<project>.supabase.co/auth/v1/callback`. (2) Supabase dashboard, Auth, Providers, Google: paste the client ID and secret, and add the Vercel address under Auth, URL configuration, Redirect URLs. (3) Check that email confirmation is on, because Supabase links a Google sign-in to an existing password account with the same email. Not yet tested: the installed PWA on iPhone, where Google's page may open in Safari and not return to the app.
+
 **#22 Measure it ✅.** [kpi-queries.sql](kpi-queries.sql) holds 18 read-only queries behind the metrics in section 7, checked against a scratch database; the database now runs them itself every Monday (#50), including Sentry's weekly error counts (#48). Usage events are built (migration 019): when a person opens Home, Jars, Goals, Review, Plan or Settings, the app tells the database once per screen and person per page load (`record_usage`), and the database keeps one row per person, screen and day (`usage_events`: family, member, screen, day; no amount, note, name or email). Clients cannot read or write the table; only the owner reads it in the SQL editor. Decisions taken: children's visits are recorded the same way, as a count per member; rows older than 400 days are deleted now and then by the function itself (no scheduled job); nothing about it is shown in the app. Two queries use it: monthly review opened (#17) and people who only look (#18). Events start from the day the migration is applied, so those two have no history before it.
 
 ## 4. Suggested order
@@ -302,7 +304,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 * **Reliability.** Calm fallback screens when a screen or the whole app breaks, reported to Sentry with nothing personal and a reference code (live and verified).
 * **Accounts and family.** Forgot-password, an account menu with My profile and Family settings (name, members, invite codes with copy and a ready-made invitation, replacing leaked codes), forgiving invite codes.
 * **Security.** Row-level security on every table, column-level permissions, money rules inside the database, signed-out visitors limited to one function, checked against Supabase's security advisor.
-* **Quality.** 562 database checks, 360 unit tests and about 1,115 browser checks, plus architecture and user-journey documents.
+* **Quality.** 562 database checks, 360 unit tests and about 1,126 browser checks, plus architecture and user-journey documents.
 
 ## 6. Decisions log
 

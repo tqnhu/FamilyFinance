@@ -7,7 +7,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Live database** | Up to date through migration 024 (`supabase/migrations/`) |
-| **Tests** | 562 database checks, 360 unit tests, about 1,115 browser checks; GitHub runs all of them on every push |
+| **Tests** | 562 database checks, 360 unit tests, about 1,126 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## Documents
@@ -28,7 +28,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 - **Short notes, never questions:** a weekly money note on Home, *Good to know* for children, what a category has left after saving an expense, and *What changed* on Review, Month. The general notes live in `app/src/lib/learning.ts`.
 
 ### Family and accounts
-- Family login (email or username), parent and child roles, forgiving invite codes.
+- Family login (email or username), "Continue with Google" as an extra way in (needs the one-time Google setup in the ROADMAP, #50), parent and child roles, forgiving invite codes.
 - Forgot-password by email. A menu on your name: My profile, Family settings, Configuration (tags and rules, parents only).
 - **Your data:** download your expenses (parents: the family's), and parents also categories with budgets and bills, as CSV files.
 
