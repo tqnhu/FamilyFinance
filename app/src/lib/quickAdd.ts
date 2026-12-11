@@ -3,7 +3,8 @@ import { getLocal, removeLocal, setLocal } from './local'
 
 /**
  * Apple Pay quick-add (ROADMAP #53). An iPhone Shortcuts automation opens the app at
- * `/?add=1&amount=12,50&note=Shop`. The link only fills in the Add expense form: nothing is saved from it.
+ * `/#add=1&amount=12,50&note=Shop`. The part after `#` is never sent to a server, so the amount and shop stay out of
+ * hosting logs. (The older `/?add=1&…` form still works.) The link only fills in the Add expense form: nothing is saved from it.
  * Anyone could send somebody such a link, so everything in it is treated as untrusted text.
  */
 export type QuickAdd = {
@@ -32,9 +33,14 @@ export function cleanNote(raw: string): string {
 /** "€12,50", "12.50 EUR" and "12,50 €" (with a non-breaking space) all become the plain number first. */
 const cleanAmount = (raw: string) => raw.replace(/[  ]/g, '').replace(/€|eur(os)?/gi, '').trim()
 
-/** What the address asks for, or null when it is not a quick-add link at all. */
-export function readQuickAdd(search: string): QuickAdd | null {
-  const p = new URLSearchParams(search)
+/** The part of the address a quick-add link lives in: the `#…` part, or else the older `?…` part. Pass the result to the functions below. */
+export function quickAddAddress(loc: { search: string; hash: string }): string {
+  return new URLSearchParams(loc.hash.replace(/^#/, '')).get('add') === '1' ? loc.hash : loc.search
+}
+
+/** What the address asks for, or null when it is not a quick-add link at all. `where` starts with `#` or `?`. */
+export function readQuickAdd(where: string): QuickAdd | null {
+  const p = new URLSearchParams(where.replace(/^[#?]/, ''))
   if (p.get('add') !== '1') return null
   const raw = cleanAmount(p.get('amount') ?? '')
   const cents = parseEuro(raw)
@@ -81,7 +87,7 @@ export function withoutQuickAdd(search: string): string {
 }
 
 /** The link a person pastes into the Shortcuts automation: the two variables are put in by Shortcuts, not by us. */
-export const quickAddLink = (origin: string) => `${origin}/?add=1&amount=[Amount]&note=[Merchant]`
+export const quickAddLink = (origin: string) => `${origin}/#add=1&amount=[Amount]&note=[Merchant]`
 
 /** An expense already saved for the same day and amount with the same note: the automation can fire twice. */
 export function findDuplicate<T extends { note: string }>(sameDayAndAmount: T[], note: string): T | null {

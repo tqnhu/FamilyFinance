@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { euro } from '../lib/money'
-import { peekQuickAdd, stashQuickAdd } from '../lib/quickAdd'
+import { peekQuickAdd, quickAddAddress, stashQuickAdd } from '../lib/quickAdd'
 import { supabase } from '../lib/supabase'
 import { PASSWORD_MIN, RESET_SENT, RESET_WAIT, isRateLimit } from '../lib/profile'
 
@@ -12,7 +12,7 @@ export default function Login() {
   const [msg, setMsg] = useState('')
   const [sent, setSent] = useState(false)
   // An Apple Pay link opened while signed out: keep its values for 30 minutes (the sign-in may leave the page) and say so.
-  const [quick] = useState(() => { stashQuickAdd(window.location.search); return peekQuickAdd(window.location.search) })
+  const [quick] = useState(() => { const where = quickAddAddress(window.location); stashQuickAdd(where); return peekQuickAdd(where) })
 
   async function google() {
     setMsg('')

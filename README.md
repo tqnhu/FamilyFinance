@@ -7,7 +7,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|
 | **Stage** | Working product for your own family; not yet opened to others |
 | **Live database** | Up to date through migration 024 (`supabase/migrations/`) |
-| **Tests** | 562 database checks, 374 unit tests, about 1,149 browser checks; GitHub runs all of them on every push |
+| **Tests** | 562 database checks, 376 unit tests, about 1,151 browser checks; GitHub runs all of them on every push |
 | **Next** | Email: reliable sign-up emails, then reminders and a weekly summary (needs a domain and an email provider) |
 
 ## Documents

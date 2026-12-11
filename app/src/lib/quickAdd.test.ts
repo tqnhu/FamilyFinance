@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { QUICK_KEEP_MS, QUICK_NOTE_MAX, cleanNote, findDuplicate, peekQuickAdd, quickAddLink, readQuickAdd, stashQuickAdd, takeQuickAdd, withoutQuickAdd } from './quickAdd'
+import { QUICK_KEEP_MS, QUICK_NOTE_MAX, cleanNote, findDuplicate, peekQuickAdd, quickAddAddress, quickAddLink, readQuickAdd, stashQuickAdd, takeQuickAdd, withoutQuickAdd } from './quickAdd'
 
 const mem = new Map<string, string>()
 beforeEach(() => {
@@ -80,7 +80,7 @@ describe('withoutQuickAdd', () => {
 
 describe('quickAddLink and findDuplicate', () => {
   it('builds the link with the two variables left for Shortcuts', () => {
-    expect(quickAddLink('https://example.test')).toBe('https://example.test/?add=1&amount=[Amount]&note=[Merchant]')
+    expect(quickAddLink('https://example.test')).toBe('https://example.test/#add=1&amount=[Amount]&note=[Merchant]')
   })
   it('finds the same note, ignoring case and spacing', () => {
     const rows = [{ note: 'Lunch', at: 1 }, { note: 'boulangerie  paul ', at: 2 }]
@@ -88,5 +88,18 @@ describe('quickAddLink and findDuplicate', () => {
     expect(findDuplicate(rows, 'Pharmacy')).toBeNull()
     expect(findDuplicate([{ note: '' }], '  ')).not.toBeNull()
     expect(findDuplicate([], 'x')).toBeNull()
+  })
+})
+
+describe('the # form of the link', () => {
+  it('reads the same values from #add=1&… as from ?add=1&…', () => {
+    expect(readQuickAdd('#add=1&amount=12,50&note=Boulangerie%20Paul')).toEqual({ amount: '12.50', note: 'Boulangerie Paul', problem: null })
+    expect(readQuickAdd('#add=1&amount=1,000')?.problem).toContain('Type 1000 or 1.00')
+  })
+  it('picks the # part when it holds a quick-add, else the ? part', () => {
+    expect(quickAddAddress({ search: '', hash: '#add=1&amount=5' })).toBe('#add=1&amount=5')
+    expect(quickAddAddress({ search: '?add=1&amount=5', hash: '' })).toBe('?add=1&amount=5')
+    expect(quickAddAddress({ search: '?month=2026-12', hash: '#other' })).toBe('?month=2026-12')
+    expect(readQuickAdd(quickAddAddress({ search: '?month=2026-12', hash: '' }))).toBeNull()
   })
 })

@@ -7,7 +7,7 @@ import { euro, euroTidy, monthStart, nextMonthStart } from '../lib/money'
 import { isoDate } from '../lib/bills'
 import { isSeparateBill } from '../lib/expense'
 import type { Category, Expense, Member } from '../lib/types'
-import { takeQuickAdd, withoutQuickAdd, type QuickAdd } from '../lib/quickAdd'
+import { quickAddAddress, takeQuickAdd, withoutQuickAdd, type QuickAdd } from '../lib/quickAdd'
 import AddExpense from './AddExpense'
 import DueSoon from '../components/DueSoon'
 import ExpenseList from '../components/ExpenseList'
@@ -38,7 +38,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (quickTaken.current) return
     quickTaken.current = true
-    const q = takeQuickAdd(window.location.search)
+    const q = takeQuickAdd(quickAddAddress(window.location))
     if (!q) return
     setQuick(q)
     setParams(new URLSearchParams(withoutQuickAdd(window.location.search)), { replace: true })

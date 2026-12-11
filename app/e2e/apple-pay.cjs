@@ -37,12 +37,12 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
 
 ;(async () => {
   // 1. a good link, signed in
-  let s = await open('/?add=1&amount=12,50&note=Boulangerie%20Paul'), pg = s.page
+  let s = await open('/#add=1&amount=12,50&note=Boulangerie%20Paul'), pg = s.page
   ok(await pg.locator('h2:text-is("Add expense")').isVisible(), 'the link opens the Add expense form')
   ok(await pg.locator('input[inputmode=decimal]').inputValue() === '12.50', 'amount 12,50 becomes 12.50')
   ok((await pg.locator('.sheet').innerText()).includes('Filled in from Apple Pay'), 'the form says it was filled in from Apple Pay')
   ok(await pg.locator('.sheet input:not([inputmode]):not([type=date])').first().inputValue() === 'Boulangerie Paul', 'the shop name is in the note')
-  ok(!pg.url().includes('add=1') && !pg.url().includes('amount='), 'the link parts are removed from the address: ' + pg.url())
+  ok(!pg.url().includes('add=1') && !pg.url().includes('amount=') && !pg.url().includes('#'), 'the link parts are removed from the address: ' + pg.url())
   ok(posts(s).length === 0, 'nothing is saved before the person saves')
   await pg.click('.chip:has-text("Groceries")'); await pg.click('button:text-is("Save")').catch(() => pg.click('.sheet button.primary')); await pg.waitForTimeout(700)
   const p = posts(s)
@@ -50,8 +50,17 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
   ok(s.errors.length === 0, 'no page errors ' + s.errors.join('|'))
   await s.b.close()
 
+  // 1b. the older ?-form still works; the #-form never reaches the server
+  s = await open('/?add=1&amount=4.20&note=Old%20link'); pg = s.page
+  ok(await pg.locator('input[inputmode=decimal]').inputValue() === '4.20', 'the older ?add=1 link still fills the form')
+  await s.b.close()
+  { const b = await chromium.launch(); const pg2 = await b.newPage(); const seen = []
+    pg2.on('request', r => seen.push(r.url())); await pg2.route(SB + '/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }))
+    await pg2.goto('http://localhost:5173/#add=1&amount=12.50&note=Secret%20Shop'); await pg2.waitForTimeout(800)
+    ok(!seen.some(u => u.includes('Secret') || u.includes('amount=12.50')), 'the amount and shop in a #-link are not in any request URL'); await b.close() }
+
   // 2. an unclear amount: refused, form opens empty with the hint
-  s = await open('/?add=1&amount=1,000&note=Shop'); pg = s.page
+  s = await open('/#add=1&amount=1,000&note=Shop'); pg = s.page
   ok(await pg.locator('input[inputmode=decimal]').inputValue() === '', 'an unclear amount (1,000) leaves the amount empty')
   ok((await pg.locator('.sheet').innerText()).includes('Is that €1,000.00 or €1.00'), 'and asks which one it is')
   await s.b.close()
@@ -69,7 +78,7 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
 
   // 5. possible duplicate
   const same = [{ id: 'e1', member_id: 'p1', category_id: 'b', amount_cents: 1250, note: 'boulangerie  paul', spent_on: todayIso, created_at: now.toISOString(), bill_id: null, edited_at: null, edited_by: null }]
-  s = await open('/?add=1&amount=12.50&note=Boulangerie%20Paul', { expenses: same }); pg = s.page
+  s = await open('/#add=1&amount=12.50&note=Boulangerie%20Paul', { expenses: same }); pg = s.page
   await pg.click('.chip:has-text("Groceries")'); await pg.click('.sheet button.primary'); await pg.waitForTimeout(600)
   ok(await pg.locator('text=Possible duplicate').count() > 0, 'a payment you already have shows "Possible duplicate"')
   ok(posts(s).length === 0, 'and nothing is saved yet')
@@ -80,7 +89,7 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
   await s.b.close()
 
   // 6. signed out: banner, kept, then used once after sign-in
-  s = await open('/?add=1&amount=12.50&note=Cafe', { signedIn: false }); pg = s.page
+  s = await open('/#add=1&amount=12.50&note=Cafe', { signedIn: false }); pg = s.page
   ok((await pg.locator('main').innerText()).includes('Sign in to add €12.50 from Apple Pay'), 'signed out: the sign-in screen says what will be added')
   ok(await pg.evaluate(() => !!localStorage.getItem('ff-quick-add')), 'the values are kept while signing in')
   await pg.evaluate(([k, v]) => localStorage.setItem(k, v), [`sb-${REF}-auth-token`, JSON.stringify(sess)])
@@ -98,7 +107,7 @@ const posts = s => s.reqs.filter(r => r.m === 'POST' && r.tb === 'expenses')
   ok(t.includes('Add from Apple Pay') && t.includes('Open URLs') && t.includes('does not appear in Shortcuts'), 'Settings has the Add from Apple Pay card with the steps and the note about Shortcuts')
   await pg.click('button:text-is("Copy the link")'); await pg.waitForTimeout(300)
   const clip = await pg.evaluate(() => navigator.clipboard.readText()).catch(() => '')
-  ok(clip === 'http://localhost:5173/?add=1&amount=[Amount]&note=[Merchant]', 'Copy the link puts the link on the clipboard: ' + clip)
+  ok(clip === 'http://localhost:5173/#add=1&amount=[Amount]&note=[Merchant]', 'Copy the link puts the link on the clipboard: ' + clip)
   await s.b.close()
 
   console.log(results.join('\n')); console.log(`${results.filter(r => r.startsWith('PASS')).length}/${results.length} passed`)
