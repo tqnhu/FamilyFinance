@@ -181,7 +181,7 @@ const heads = (s, tb) => s.log.filter(l => l.k === 'HEAD' && l.tb === tb)
   ok(await badge(pg, 'Jars').innerText() === '9+', 'twelve waiting shows "9+"')
   await s.b.close()
 
-  s = await open('/', mkS({ bills: [bill('soon', 3), bill('overdue', -4), bill('later', 20), bill('ended', 2, { archived: true })] })); pg = s.page
+  s = await open('/', mkS({ bills: [bill('soon', 3), bill('overdue', -4), bill('later', 20, { created_at: new Date().toISOString() }), bill('ended', 2, { archived: true })] })); pg = s.page
   ok(await badge(pg, 'Plan').innerText() === '2' && (await pg.locator('nav.tabs a:has-text("Plan") .sr-only').innerText()).includes('2 bills due'), 'bills due this week or overdue show on the Plan tab (soon + overdue = 2; one in 20 days and an ended bill do not count)')
   ok(await badge(pg, 'Jars').count() === 0, 'and Jars stays clear')
   await s.b.close()
