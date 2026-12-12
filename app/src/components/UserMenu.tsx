@@ -39,7 +39,7 @@ export default function UserMenu() {
   return (
     <div className="usermenu" ref={root} onKeyDown={onKeyDown}>
       <button ref={button} className="usermenu-btn" aria-haspopup="menu" aria-expanded={open} aria-controls="user-menu" onClick={() => setOpen(!open)}>
-        <span aria-hidden>💶</span> <strong>{member.display_name}</strong> <span aria-hidden className="muted">▾</span>
+        <img src="/icon.svg" alt="" className="brand-mark" /> <strong>{member.display_name}</strong> <span aria-hidden className="muted">▾</span>
         <span className="sr-only"> account menu</span>
       </button>
       {open && (

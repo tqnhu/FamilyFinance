@@ -91,7 +91,7 @@ export default function Login() {
 
   return (
     <main className="card narrow">
-      <h1>💶 FamilyFinance</h1>
+      <h1><img src="/icon.svg" alt="" className="brand-mark" /> FamilyFinance</h1>
       <p className="muted">Track spending and save together.</p>
       {quick && <p className="status small" role="status">{quick.amount
         ? `Sign in to add ${euro(Math.round(Number(quick.amount) * 100))} from Apple Pay. We carry on to the form afterwards.`

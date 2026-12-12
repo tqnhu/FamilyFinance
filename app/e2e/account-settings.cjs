@@ -80,7 +80,7 @@ const text = pg => pg.locator('main').innerText()
   ok(rc && rc.body.email === 'Someone@Example.test' && new URL(ORIGIN + '/x' + rc.q).searchParams.get('redirect_to') === ORIGIN, 'an email address asks Supabase for a reset link that returns to this app')
   const sentText = await text(pg)
   ok(sentText.includes('If an account exists for that email') && sentText.includes('spam'), 'the confirmation never says whether the account exists')
-  await pg.click('button:text-is("Back to sign in")'); ok(await pg.locator('h1:text-is("💶 FamilyFinance")').count() === 1, 'Back to sign in works')
+  await pg.click('button:text-is("Back to sign in")'); ok(await pg.locator('h1:text-is("FamilyFinance")').count() === 1, 'Back to sign in works')
   await s.b.close()
 
   s = await open('/', { signedOut: true }); pg = s.page
@@ -120,7 +120,7 @@ const text = pg => pg.locator('main').innerText()
   await pg.fill('input[autocomplete=new-password] >> nth=0', 'longenough1'); await pg.fill('input[autocomplete=new-password] >> nth=1', 'longenough1'); await pg.click('button:text-is("Save new password")'); await pg.waitForTimeout(600)
   ok((await pg.locator('[role=alert]').innerText()).includes('should be different') && await pg.locator('h1:text-is("Choose a new password")').count() === 1, 'a refusal from the server (same password) is shown, and the form stays')
   await pg.click('button:text-is("Cancel")'); await pg.waitForTimeout(700)
-  ok(calls(s, 'logout').length === 1 && await pg.locator('h1:text-is("💶 FamilyFinance")').count() === 1, 'Cancel signs out and returns to sign-in')
+  ok(calls(s, 'logout').length === 1 && await pg.locator('h1:text-is("FamilyFinance")').count() === 1, 'Cancel signs out and returns to sign-in')
   await s.b.close()
 
   /* ===== the account menu ===== */
@@ -146,7 +146,7 @@ const text = pg => pg.locator('main').innerText()
   await btn.click(); await pg.click('[role=menuitem]:has-text("Configuration")'); await pg.waitForTimeout(400)
   ok(new URL(pg.url()).searchParams.get('tab') === 'config' && await pg.locator('[role=tab][aria-selected=true]:has(span:text-is("Configuration"))').count() === 1, '"Configuration" opens Settings, Configuration (tags and rules)')
   await btn.click(); await pg.click('[role=menuitem]:has-text("Sign out")'); await pg.waitForTimeout(600)
-  ok(calls(s, 'logout').length === 1 && await pg.locator('h1:text-is("💶 FamilyFinance")').count() === 1, 'Sign out from the menu signs out')
+  ok(calls(s, 'logout').length === 1 && await pg.locator('h1:text-is("FamilyFinance")').count() === 1, 'Sign out from the menu signs out')
   await s.b.close()
 
   /* ===== profile ===== */

@@ -766,3 +766,6 @@ button.primary { font-weight:700 }
   .settings-cols > .card { margin-top:0; margin-bottom:20px }
   .settings-cols:has(.tidy-title) { columns:auto }
 }
+
+/* The app icon (a sprout growing from a coin) where an emoji used to stand */
+.brand-mark { width:1.25em; height:1.25em; border-radius:22%; vertical-align:-.25em }
