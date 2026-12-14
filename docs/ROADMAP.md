@@ -45,7 +45,7 @@ Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) (how it is built) and [USE
 | 13 | Data export (download everything) | ✅ Done | Medium | S–M | none |
 | 14 | Change email, remove a member, leave a family, delete an account | 📋 Planned | Medium–high | M | decisions on what happens to someone's data |
 | 15 | Automatic tests on every push | ✅ Done | High | S–M | none |
-| 16 | Backups | 🧑 Owner | High | S | a Supabase plan decision |
+| 16 | Backups | ✅ Built (needs your setup: two GitHub secrets, see `docs/BACKUP.md`) | High | S | none |
 | 17 | Two Supabase dashboard settings (leaked-password protection, reset-link address) | 🧑 Owner | Medium | S | none |
 | 18 | Error reporting: Sentry (nothing personal sent) and a calm fallback screen with a reference code when a screen or the whole app breaks (this also covers #48) | ✅ Done (live, verified with a real crash) | Medium | S–M | none |
 | 19 | Username lookup exposes an email address | ❓ Decision | Low now, high before opening to strangers | M–L | see the decision log |
@@ -270,7 +270,7 @@ If none is sure, the category stays empty and the person is asked. A guess is ne
 
 **#15 Automatic tests on every push ✅.** `.github/workflows/tests.yml` runs on every push and pull request, in three parallel jobs: types, unit tests and the build; the database checks against a Postgres 16 service (`supabase/tests/run-all.sh`); and the browser checks with Playwright (`app/e2e/run-all.sh`, one retry per script, output kept as a download when it fails). Vercel still deploys `main` on its own, so a red run is a warning to look, not a block; making it a block means turning on branch protection with these checks required, or setting Vercel to wait for them (a GitHub or Vercel setting, not code). Not run: the linter, which still reports warnings.
 
-**#16 Backups 🧑.** This is family financial data. Check what the Supabase plan includes: point-in-time recovery needs a paid plan, and a scheduled export is the cheaper fallback.
+**#16 Backups ✅.** Built as a nightly GitHub job (`.github/workflows/backup.yml`, `docs/BACKUP.md`): dump, restore check, lock with a public key, keep 90 days as a run artifact. Still to do by the owner: make the key pair and add the two secrets. Longer storage (a cloud bucket) and receipt photos are not covered. Earlier note: This is family financial data. Check what the Supabase plan includes: point-in-time recovery needs a paid plan, and a scheduled export is the cheaper fallback.
 
 **#17 Two dashboard settings 🧑.** (a) Leaked-password protection (Authentication in Supabase; it may need a paid plan). (b) The app's address under Authentication → URL Configuration, as both Site URL and Redirect URLs, so password-reset links return to the app.
 
