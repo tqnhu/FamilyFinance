@@ -1,0 +1,44 @@
+name: Backup
+
+# Every night: copy the Supabase database, prove the copy restores, lock it with a public key and keep it as a build artifact for 90 days.
+# Needs two repository secrets (Settings, Secrets and variables, Actions): BACKUP_DB_URL and BACKUP_AGE_PUBLIC_KEY. See docs/BACKUP.md.
+# A red run means last night's backup did not happen: look at it the same day.
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    name: Database backup
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: { PGHOST: localhost, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: postgres }
+    steps:
+      - uses: actions/checkout@v4
+      # pg_dump must be at least as new as Supabase's Postgres, so use version 17 from the Postgres project's own packages.
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Back up and check the copy
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+          RESTORE_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
+          OUT_DIR: ${{ runner.temp }}/backup-out
+        run: supabase/tools/backup.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: familyfinance-backup
+          path: ${{ runner.temp }}/backup-out
+          retention-days: 90
+          if-no-files-found: error
