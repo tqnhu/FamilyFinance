@@ -34,7 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: supabase/tests/run-all.sh
-      - run: sudo apt-get install -y -qq age
+      - run: |
+          go install filippo.io/age/cmd/...@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - run: supabase/tests/backup.sh
 
   browser:

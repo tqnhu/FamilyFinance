@@ -25,10 +25,14 @@ jobs:
       # pg_dump must be at least as new as Supabase's Postgres, so use version 17 from the Postgres project's own packages.
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-common age
+          sudo apt-get install -y -qq postgresql-common
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-client-17
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      # Ubuntu's own age is too old for the post-quantum keys (age1pq1...) that current age-keygen makes by default.
+      - run: |
+          go install filippo.io/age/cmd/...@v1.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Back up and check the copy
         env:
           BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}

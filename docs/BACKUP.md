@@ -11,7 +11,7 @@ Not covered: receipt photos in Storage, and the Supabase project settings. The c
 
 ## One-time setup (you)
 
-1. Make a key pair on your own computer (`age` is a small free tool, `brew install age` on a Mac):
+1. Make a key pair on your own computer (`age` is a small free tool, `brew install age` on a Mac; version 1.3 or newer makes a post-quantum key starting `age1pq1`, which is fine, the job installs a new enough `age`):
    ```bash
    age-keygen -o familyfinance-backup-key.txt
    ```
