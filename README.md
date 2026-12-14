@@ -81,7 +81,7 @@ No server of its own: a static React app on Vercel talking to Supabase (login, d
 |---|---|---|
 | 1 | Reliable sign-up and reset emails | A domain and an email provider (you) |
 | 2 | Weekly summary and reminder emails | #1 above |
-| 3 | Backups, two Supabase dashboard settings | A few clicks in Supabase (you) |
+| 3 | Two Supabase dashboard settings | A few clicks in Supabase (you) |
 | 4 | Help for kids without an email address, change email and leave or delete a family | Decisions on approach |
 | 5 | Live updates, error reporting, budgets suggested from history, automatic monthly fees, search in Review Year | Nothing blocking |
 | Later | Receipt reading, other languages (Vietnamese), offline entry, income tracking, privacy policy before opening to others | Decisions |
