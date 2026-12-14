@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app } }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
       - run: npx tsc -b
@@ -32,7 +32,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env: { PGHOST: localhost, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: postgres }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - run: supabase/tests/run-all.sh
       - run: |
           go install filippo.io/age/cmd/...@v1.4.0
@@ -43,8 +43,8 @@ jobs:
     name: Browser checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci
         working-directory: app
@@ -52,5 +52,5 @@ jobs:
       - run: pip install Pillow
       - run: app/e2e/run-all.sh "$RUNNER_TEMP/ff-e2e"
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with: { name: browser-test-output, path: '${{ runner.temp }}/ff-e2e', retention-days: 7 }

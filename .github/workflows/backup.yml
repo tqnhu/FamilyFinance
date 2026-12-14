@@ -21,7 +21,7 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env: { PGHOST: localhost, PGPORT: 5432, PGUSER: postgres, PGPASSWORD: postgres }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # pg_dump must be at least as new as Supabase's Postgres, so use version 17 from the Postgres project's own packages.
       - run: |
           sudo apt-get update -qq
@@ -40,7 +40,7 @@ jobs:
           RESTORE_DB_URL: postgres://postgres:postgres@localhost:5432/postgres
           OUT_DIR: ${{ runner.temp }}/backup-out
         run: supabase/tools/backup.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: familyfinance-backup
           path: ${{ runner.temp }}/backup-out
