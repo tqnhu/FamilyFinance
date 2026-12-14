@@ -6,6 +6,7 @@ import { isBillPayment } from '../lib/expense'
 import { splitChoice } from '../lib/tagfilter'
 import type { Category, Expense, Member } from '../lib/types'
 import AddExpense from '../pages/AddExpense'
+import { friendlyDate } from '../lib/dates'
 
 const LIMIT = 300
 const SHOWN = 5
@@ -48,7 +49,7 @@ export default function TaggedExpenses({ from, to, choice, title, cats, version,
             onClick={open} onKeyDown={e => { if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open() } }}>
             <div className="grow">
               <div>{x.note || catName(x.category_id)}{x.annual_fee && <span className="tag">annual fee</span>}</div>
-              <div className="muted small">{x.spent_on} · {catName(x.category_id)} · {nameOf(x.member_id)}</div>
+              <div className="muted small">{friendlyDate(x.spent_on)} · {catName(x.category_id)} · {nameOf(x.member_id)}</div>
             </div>
             <div className="right"><strong>{euro(x.amount_cents)}</strong>{open && <span className="muted small"> ✎</span>}</div>
           </div>

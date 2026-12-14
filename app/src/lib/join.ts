@@ -14,6 +14,6 @@ export function joinMessage(answer: unknown): string | null {
     case 'already_member':
       return 'This account is already part of a family that has information in it, so it cannot be moved. Sign out and use a different email address, or ask for help.'
     default:
-      return 'Something went wrong. Please try again.'
+      return "We couldn't join the family just now. Check your connection and try the code again."
   }
 }

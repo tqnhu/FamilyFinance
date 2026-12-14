@@ -137,7 +137,7 @@ function GoalCard({ goal, contribs, names, onAdd, onCancel, isParent }:
       </div>
 
       <div className="btn-row">
-        <button className="primary" onClick={onAdd}>{isParent ? '＋ Add money' : '🐷 Add from my Save jar'}</button>
+        <button className="primary" aria-label={isParent ? `Add money to ${goal.name}` : `Add to ${goal.name} from my Save jar`} onClick={onAdd}>{isParent ? '＋ Add money' : '🐷 Add from my Save jar'}</button>
         {onCancel && <button onClick={onCancel}>Cancel goal</button>}
       </div>
     </section>
@@ -196,7 +196,7 @@ function GoalHero({ goal, contribs, names, onAdd, onCancel, isParent }:
         </div>
       )}
       <div className="btn-row gh-actions">
-        <button className="primary" onClick={onAdd}>{isParent ? 'Add money' : 'Add from my Save jar'}</button>
+        <button className="primary" aria-label={isParent ? `Add money to ${goal.name}` : `Add to ${goal.name} from my Save jar`} onClick={onAdd}>{isParent ? 'Add money' : 'Add from my Save jar'}</button>
         {onCancel && <button onClick={onCancel}>Cancel goal</button>}
       </div>
     </section>

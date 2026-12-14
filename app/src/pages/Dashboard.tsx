@@ -98,7 +98,7 @@ export default function Dashboard() {
       <PeriodPicker monthsOnly period={{ kind: 'month', key: monthKey(viewed) }}
         onChange={p => { if (p.kind === 'month') { const o = monthOffset(p.key); if (o !== null) setOffset(o) } }} />
     </div>
-    {wide && <button className="primary add-wide" onClick={() => setAdding(true)}>Add expense</button>}
+    {wide && <button className="primary add-wide" aria-label="Add expense from the header" onClick={() => setAdding(true)}>Add expense</button>}
   </div>
   )
   const gettingEl = (
@@ -200,7 +200,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <button className="fab" aria-label="Add expense" onClick={() => setAdding(true)}><span aria-hidden="true">+</span>Add expense</button>
+      <button className="fab" aria-label="Add expense" title="Add expense" onClick={() => setAdding(true)}><span aria-hidden="true">+</span></button>
       {(adding || (quick && loaded)) && <AddExpense cats={cats.filter(c => !c.archived)} defaultDate={isCurrent ? undefined : lastDayOfViewed} prefill={quick ?? undefined} onClose={() => { setAdding(false); setQuick(null) }} onSaved={() => { setAdding(false); setQuick(null); void load() }} />}
       {editing && <AddExpense expense={editing} cats={editCats(editing)} nameOf={nameOf} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void load() }} />}
     </>

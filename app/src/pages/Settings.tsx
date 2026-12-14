@@ -215,8 +215,8 @@ function FamilyTab() {
       <div><strong>{title}</strong><div className="muted small">{help}</div></div>
       <code aria-label={`${title}: ${code}`}>{code}</code>
       <div className="btn-row">
-        <button onClick={() => copy(code, `${who}-code`)}>{copied === `${who}-code` ? 'Copied ✓' : 'Copy code'}</button>
-        <button onClick={() => copy(inviteText({ familyName: family.name, who, code, url }), `${who}-msg`)}>{copied === `${who}-msg` ? 'Copied ✓' : 'Copy invitation'}</button>
+        <button aria-label={`Copy ${title.toLowerCase()}`} onClick={() => copy(code, `${who}-code`)}>{copied === `${who}-code` ? 'Copied ✓' : 'Copy code'}</button>
+        <button aria-label={`Copy invitation: ${title.toLowerCase()}`} onClick={() => copy(inviteText({ familyName: family.name, who, code, url }), `${who}-msg`)}>{copied === `${who}-msg` ? 'Copied ✓' : 'Copy invitation'}</button>
       </div>
     </div>
   )

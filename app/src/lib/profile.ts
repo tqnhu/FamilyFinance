@@ -26,7 +26,7 @@ export function usernameMessage(answer: unknown): string | null {
     case 'ok': return null
     case 'invalid': return 'Use 3 to 20 letters, numbers or underscores.'
     case 'taken': return 'That username is taken. Try another.'
-    default: return 'Something went wrong. Please try again.'
+    default: return "We couldn't check that username. Check your connection and try again."
   }
 }
 
@@ -34,7 +34,7 @@ export function usernameMessage(answer: unknown): string | null {
 export function saveNameMessage(answer: unknown, what = 'name'): string | null {
   if (answer === 'ok') return null
   if (answer === 'invalid') return `That ${what} is not valid. Please check its length.`
-  return 'Something went wrong. Please try again.'
+  return `We couldn't save that ${what}. Check your connection and try again.`
 }
 
 /** Supabase limits how often a reset email can be requested for one address. */

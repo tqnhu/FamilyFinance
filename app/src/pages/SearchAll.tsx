@@ -8,6 +8,7 @@ import { monthName } from '../lib/moveMonth'
 import { filterBySearch, parseQuery } from '../lib/search'
 import type { Category, Expense, Member } from '../lib/types'
 import SearchToggle from '../components/SearchToggle'
+import { friendlyDate } from '../lib/dates'
 
 const CAP = 1000
 
@@ -102,7 +103,7 @@ export default function SearchAll() {
                     <div className="row item" key={x.id}>
                       <div className="grow">
                         <div>{catOf(x.category_id)?.emoji ?? '📦'} {marked(x.note, q.words) || catOf(x.category_id)?.name || 'Expense'}</div>
-                        <div className="muted small">{x.spent_on} · {catOf(x.category_id)?.name ?? 'Other'} · {nameOf(x.member_id)}{x.bill_id && <span className="tag">bill</span>}{x.annual_fee && <span className="tag">annual fee</span>}</div>
+                        <div className="muted small">{friendlyDate(x.spent_on)} · {catOf(x.category_id)?.name ?? 'Other'} · {nameOf(x.member_id)}{x.bill_id && <span className="tag">bill</span>}{x.annual_fee && <span className="tag">annual fee</span>}</div>
                       </div>
                       <div className="right"><strong>{euro(x.amount_cents)}</strong></div>
                     </div>

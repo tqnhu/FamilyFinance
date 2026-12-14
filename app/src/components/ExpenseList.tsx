@@ -12,6 +12,7 @@ import type { Category, Expense } from '../lib/types'
 import Sheet from './Sheet'
 import TagPicker from './TagPicker'
 import { useConfirm } from './Confirm'
+import { friendlyDate } from '../lib/dates'
 
 type Props = {
   /** Every expense of the month being viewed (the list decides what to show). */
@@ -178,7 +179,7 @@ export default function ExpenseList({ expenses, cats, title, nameOf, canEdit, on
             {selecting && <span className="pick" aria-hidden>{!can ? '' : isPicked ? '☑' : '☐'}</span>}
             <div className="grow">
               <div>{catOf(x.category_id)?.emoji ?? '📦'} {x.note || catOf(x.category_id)?.name || 'Expense'}{x.receipt_path && <span title="Has a receipt photo" aria-hidden> 📎</span>}</div>
-              <div className="muted small">{x.spent_on} · {nameOf(x.member_id)}
+              <div className="muted small">{friendlyDate(x.spent_on)} · {nameOf(x.member_id)}
                 {x.edited_at && <span className="tag">edited{x.edited_by ? ` by ${nameOf(x.edited_by)}` : ''}</span>}
                 {x.bill_id && <span className="tag">{x.monthly_fee ? 'monthly bill' : 'bill'}</span>}
                 {x.annual_fee && <span className="tag" title="Not counted as monthly spending">annual fee</span>}
