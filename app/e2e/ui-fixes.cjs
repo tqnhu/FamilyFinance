@@ -83,4 +83,4 @@ async function open(path, st = {}) {
 
   console.log(results.join('\n')); process.exit(failed ? 1 : 0)
 })()
-function CSS_ESC(s) { return s.replace(/:/g, '\\:') }
+function CSS_ESC(s) { return s.replace(/[\\:]/g, '\\$&') } // escapes the backslash itself as well as the colon
